@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='gold' x1='0%25' y1='0%25' x2='0%25' y2='100%25'><stop offset='0%25' style='stop-color:%23ffd700'/><stop offset='100%25' style='stop-color:%23cc9900'/></linearGradient><linearGradient id='red' x1='0%25' y1='0%25' x2='0%25' y2='100%25'><stop offset='0%25' style='stop-color:%23cc3333'/><stop offset='100%25' style='stop-color:%23991111'/></linearGradient></defs><rect width='32' height='32' rx='6' fill='%230d0d0d'/><circle cx='16' cy='16' r='14' fill='none' stroke='url(%23gold)' stroke-width='0.75' opacity='0.6'/><g><ellipse cx='16' cy='15' rx='10' ry='11' fill='url(%23gold)'/><circle cx='5' cy='14' r='3.5' fill='url(%23gold)'/><circle cx='27' cy='14' r='3.5' fill='url(%23gold)'/><circle cx='5' cy='14' r='2' fill='%230d0d0d'/><circle cx='27' cy='14' r='2' fill='%230d0d0d'/><ellipse cx='16' cy='16' rx='7' ry='6' fill='%230d0d0d'/><ellipse cx='12' cy='13' rx='2.5' ry='3' fill='%230d0d0d'/><ellipse cx='20' cy='13' rx='2.5' ry='3' fill='%230d0d0d'/><circle cx='11' cy='12' r='0.8' fill='%23fff' opacity='0.8'/><circle cx='19' cy='12' r='0.8' fill='%23fff' opacity='0.8'/><ellipse cx='16' cy='18' rx='2.5' ry='2' fill='%23ffd700' opacity='0.9'/><ellipse cx='16' cy='17.5' rx='1' ry='0.7' fill='%230d0d0d'/><path d='M7 7 L11 4 L16 6 L21 4 L25 7' stroke='url(%23red)' stroke-width='1.2' fill='none' stroke-linecap='round'/><circle cx='16' cy='5' r='1' fill='url(%23red)'/></g></svg>">
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-FG8DL8J4F3"></script>
+    <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-FG8DL8J4F3');
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monkey King World - Journey to the West</title>
+    <meta name="description" content="Discover the legendary Journey to the West! Play fun games, read classic stories, download beautiful wallpapers. Free Monkey King themed content for fans worldwide.">
+    <meta name="keywords" content="monkey king, journey to the west, sun wukong, chinese mythology, free games, stories, wallpapers">
+    <!-- SEO -->
+    <link rel="canonical" href="https://monkeyking.fun/">
+    <meta name="robots" content="index, follow">
+    <meta name="author" content="Monkey King World">
+
+    <!-- Open Graph / Social Sharing -->
+    <meta property="og:title" content="Monkey King World - Journey to the West Stories, Games & Quizzes">
+    <meta property="og:description" content="Explore the legendary Journey to the West! Take fun quizzes, play games, read classic stories, download wallpapers. Free Monkey King content for fans worldwide.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://monkeyking.fun/">
+    <meta property="og:site_name" content="Monkey King World">
+    <meta property="og:locale" content="en_US">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Monkey King World - Journey to the West">
+    <meta name="twitter:description" content="Explore the legendary Journey to the West! Take fun quizzes, play games, read classic stories, download wallpapers.">
+
+    <!-- JSON-LD Structured Data -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "Monkey King World",
+      "url": "https://monkeyking.fun/",
+      "description": "Explore the legendary Journey to the West! Take fun quizzes, play games, read classic stories, download wallpapers.",
+      "keywords": "monkey king, journey to the west, sun wukong, chinese mythology, free games, stories, wallpapers, quiz",
+      "inLanguage": "en-US",
+      "about": {
+        "@type": "CreativeWork",
+        "name": "Journey to the West",
+        "description": "Classic Chinese tale following the Monkey King's adventures"
+      }
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      "name": "Monkey King Quizzes",
+      "url": "https://monkeyking.fun/quiz/",
+      "description": "Interactive Journey to the West quizzes - discover your character, power level, weapon, and more!",
+      "publisher": {
+        "@type": "Organization",
+        "name": "Monkey King World",
+        "url": "https://monkeyking.fun/"
+      }
+    }
+    </script>
+</head>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a0a2e 0%, #2d1b4e 50%, #1a0a2e 100%);
+            color: #f5f5f5;
+            min-height: 100vh;
+        }
+        
+        /* Hero Section */
+        .hero {
+            text-align: center;
+            padding: 80px 20px 60px;
+            background: linear-gradient(180deg, rgba(0,0,0,0.3) 0%, transparent 100%);
+        }
+        .hero h1 {
+            font-size: 3.5em;
+            color: #ffd700;
+            text-shadow: 0 0 20px rgba(255,215,0,0.5), 2px 2px 4px rgba(0,0,0,0.8);
+            margin-bottom: 20px;
+        }
+        .hero-icon {
+            display: inline-block;
+            vertical-align: middle;
+            font-size: 1.2em;
+            margin-right: 8px;
+        }
+        .hero-icon-svg {
+            width: 48px;
+            height: 48px;
+            vertical-align: middle;
+            margin-right: 10px;
+            border-radius: 8px;
+        }
+        .hero p {
+            font-size: 1.3em;
+            color: #ccc;
+            max-width: 600px;
+            margin: 0 auto 40px;
+            line-height: 1.6;
+        }
+        .hero .cta {
+            display: inline-block;
+            padding: 15px 40px;
+            background: linear-gradient(135deg, #ffd700, #ff8c00);
+            color: #1a0a2e;
+            text-decoration: none;
+            border-radius: 30px;
+            font-weight: bold;
+            font-size: 1.1em;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .hero .cta:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(255,215,0,0.4);
+        }
+        
+        /* Navigation */
+        nav {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            padding: 20px;
+            flex-wrap: wrap;
+        }
+        nav a {
+            color: #ffd700;
+            text-decoration: none;
+            padding: 10px 25px;
+            border: 2px solid #ffd700;
+            border-radius: 25px;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+        nav a:hover {
+            background: #ffd700;
+            color: #1a0a2e;
+        }
+        
+        /* Image Carousel */
+        .carousel-section {
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+        .carousel {
+            position: relative;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            border: 2px solid rgba(255,215,0,0.2);
+        }
+        .carousel-track {
+            display: flex;
+            transition: transform 0.5s ease-in-out;
+        }
+        .carousel-slide {
+            min-width: 100%;
+            position: relative;
+        }
+        .carousel-slide img {
+            width: 100%;
+            height: 400px;
+            object-fit: cover;
+            display: block;
+        }
+        .carousel-slide .caption {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 30px 20px 20px;
+            background: linear-gradient(transparent, rgba(0,0,0,0.85));
+            color: #fff;
+        }
+        .carousel-slide .caption h3 {
+            color: #ffd700;
+            font-size: 1.3em;
+            margin-bottom: 5px;
+        }
+        .carousel-slide .caption p {
+            color: #ccc;
+            font-size: 0.9em;
+            margin: 0;
+        }
+        .carousel-btn {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(255,215,0,0.9);
+            color: #1a0a2e;
+            border: none;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            font-size: 1.3em;
+            cursor: pointer;
+            transition: all 0.3s;
+            z-index: 10;
+        }
+        .carousel-btn:hover { background: #ffd700; transform: translateY(-50%) scale(1.1); }
+        .carousel-btn.prev { left: 15px; }
+        .carousel-btn.next { right: 15px; }
+        .carousel-dots {
+            text-align: center;
+            padding: 15px;
+            background: rgba(0,0,0,0.3);
+        }
+        .carousel-dot {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.3);
+            margin: 0 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .carousel-dot.active { background: #ffd700; }
+        .carousel-more {
+            text-align: center;
+            margin-top: 20px;
+        }
+        .carousel-more a {
+            display: inline-block;
+            padding: 10px 30px;
+            background: rgba(255,215,0,0.1);
+            color: #ffd700;
+            text-decoration: none;
+            border: 2px solid #ffd700;
+            border-radius: 25px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        .carousel-more a:hover { background: #ffd700; color: #1a0a2e; }
+        
+        /* Features */
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+            padding: 60px 40px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .feature-card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            border: 1px solid rgba(255,215,0,0.2);
+            transition: transform 0.3s;
+        }
+        .feature-card:hover {
+            transform: translateY(-10px);
+        }
+        .feature-icon {
+            font-size: 3em;
+            margin-bottom: 20px;
+        }
+        .feature-card h3 {
+            color: #ffd700;
+            margin-bottom: 15px;
+            font-size: 1.4em;
+        }
+        .feature-card p {
+            color: #aaa;
+            line-height: 1.6;
+        }
+        
+        /* Story Preview */
+        .story-preview {
+            background: rgba(0,0,0,0.3);
+            padding: 60px 40px;
+        }
+        .section-title {
+            text-align: center;
+            color: #ffd700;
+            font-size: 2em;
+            margin-bottom: 40px;
+        }
+        .story-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .story-card {
+            background: rgba(255,255,255,0.08);
+            border-radius: 15px;
+            overflow: hidden;
+            transition: transform 0.3s;
+        }
+        .story-card:hover {
+            transform: scale(1.02);
+        }
+        .story-card img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+        }
+        .story-card .content {
+            padding: 20px;
+        }
+        .story-card h3 {
+            color: #ffd700;
+            margin-bottom: 10px;
+        }
+        .story-card p {
+            color: #bbb;
+            font-size: 0.9em;
+            line-height: 1.5;
+        }
+        .story-card a {
+            display: inline-block;
+            margin-top: 15px;
+            color: #ffd700;
+            text-decoration: none;
+        }
+        
+        /* Wallpaper Gallery */
+        .wallpaper-gallery {
+            padding: 60px 40px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+        .wallpaper-item {
+            background: rgba(255,255,255,0.05);
+            border-radius: 15px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        .wallpaper-item:hover {
+            transform: scale(1.05);
+        }
+        .wallpaper-item img {
+            width: 100%;
+            aspect-ratio: 9/16;
+            object-fit: cover;
+        }
+        .wallpaper-item p {
+            padding: 10px;
+            text-align: center;
+            color: #aaa;
+            font-size: 0.85em;
+        }
+        
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+            border-top: 1px solid rgba(255,215,0,0.1);
+            margin-top: 40px;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero h1 { font-size: 2.5em; }
+            .hero p { font-size: 1.1em; }
+            nav { gap: 15px; }
+            nav a { padding: 8px 20px; font-size: 0.9em; }
+        }
+    </style>
+</head>
+<body>
+    
+    <div class="hero">
+        <h1><img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0%25' y1='0%25' x2='0%25' y2='100%25'><stop offset='0%25' stop-color='%23ffd700'/><stop offset='100%25' stop-color='%23cc9900'/></linearGradient></defs><circle cx='16' cy='16' r='14' fill='url(%23g)'/><circle cx='16' cy='16' r='11' fill='%230d0d0d'/><ellipse cx='12' cy='13' rx='2' ry='2.5' fill='%230d0d0d'/><ellipse cx='20' cy='13' rx='2' ry='2.5' fill='%230d0d0d'/><circle cx='11' cy='12' r='0.7' fill='%23fff'/><circle cx='19' cy='12' r='0.7' fill='%23fff'/><ellipse cx='16' cy='17' rx='2' ry='1.5' fill='%23ffd700'/></svg>" class="hero-icon-svg" alt=""> Monkey King World</h1>
+        <p>Discover the legendary Journey to the West. Play games, read stories, download wallpapers, and find out which character you are!</p>
+        <a href="quiz/" class="cta">🎮 Take the Quiz!</a>
+    </div>
+    
+    <nav>
+        <a href="stories/">📖 Stories</a>
+        <a href="wallpapers/">🖼️ Wallpapers</a>
+        <a href="quiz/">🎯 Character Quiz</a>
+        <a href="games/">🎮 Games</a>
+        <a href="stories/#discussion">💬 Discussion</a>
+        <a href="stories/#gifts">🎁 Gifts</a>
+    </nav>
+    
+    <div class="carousel-section">
+        <div class="carousel">
+            <div class="carousel-track" id="carouselTrack">
+                <div class="carousel-slide">
+                    <img src="gallery/sun-wukong-wiki.png" alt="Sun Wukong">
+                    <div class="caption"><h3>🐒 The Monkey King</h3><p>Traditional Chinese ink painting of Sun Wukong</p></div>
+                </div>
+                <div class="carousel-slide">
+                    <img src="gallery/modern-journey1.jpg" alt="Modern Journey">
+                    <div class="caption"><h3>🎨 A Modern Journey to the West</h3><p>Contemporary art interpretation</p></div>
+                </div>
+                <div class="carousel-slide">
+                    <img src="gallery/journey-gods.jpg" alt="Journey to the West Gods">
+                    <div class="caption"><h3>🖌️ Journey to the West Gods</h3><p>Street art featuring pilgrim characters</p></div>
+                </div>
+                <div class="carousel-slide">
+                    <img src="gallery/letsfilm-168.jpg" alt="Film Photography">
+                    <div class="caption"><h3>🎬 Film Photography</h3><p>Journey to the West inspired imagery</p></div>
+                </div>
+                <div class="carousel-slide">
+                    <img src="gallery/cartoons-lianyungang.jpg" alt="Street Cartoons">
+                    <div class="caption"><h3>🏙️ Sun Wukong's Hometown</h3><p>Cartoons on the streets of Lianyungang</p></div>
+                </div>
+            </div>
+            <button class="carousel-btn prev" onclick="moveCarousel(-1)">❮</button>
+            <button class="carousel-btn next" onclick="moveCarousel(1)">❯</button>
+        </div>
+        <div class="carousel-dots" id="carouselDots"></div>
+        <div class="carousel-more"><a href="gallery/">View All Images →</a></div>
+    </div>
+    
+    <div class="features">
+        <div class="feature-card">
+            <div class="feature-icon">📖</div>
+            <h3>Epic Stories</h3>
+            <p>Read the classic tale of the Monkey King's journey to the West. Beautiful illustrations included.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">🎯</div>
+            <h3>Fun Quiz</h3>
+            <p>What Monkey King character are you? Take our quiz and share your result with friends!</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">🖼️</div>
+            <h3>Wallpapers</h3>
+            <p>Download stunning Monkey King wallpapers for your phone and desktop. Free for everyone!</p>
+        </div>
+    </div>
+    
+    <div class="story-preview">
+        <h2 class="section-title">📚 Featured Stories</h2>
+        <div class="story-grid">
+            <div class="story-card">
+                <img src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&h=300&fit=crop" alt="The Stone Monkey">
+                <div class="content">
+                    <h3>The Birth of the Monkey King</h3>
+                    <p>From a stone in the mountains, a monkey was born with the power to transform the world...</p>
+                    <a href="stories/birth.html">Read More →</a>
+                </div>
+            </div>
+            <div class="story-card">
+                <img src="https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=400&h=300&fit=crop" alt="The Journey Begins">
+                <div class="content">
+                    <h3>The Great Journey Begins</h3>
+                    <p>With his master Xuanzang and fellow disciples, Sun Wukong embarks on a perilous pilgrimage...</p>
+                    <a href="stories/journey.html">Read More →</a>
+                </div>
+            </div>
+            <div class="story-card">
+                <img src="https://images.unsplash.com/photo-1518098268026-4e89f1a2cd8e?w=400&h=300&fit=crop" alt="The Dragon Kingdom">
+                <div class="content">
+                    <h3>The Dragon Kingdom</h3>
+                    <p>Deep in the eastern sea, the Dragon King holds treasures that could change the fate of kingdoms...</p>
+                    <a href="stories/dragon.html">Read More →</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="wallpaper-gallery">
+        <h2 class="section-title">🖼️ Popular Wallpapers</h2>
+        <div class="gallery-grid">
+            <div class="wallpaper-item">
+                <img src="https://images.unsplash.com/photo-1546182990-dffeafbe841d?w=300&h=500&fit=crop" alt="Forest Monkey">
+                <p>Forest Guardian</p>
+            </div>
+            <div class="wallpaper-item">
+                <img src="https://images.unsplash.com/photo-1475924156734-496f6cac6ec1?w=300&h=500&fit=crop" alt="Golden Sunset">
+                <p>Golden Sunrise</p>
+            </div>
+            <div class="wallpaper-item">
+                <img src="https://images.unsplash.com/photo-1508739773434-c26b3d09e071?w=300&h=500&fit=crop" alt="Misty Mountain">
+                <p>Misty Mountain</p>
+            </div>
+            <div class="wallpaper-item">
+                <img src="https://images.unsplash.com/photo-1486870591958-9b9d0d1dda99?w=300&h=500&fit=crop" alt="Fire Dragon">
+                <p>Fire Dragon</p>
+            </div>
+        </div>
+        <div style="text-align:center;margin-top:30px;">
+            <a href="wallpapers/" style="color:#ffd700;text-decoration:none;font-size:1.1em;">View All Wallpapers →</a>
+        </div>
+    </div>
+    
+    <footer>
+        <p>🐒 Monkey King World - Journey to the West | Free Stories, Games & Wallpapers</p>
+    </footer>
+    
+    <script>
+        let currentSlide = 0;
+        const track = document.getElementById('carouselTrack');
+        const slides = track ? track.querySelectorAll('.carousel-slide') : [];
+        const dotsContainer = document.getElementById('carouselDots');
+        
+        function initCarousel() {
+            if (slides.length === 0) return;
+            slides.forEach((_, i) => {
+                const dot = document.createElement('span');
+                dot.className = 'carousel-dot' + (i === 0 ? ' active' : '');
+                dot.onclick = () => goToSlide(i);
+                dotsContainer.appendChild(dot);
+            });
+            startAutoPlay();
+        }
+        
+        function moveCarousel(dir) {
+            currentSlide = (currentSlide + dir + slides.length) % slides.length;
+            updateCarousel();
+            resetAutoPlay();
+        }
+        
+        function goToSlide(index) {
+            currentSlide = index;
+            updateCarousel();
+            resetAutoPlay();
+        }
+        
+        function updateCarousel() {
+            track.style.transform = `translateX(-${currentSlide * 100}%)`;
+            dotsContainer.querySelectorAll('.carousel-dot').forEach((dot, i) => {
+                dot.classList.toggle('active', i === currentSlide);
+            });
+        }
+        
+        let autoPlayTimer;
+        function startAutoPlay() { autoPlayTimer = setInterval(() => moveCarousel(1), 4000); }
+        function resetAutoPlay() { clearInterval(autoPlayTimer); startAutoPlay(); }
+        
+        initCarousel();
+    </script>
+    
+</body>
+</html>

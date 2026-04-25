@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Play Free Journey to the West Games | Monkey King World</title>
+    <meta name="description" content="Play free Journey to the West games! Including the 72 Transformations game, adventure challenges, and external game links. Fun for fans worldwide!">
+    <meta name="robots" content="index, follow">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://monkeyking.fun/games/">
+    <meta property="og:site_name" content="Monkey King World">
+    <meta name="twitter:card" content="summary">
+    <link rel="canonical" href="https://monkeyking.fun/games/">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a0a2e 0%, #2d1b4e 50%, #1a0a2e 100%);
+            color: #f5f5f5;
+            min-height: 100vh;
+        }
+        
+        header {
+            text-align: center;
+            padding: 60px 20px 40px;
+        }
+        header h1 {
+            font-size: 2.5em;
+            color: #ffd700;
+            text-shadow: 0 0 20px rgba(255,215,0,0.5);
+            margin-bottom: 15px;
+        }
+        header p { color: #aaa; font-size: 1.1em; }
+        
+        .back-link {
+            display: inline-block;
+            padding: 10px 25px;
+            color: #ffd700;
+            text-decoration: none;
+            border: 2px solid #ffd700;
+            border-radius: 25px;
+            margin: 20px;
+            transition: all 0.3s;
+        }
+        .back-link:hover { background: #ffd700; color: #1a0a2e; }
+        
+        .content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .section-title {
+            color: #ffd700;
+            font-size: 1.5em;
+            margin: 40px 0 25px;
+            padding-left: 15px;
+            border-left: 4px solid #ffd700;
+        }
+        .section-title:first-of-type { margin-top: 0; }
+        
+        .mini-games-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+        }
+        
+        .game-card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 20px;
+            overflow: hidden;
+            transition: transform 0.3s;
+            border: 1px solid rgba(255,215,0,0.2);
+        }
+        .game-card:hover {
+            transform: translateY(-5px);
+            border-color: #ffd700;
+        }
+        .game-preview {
+            width: 100%;
+            height: 180px;
+            background: linear-gradient(135deg, #2d1b4e, #1a0a2e);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4em;
+        }
+        .game-info { padding: 25px; }
+        .game-info h3 { color: #ffd700; font-size: 1.3em; margin-bottom: 10px; }
+        .game-info p { color: #aaa; font-size: 0.95em; line-height: 1.6; margin-bottom: 20px; }
+        .play-btn {
+            display: inline-block;
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #ffd700, #ff8c00);
+            color: #1a0a2e;
+            text-decoration: none;
+            border-radius: 25px;
+            font-weight: bold;
+        }
+        .play-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(255,215,0,0.3); }
+        .new-tag {
+            display: inline-block;
+            background: #f85149;
+            color: white;
+            font-size: 0.7em;
+            padding: 3px 8px;
+            border-radius: 10px;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+        
+        .external-games-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        
+        .external-game {
+            background: rgba(255,255,255,0.03);
+            border-radius: 15px;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            border: 1px solid rgba(255,255,255,0.05);
+            transition: all 0.3s;
+            text-decoration: none;
+            color: #fff;
+        }
+        .external-game:hover {
+            background: rgba(255,215,0,0.1);
+            border-color: #ffd700;
+        }
+        .external-game .icon {
+            font-size: 2.5em;
+            width: 60px;
+            text-align: center;
+        }
+        .external-game .info h4 { color: #ffd700; font-size: 1.1em; margin-bottom: 5px; }
+        .external-game .info p { color: #888; font-size: 0.85em; }
+        .external-game .play-icon {
+            margin-left: auto;
+            color: #666;
+            font-size: 1.5em;
+        }
+        
+        footer { text-align: center; padding: 40px; color: #666; margin-top: 40px; }
+    </style>
+</head>
+<body>
+    
+    <header>
+        <a href="../" class="back-link">← Back to Home</a>
+        <h1>🎮 Monkey King Games</h1>
+        <p>Play our original games and discover classic Journey to the West adventures!</p>
+    </header>
+    
+    <div class="content">
+        
+        <h2 class="section-title">✨ Our Original Games</h2>
+        <div class="mini-games-grid">
+            
+            <div class="game-card">
+                <div class="game-preview">🐒</div>
+                <div class="game-info">
+                    <h3>72 Transformations <span class="new-tag">NEW</span></h3>
+                    <p>Match the emoji to what Sun Wukong transformed into! Test your Journey to the West knowledge and learn fun facts along the way.</p>
+                    <a href="transform.html" class="play-btn">▶ Play Now</a>
+                </div>
+            </div>
+            
+            <div class="game-card">
+                <div class="game-preview">🎯</div>
+                <div class="game-info">
+                    <h3>Character Quiz</h3>
+                    <p>What Journey to the West character are you? Take the quiz and share your result with friends!</p>
+                    <a href="../quiz/" class="play-btn">▶ Take Quiz</a>
+                </div>
+            </div>
+            
+            <div class="game-card">
+                <div class="game-preview">🏃</div>
+                <div class="game-info">
+                    <h3>Escape the Mountain <span class="new-tag">SOON</span></h3>
+                    <p>Help Sun Wukong escape the five elements mountain! Jump over obstacles and collect golden cudgels.</p>
+                    <span class="play-btn" style="background:#666;cursor:not-allowed;">Coming Soon</span>
+                </div>
+            </div>
+            
+            <div class="game-card">
+                <div class="game-preview">🧩</div>
+                <div class="game-info">
+                    <h3>Memory Match <span class="new-tag">SOON</span></h3>
+                    <p>Match the characters and items from Journey to the West. Test your memory skills!</p>
+                    <span class="play-btn" style="background:#666;cursor:not-allowed;">Coming Soon</span>
+                </div>
+            </div>
+            
+        </div>
+        
+        <h2 class="section-title">🎯 Play More Games</h2>
+        <p style="color:#888;margin-bottom:20px;">We've partnered with top game portals to bring you the best free games online. Click to play!</p>
+        <div class="external-games-grid">
+            
+            <a href="https://www.silvergames.com/en/tags/adventure?ref=monkeyking" target="_blank" class="external-game">
+                <div class="icon">🗺️</div>
+                <div class="info">
+                    <h4>Adventure Games</h4>
+                    <p>Explore epic adventure games online</p>
+                </div>
+                <div class="play-icon">→</div>
+            </a>
+            
+            <a href="https://www.silvergames.com/en/tags/platformer?ref=monkeyking" target="_blank" class="external-game">
+                <div class="icon">🏃</div>
+                <div class="info">
+                    <h4>Platformer Games</h4>
+                    <p>Jump and run through classic levels</p>
+                </div>
+                <div class="play-icon">→</div>
+            </a>
+            
+            <a href="https://www.silvergames.com/en/tags/arcade?ref=monkeyking" target="_blank" class="external-game">
+                <div class="icon">🎮</div>
+                <div class="info">
+                    <h4>Arcade Classics</h4>
+                    <p>Retro arcade gaming at its finest</p>
+                </div>
+                <div class="play-icon">→</div>
+            </a>
+            
+            <a href="https://www.silvergames.com/en/tags/puzzle?ref=monkeyking" target="_blank" class="external-game">
+                <div class="icon">🧩</div>
+                <div class="info">
+                    <h4>Puzzle Games</h4>
+                    <p>Challenge your brain with puzzles</p>
+                </div>
+                <div class="play-icon">→</div>
+            </a>
+            
+            <a href="https://www.silvergames.com/en/tags/action?ref=monkeyking" target="_blank" class="external-game">
+                <div class="icon">⚔️</div>
+                <div class="info">
+                    <h4>Action Games</h4>
+                    <p>Fight, battle, and defeat enemies</p>
+                </div>
+                <div class="play-icon">→</div>
+            </a>
+            
+            <a href="https://www.silvergames.com/en/tags/rpg?ref=monkeyking" target="_blank" class="external-game">
+                <div class="icon">🛡️</div>
+                <div class="info">
+                    <h4>RPG Adventures</h4>
+                    <p>Epic role-playing experiences</p>
+                </div>
+                <div class="play-icon">→</div>
+            </a>
+            
+        </div>
+        
+    </div>
+    
+    <footer>
+        <p>🐒 Monkey King World | Free Journey to the West Games | <a href="../" style="color:#ffd700;">Back to Home</a></p>
+    </footer>
+    
+</body>
+</html>

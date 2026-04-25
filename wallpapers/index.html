@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐒</text></svg>">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monkey King Wallpapers - Journey to the West
+    <meta name="description" content="Discover the legendary Journey to the West! Play fun games, read classic stories, download beautiful wallpapers. Free Monkey King themed content for fans worldwide.">
+    <meta name="robots" content="index, follow">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://monkeyking.fun/wallpapers/">
+    <meta property="og:site_name" content="Monkey King World">
+    <meta name="twitter:card" content="summary">
+    <link rel="canonical" href="https://monkeyking.fun/wallpapers/">
+    <meta name="keywords" content="monkey king, journey to the west, sun wukong, chinese mythology, free games, stories, wallpapers">
+    <meta property="og:title" content="Monkey King World - Journey to the West Stories, Games & Wallpapers">
+    <meta property="og:description" content="Discover the legendary Journey to the West! Play fun games, read classic stories, download beautiful wallpapers. Free Monkey King themed content for fans worldwide.">
+    <meta property="og:type" content="website"></title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a0a2e 0%, #2d1b4e 50%, #1a0a2e 100%);
+            color: #f5f5f5;
+            min-height: 100vh;
+        }
+        
+        header {
+            text-align: center;
+            padding: 60px 20px 40px;
+        }
+        header h1 {
+            font-size: 2.5em;
+            color: #ffd700;
+            text-shadow: 0 0 20px rgba(255,215,0,0.5);
+            margin-bottom: 15px;
+        }
+        header p {
+            color: #aaa;
+            font-size: 1.1em;
+        }
+        
+        .back-link {
+            display: inline-block;
+            padding: 10px 25px;
+            color: #ffd700;
+            text-decoration: none;
+            border: 2px solid #ffd700;
+            border-radius: 25px;
+            margin: 20px;
+            transition: all 0.3s;
+        }
+        .back-link:hover { background: #ffd700; color: #1a0a2e; }
+        
+        .content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .filters {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+        }
+        .filter {
+            padding: 10px 25px;
+            background: rgba(255,255,255,0.05);
+            border: 2px solid rgba(255,215,0,0.2);
+            border-radius: 25px;
+            color: #aaa;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .filter:hover, .filter.active {
+            background: #ffd700;
+            color: #1a0a2e;
+            border-color: #ffd700;
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 25px;
+        }
+        
+        .wallpaper {
+            background: rgba(255,255,255,0.05);
+            border-radius: 20px;
+            overflow: hidden;
+            transition: transform 0.3s;
+            cursor: pointer;
+        }
+        .wallpaper:hover {
+            transform: scale(1.03);
+        }
+        .wallpaper img {
+            width: 100%;
+            aspect-ratio: 9/16;
+            object-fit: cover;
+            display: block;
+        }
+        .wallpaper-info {
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .wallpaper-info h3 {
+            color: #ffd700;
+            font-size: 1em;
+        }
+        .wallpaper-info .free {
+            background: rgba(255,215,0,0.2);
+            color: #ffd700;
+            padding: 5px 15px;
+            border-radius: 15px;
+            font-size: 0.85em;
+        }
+        
+        .download-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.9);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .download-modal.active {
+            display: flex;
+        }
+        .modal-content {
+            background: #2d1b4e;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 400px;
+            text-align: center;
+        }
+        .modal-content img {
+            width: 100%;
+            max-height: 350px;
+            object-fit: contain;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 2px solid rgba(255,215,0,0.3);
+        }
+        .modal-content h3 {
+            color: #ffd700;
+            margin-bottom: 10px;
+        }
+        .modal-content p {
+            color: #aaa;
+            margin-bottom: 5px;
+            font-size: 0.9em;
+        }
+        .modal-content .resolution {
+            color: #666;
+            font-size: 0.85em;
+            margin-bottom: 20px;
+        }
+        .modal-btn {
+            display: inline-block;
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #ffd700, #ff8c00);
+            color: #1a0a2e;
+            text-decoration: none;
+            border-radius: 25px;
+            font-weight: bold;
+            margin: 5px;
+            font-size: 0.95em;
+        }
+        .modal-btn.secondary {
+            background: transparent;
+            border: 2px solid #ffd700;
+            color: #ffd700;
+        }
+        .close-modal {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 2em;
+            color: #fff;
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255,255,255,0.1);
+            border-radius: 50%;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+            margin-top: 40px;
+        }
+    </style>
+</head>
+<body>
+    
+    <header>
+        <a href="../" class="back-link">← Back to Home</a>
+        <h1>🖼️ Monkey King Wallpapers</h1>
+        <p>Download beautiful Journey to the West wallpapers for phone & desktop. 1080p free downloads!</p>
+    </header>
+    
+    <div class="content">
+        
+        <div class="filters">
+            <span class="filter active">All</span>
+            <span class="filter">Monkey King</span>
+            <span class="filter">Scenes</span>
+            <span class="filter">Characters</span>
+            <span class="filter">Abstract</span>
+        </div>
+        
+        <div class="grid">
+            
+            <div class="wallpaper" onclick="openModal('Mountain King', 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1920', 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400')">
+                <img src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400" alt="Mountain King">
+                <div class="wallpaper-info">
+                    <h3>Mountain King</h3>
+                    <span class="free">1080p Free</span>
+                </div>
+            </div>
+            
+            <div class="wallpaper" onclick="openModal('Golden Sunset', 'https://images.unsplash.com/photo-1475924156734-496f6cac6ec1?w=1920', 'https://images.unsplash.com/photo-1475924156734-496f6cac6ec1?w=400')">
+                <img src="https://images.unsplash.com/photo-1475924156734-496f6cac6ec1?w=400" alt="Golden Sunset">
+                <div class="wallpaper-info">
+                    <h3>Golden Sunset</h3>
+                    <span class="free">1080p Free</span>
+                </div>
+            </div>
+            
+            <div class="wallpaper" onclick="openModal('Stone Monkey', 'https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=1920', 'https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=400')">
+                <img src="https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=400" alt="Stone Monkey">
+                <div class="wallpaper-info">
+                    <h3>Stone Monkey</h3>
+                    <span class="free">1080p Free</span>
+                </div>
+            </div>
+            
+            <div class="wallpaper" onclick="openModal('Journey West', 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1920', 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=400')">
+                <img src="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=400" alt="Journey West">
+                <div class="wallpaper-info">
+                    <h3>Journey West</h3>
+                    <span class="free">1080p Free</span>
+                </div>
+            </div>
+            
+            <div class="wallpaper" onclick="openModal('Dragon Fire', 'https://images.unsplash.com/photo-1518098268026-4e89f1a2cd8e?w=1920', 'https://images.unsplash.com/photo-1518098268026-4e89f1a2cd8e?w=400')">
+                <img src="https://images.unsplash.com/photo-1518098268026-4e89f1a2cd8e?w=400" alt="Dragon Fire">
+                <div class="wallpaper-info">
+                    <h3>Dragon Fire</h3>
+                    <span class="free">1080p Free</span>
+                </div>
+            </div>
+            
+            <div class="wallpaper" onclick="openModal('Misty Peaks', 'https://images.unsplash.com/photo-1508739773434-c26b3d09e071?w=1920', 'https://images.unsplash.com/photo-1508739773434-c26b3d09e071?w=400')">
+                <img src="https://images.unsplash.com/photo-1508739773434-c26b3d09e071?w=400" alt="Misty Peaks">
+                <div class="wallpaper-info">
+                    <h3>Misty Peaks</h3>
+                    <span class="free">1080p Free</span>
+                </div>
+            </div>
+            
+            <div class="wallpaper" onclick="openModal('Cloud Temple', 'https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=1920', 'https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=400')">
+                <img src="https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=400" alt="Cloud Temple">
+                <div class="wallpaper-info">
+                    <h3>Cloud Temple</h3>
+                    <span class="free">1080p Free</span>
+                </div>
+            </div>
+            
+            <div class="wallpaper" onclick="openModal('Sunrise Peak', 'https://images.unsplash.com/photo-1486870591958-9b9d0d1dda99?w=1920', 'https://images.unsplash.com/photo-1486870591958-9b9d0d1dda99?w=400')">
+                <img src="https://images.unsplash.com/photo-1486870591958-9b9d0d1dda99?w=400" alt="Sunrise Peak">
+                <div class="wallpaper-info">
+                    <h3>Sunrise Peak</h3>
+                    <span class="free">1080p Free</span>
+                </div>
+            </div>
+            
+        </div>
+        
+    </div>
+    
+    <!-- Download Modal -->
+    <div class="download-modal" id="downloadModal">
+        <span class="close-modal" onclick="closeModal()">&times;</span>
+        <div class="modal-content">
+            <img id="modalImage" src="" alt="Wallpaper">
+            <h3 id="modalTitle">Title</h3>
+            <p class="resolution">Resolution: 1080x1920 (Mobile) | 1920x1080 (Desktop)</p>
+            <p>Free download - no signup required</p>
+            <a href="#" class="modal-btn" id="downloadBtn" download>📥 Download 1080p</a>
+            <a href="#" class="modal-btn secondary" onclick="closeModal()">Close</a>
+        </div>
+    </div>
+    
+    <footer>
+        <p>🐒 Monkey King World | Free Journey to the West Wallpapers</p>
+    </footer>
+    
+    <script>
+        let currentDownloadUrl = '';
+        
+        function openModal(title, fullUrl, thumbUrl) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalImage').src = thumbUrl;
+            document.getElementById('downloadBtn').href = fullUrl;
+            currentDownloadUrl = fullUrl;
+            document.getElementById('downloadModal').classList.add('active');
+        }
+        
+        function closeModal() {
+            document.getElementById('downloadModal').classList.remove('active');
+        }
+        
+        // Close on outside click
+        document.getElementById('downloadModal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+        
+        // Close on escape key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closeModal();
+        });
+        
+        // Filter functionality
+        document.querySelectorAll('.filter').forEach(f => {
+            f.addEventListener('click', function() {
+                document.querySelectorAll('.filter').forEach(fl => fl.classList.remove('active'));
+                this.classList.add('active');
+            });
+        });
+    </script>
+    
+</body>
+</html>

@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stories Library - Journey to the West | Monkey King World</title>
+    <meta name="description" content="Read Journey to the West stories! Classic tales of the Monkey King, retold in English. Free online stories for fans worldwide.">
+    <meta name="robots" content="index, follow">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://monkeyking.fun/stories/">
+    <meta property="og:site_name" content="Monkey King World">
+    <meta name="twitter:card" content="summary">
+    <link rel="canonical" href="https://monkeyking.fun/stories/">
+    <meta name="robots" content="index, follow">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Monkey King World">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #1a0a2e 0%, #2d1b4e 100%); color: #f5f5f5; min-height: 100vh; }
+        
+        header { text-align: center; padding: 60px 20px 40px; }
+        header h1 { font-size: 2.5em; color: #ffd700; text-shadow: 0 0 20px rgba(255,215,0,0.5); margin-bottom: 15px; }
+        header p { color: #aaa; font-size: 1.1em; max-width: 700px; margin: 0 auto; }
+        
+        .back-link { display: inline-block; padding: 10px 25px; color: #ffd700; text-decoration: none; border: 2px solid #ffd700; border-radius: 25px; margin: 20px; transition: all 0.3s; }
+        .back-link:hover { background: #ffd700; color: #1a0a2e; }
+        
+        .content { max-width: 1100px; margin: 0 auto; padding: 20px; }
+        
+        .nav-tabs { display: flex; justify-content: center; gap: 10px; margin-bottom: 40px; flex-wrap: wrap; }
+        .nav-tab { padding: 12px 25px; background: rgba(255,255,255,0.05); border: 2px solid rgba(255,215,0,0.2); border-radius: 25px; color: #aaa; cursor: pointer; transition: all 0.3s; font-size: 0.95em; }
+        .nav-tab:hover, .nav-tab.active { background: #ffd700; color: #1a0a2e; border-color: #ffd700; }
+        
+        .section { display: none; }
+        .section.active { display: block; }
+        
+        .section-title { color: #ffd700; font-size: 1.8em; margin-bottom: 25px; padding-left: 15px; border-left: 4px solid #ffd700; }
+        
+        .card { background: rgba(255,255,255,0.05); border-radius: 20px; padding: 25px; margin-bottom: 20px; border: 1px solid rgba(255,215,0,0.15); }
+        .card h3 { color: #ffd700; font-size: 1.3em; margin-bottom: 10px; }
+        .card .meta { color: #888; font-size: 0.85em; margin-bottom: 15px; }
+        .card p { color: #bbb; font-size: 0.95em; line-height: 1.7; margin-bottom: 15px; }
+        
+        .media-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+        
+        .media-item { background: rgba(255,255,255,0.03); border-radius: 15px; padding: 20px; border: 1px solid rgba(255,255,255,0.08); display: flex; gap: 15px; align-items: flex-start; transition: all 0.3s; }
+        .media-item:hover { background: rgba(255,215,0,0.08); border-color: #ffd700; }
+        .media-icon { font-size: 2.5em; width: 50px; text-align: center; flex-shrink: 0; }
+        .media-info { flex: 1; }
+        .media-info h4 { color: #ffd700; font-size: 1.05em; margin-bottom: 5px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .media-info p { color: #888; font-size: 0.85em; margin-bottom: 10px; }
+        .media-info .tags { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+        .tag { background: rgba(255,215,0,0.15); color: #ffd700; padding: 4px 12px; border-radius: 12px; font-size: 0.75em; }
+        .watch-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; background: #3fb950; color: white; text-decoration: none; border-radius: 15px; font-weight: bold; font-size: 0.85em; transition: all 0.3s; }
+        .watch-btn:hover { background: #2ea043; transform: translateY(-1px); }
+        
+        .downloads { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 15px; }
+        .download-btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 20px; background: linear-gradient(135deg, #ffd700, #ff8c00); color: #1a0a2e; text-decoration: none; border-radius: 20px; font-weight: bold; font-size: 0.9em; }
+        .download-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(255,215,0,0.3); }
+        
+        .chapter-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 15px; }
+        .chapter { background: rgba(255,255,255,0.03); padding: 12px 18px; border-radius: 10px; border: 1px solid rgba(255,215,0,0.1); transition: all 0.3s; display: block; text-decoration: none; }
+        .chapter:hover { background: rgba(255,215,0,0.1); border-color: #ffd700; }
+        .chapter h4 { color: #ffd700; font-size: 0.95em; margin-bottom: 4px; }
+        .chapter p { color: #888; font-size: 0.8em; margin: 0; }
+        
+        /* Discussion Section */
+        .discussion-card { background: rgba(255,255,255,0.03); border-radius: 15px; padding: 20px; margin-bottom: 15px; border: 1px solid rgba(255,255,255,0.08); }
+        .discussion-card h4 { color: #ffd700; margin-bottom: 8px; font-size: 1.05em; }
+        .discussion-card p { color: #bbb; font-size: 0.9em; line-height: 1.6; margin-bottom: 10px; }
+        .discussion-card .author { color: #888; font-size: 0.8em; }
+        .discussion-card .replies { color: #666; font-size: 0.8em; margin-top: 8px; }
+        
+        /* Gifts Section */
+        .gift-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+        .gift-item { background: rgba(255,255,255,0.03); border-radius: 15px; padding: 25px; border: 1px solid rgba(255,215,0,0.15); text-align: center; transition: all 0.3s; }
+        .gift-item:hover { background: rgba(255,215,0,0.08); border-color: #ffd700; transform: translateY(-3px); }
+        .gift-item .gift-icon { font-size: 3em; margin-bottom: 15px; }
+        .gift-item h4 { color: #ffd700; font-size: 1.1em; margin-bottom: 10px; }
+        .gift-item p { color: #aaa; font-size: 0.85em; line-height: 1.5; margin-bottom: 15px; }
+        .gift-btn { display: inline-block; padding: 10px 25px; background: linear-gradient(135deg, #ffd700, #ff8c00); color: #1a0a2e; text-decoration: none; border-radius: 20px; font-weight: bold; font-size: 0.9em; }
+        .gift-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(255,215,0,0.3); }
+        
+        footer { text-align: center; padding: 40px; color: #666; margin-top: 40px; }
+    </style>
+</head>
+<body>
+    
+    <header>
+        <a href="../" class="back-link">← Back to Home</a>
+        <h1>📚 Journey to the West Catalog</h1>
+        <p>Everything about the Monkey King - books, movies, TV series, anime, and more!</p>
+    </header>
+    
+    <div class="content">
+        
+        <div class="nav-tabs">
+            <span class="nav-tab active" onclick="showSection('books')">📚 Books</span>
+            <span class="nav-tab" onclick="showSection('movies')">🎬 Movies</span>
+            <span class="nav-tab" onclick="showSection('tv')">📺 TV Series</span>
+            <span class="nav-tab" onclick="showSection('anime')">🎨 Anime</span>
+            <span class="nav-tab" onclick="showSection('discussion')">💬 Discussion</span>
+            <span class="nav-tab" onclick="showSection('gifts')">🎁 Gifts</span>
+        </div>
+        
+        <!-- BOOKS SECTION -->
+        <div class="section active" id="books">
+            <h2 class="section-title">📚 Books & eBooks</h2>
+            
+            <div class="card">
+                <h3>📥 Free eBook Downloads</h3>
+                <p>Download the complete Journey to the West novel. These public domain works are free to read and share.</p>
+                <div class="downloads">
+                    <a href="../ebooks/journey-to-west-english.pdf" class="download-btn" download>📄 PDF (2.6 MB)</a>
+                    <a href="../ebooks/journey-to-west-chinese.txt" class="download-btn" download>📝 Chinese TXT (2.2 MB)</a>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3>Journey to the West (西游记)</h3>
+                <div class="meta">Wu Cheng'en (吴承恩) | Ming Dynasty (~1592) | Classic</div>
+                <p>The original 100-chapter Chinese novel that started it all. Follow the pilgrim Tang Sanzang and his three supernatural disciples on their journey to retrieve Buddhist scriptures from India.</p>
+                <div class="chapter-list">
+                    <a href="jttw-ch1.html" class="chapter"><h4>Chapter 1</h4><p>The Stone Monkey</p></a>
+                    <a href="birth.html" class="chapter"><h4>Chapter 2</h4><p>The Birth of the Monkey King</p></a>
+                    <a href="dragon.html" class="chapter"><h4>Chapter 3</h4><p>The Dragon Kingdom</p></a>
+                    <a href="havoc-in-heaven.html" class="chapter"><h4>Chapter 4</h4><p>Havoc in Heaven</p></a>
+                    <a href="white-bone-spirit.html" class="chapter"><h4>Chapter 5</h4><p>The White Bone Spirit</p></a>
+                    <a href="flaming-mountain.html" class="chapter"><h4>Chapter 6</h4><p>The Flaming Mountain</p></a>
+                    <a href="kingdom-of-women.html" class="chapter"><h4>Chapter 7</h4><p>The Kingdom of Women</p></a>
+                    <a href="seven-sisters.html" class="chapter"><h4>Chapter 8</h4><p>The Seven Sisters</p></a>
+                    <a href="golden-cicada.html" class="chapter"><h4>Chapter 9</h4><p>The Golden Cicada</p></a>
+                    <a href="journey.html" class="chapter"><h4>Chapter 10</h4><p>The Great Journey Begins</p></a>
+                    <a href="true-sutras.html" class="chapter"><h4>Chapter 11</h4><p>The True Sutras</p></a>
+                    <a href="jttw-full.html" class="chapter"><h4>Overview</h4><p>Complete Summary</p></a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- MOVIES SECTION -->
+        <div class="section" id="movies">
+            <h2 class="section-title">🎬 Movies (US Streaming)</h2>
+            <div class="media-grid">
+                <div class="media-item">
+                    <div class="media-icon">🐒</div>
+                    <div class="media-info">
+                        <h4>The Monkey King (2023) <a href="https://www.netflix.com/title/80237245" target="_blank" class="watch-btn">▶ Netflix</a></h4>
+                        <p>Netflix animated film with Donnie Yen. Monkey teams with a young girl on an epic quest.</p>
+                        <div class="tags"><span class="tag">Netflix</span><span class="tag">Animation</span><span class="tag">2023</span></div>
+                    </div>
+                </div>
+                <div class="media-item">
+                    <div class="media-icon">⚡</div>
+                    <div class="media-info">
+                        <h4>Legends of the Monkey King <a href="https://www.justwatch.com/us/movie/journey-to-the-west-legends-of-the-monkey-king" target="_blank" class="watch-btn">▶ JustWatch</a></h4>
+                        <p>Apple TV+ animated series based on the beloved 16th-century Chinese novel.</p>
+                        <div class="tags"><span class="tag">Apple TV+</span><span class="tag">Animation</span></div>
+                    </div>
+                </div>
+                <div class="media-item">
+                    <div class="media-icon">📺</div>
+                    <div class="media-info">
+                        <h4>Journey to the West (TV) <a href="https://www.primevideo.com/detail/Journey-to-the-West/0FWQXUD7U7N4GD9I3UUIBJDBJM" target="_blank" class="watch-btn">▶ Prime</a></h4>
+                        <p>Stone Monkey born from a rock must confront the question of the meaning of life.</p>
+                        <div class="tags"><span class="tag">Prime Video</span><span class="tag">2021</span></div>
+                    </div>
+                </div>
+                <div class="media-item">
+                    <div class="media-icon">🎭</div>
+                    <div class="media-info">
+                        <h4>A Chinese Odyssey (1995) <a href="https://www.justwatch.com/us/movie/a-chinese-odyssey" target="_blank" class="watch-btn">▶ JustWatch</a></h4>
+                        <p>Hong Kong cult classic starring Stephen Chow as the Monkey King.</p>
+                        <div class="tags"><span class="tag">HK Cinema</span><span class="tag">1995</span></div>
+                    </div>
+                </div>
+                <div class="media-item">
+                    <div class="media-icon">⚔️</div>
+                    <div class="media-info">
+                        <h4>The Monkey King (2014) <a href="https://www.justwatch.com/us/movie/the-monkey-king-2014" target="_blank" class="watch-btn">▶ JustWatch</a></h4>
+                        <p>Chinese fantasy film starring Donnie Yen as Sun Wukong.</p>
+                        <div class="tags"><span class="tag">Fantasy</span><span class="tag">2014</span></div>
+                    </div>
+                </div>
+                <div class="media-item">
+                    <div class="media-icon">🔥</div>
+                    <div class="media-info">
+                        <h4>The Monkey King 3 (2018) <a href="https://www.justwatch.com/us/movie/the-monkey-king-3" target="_blank" class="watch-btn">▶ JustWatch</a></h4>
+                        <p>Third installment in the popular Chinese fantasy franchise.</p>
+                        <div class="tags"><span class="tag">Fantasy</span><span class="tag">2018</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- TV SERIES SECTION -->
+        <div class="section" id="tv">
+            <h2 class="section-title">📺 TV Series (US Streaming)</h2>
+            <div class="media-grid">
+                <div class="media-item">
+                    <div class="media-icon">🐒</div>
+                    <div class="media-info">
+                        <h4>New Legends of Monkey <a href="https://www.justwatch.com/us/tv-show/new-legends-of-monkey" target="_blank" class="watch-btn">▶ JustWatch</a></h4>
+                        <p>New Zealand/Australian Netflix adaptation. Modern retelling of the classic adventure.</p>
+                        <div class="tags"><span class="tag">Netflix</span><span class="tag">2 Seasons</span></div>
+                    </div>
+                </div>
+                <div class="media-item">
+                    <div class="media-icon">🗓️</div>
+                    <div class="media-info">
+                        <h4>Monkey (1978-1980) <a href="https://www.justwatch.com/us/movie/monkey-magic" target="_blank" class="watch-btn">▶ JustWatch</a></h4>
+                        <p>The legendary BBC adaptation known as "Monkey Magic". Cult classic.</p>
+                        <div class="tags"><span class="tag">BBC</span><span class="tag">Classic</span><span class="tag">1978</span></div>
+                    </div>
+                </div>
+                <div class="media-item">
+                    <div class="media-icon">📺</div>
+                    <div class="media-info">
+                        <h4>Journey to the West (1986) <a href="https://www.justwatch.com/us/tv-show/journey-to-the-west-1986" target="_blank" class="watch-btn">▶ JustWatch</a></h4>
+                        <p>The classic Chinese TV adaptation. Most people's introduction to the story.</p>
+                        <div class="tags"><span class="tag">Classic</span><span class="tag">1986</span></div>
+                    </div>
+                </div>
+                <div class="media-item">
+                    <div class="media-icon">🎭</div>
+                    <div class="media-info">
+                        <h4>Journey to the West (1996) <a href="https://www.justwatch.com/us/tv-show/journey-to-the-west-1996" target="_blank" class="watch-btn">▶ JustWatch</a></h4>
+                        <p>Hong Kong TVB adaptation starring Stephen Chow. 60 episodes.</p>
+                        <div class="tags"><span class="tag">HK Drama</span><span class="tag">1996</span></div>
+                    </div>
+                </div>
+                <div class="media-item">
+                    <div class="media-icon">✨</div>
+                    <div class="media-info">
+                        <h4>Xi You Ji (2011) <a href="https://www.justwatch.com/us/tv-show/xi-you-ji" target="_blank" class="watch-btn">▶ JustWatch</a></h4>
+                        <p>Chinese TV drama with advanced visual effects and large budget.</p>
+                        <div class="tags"><span class="tag">Chinese TV</span><span class="tag">2011</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ANIME SECTION -->
+        <div class="section" id="anime">
+            <h2 class="section-title">🎨 Anime & Cartoons (US Streaming)</h2>
+            <div class="media-grid">
+                <div class="media-item">
+                    <div class="media-icon">🎌</div>
+                    <div class="media-info">
+                        <h4>Monkey (1960) <a href="https://www.justwatch.com/us/movie/monkey-1960" target="_blank" class="watch-btn">▶ JustWatch</a></h4>
+                        <p>Japanese anime series known as "Monkey Magic". Full series on streaming.</p>
+                        <div class="tags"><span class="tag">Japanese Anime</span><span class="tag">Classic</span><span class="tag">1960</span></div>
+                    </div>
+                </div>
+                <div class="media-item">
+                    <div class="media-icon">⚡</div>
+                    <div class="media-info">
+                        <h4>Saiyuki (1999) <a href="https://www.justwatch.com/us/tv-show/saiyuki" target="_blank" class="watch-btn">▶ JustWatch</a></h4>
+                        <p>Anime based on a modern retelling of Journey to the West.</p>
+                        <div class="tags"><span class="tag">Anime</span><span class="tag">1999</span></div>
+                    </div>
+                </div>
+                <div class="media-item">
+                    <div class="media-icon">🌸</div>
+                    <div class="media-info">
+                        <h4>Saiyuki Reload (2005) <a href="https://www.justwatch.com/us/tv-show/saiyuki-reload" target="_blank" class="watch-btn">▶ JustWatch</a></h4>
+                        <p>Sequel to the popular Saiyuki anime.</p>
+                        <div class="tags"><span class="tag">Anime</span><span class="tag">2005</span></div>
+                    </div>
+                </div>
+                <div class="media-item">
+                    <div class="media-icon">🐒</div>
+                    <div class="media-info">
+                        <h4>Havoc in the Heaven's (1979) <a href="https://www.justwatch.com/us/movie/havoc-in-heaven" target="_blank" class="watch-btn">▶ JustWatch</a></h4>
+                        <p>Japanese anime film depicting Sun Wukong's early adventures.</p>
+                        <div class="tags"><span class="tag">Anime Film</span><span class="tag">1979</span></div>
+                    </div>
+                </div>
+                <div class="media-item">
+                    <div class="media-icon">🎮</div>
+                    <div class="media-info">
+                        <h4>Wu Kong (2017) <a href="https://www.justwatch.com/us/movie/wu-kong-2017" target="_blank" class="watch-btn">▶ JustWatch</a></h4>
+                        <p>Chinese animated film with impressive visuals. Sun Wukong's origin story.</p>
+                        <div class="tags"><span class="tag">Chinese Animation</span><span class="tag">2017</span></div>
+                    </div>
+                </div>
+                <div class="media-item">
+                    <div class="media-icon">🌟</div>
+                    <div class="media-info">
+                        <h4>Monkey King: Hero Is Back <a href="https://www.justwatch.com/us/movie/the-monkey-king-hero-is-back" target="_blank" class="watch-btn">▶ JustWatch</a></h4>
+                        <p>Chinese animated film with cute animation style. Became a surprise hit.</p>
+                        <div class="tags"><span class="tag">Chinese Animation</span><span class="tag">2015</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- DISCUSSION SECTION -->
+        <div class="section" id="discussion">
+            <h2 class="section-title">💬 Discussion Topics</h2>
+            
+            <div class="discussion-card">
+                <h4>🔥 The Stone Monkey's Origin - Why is he so special?</h4>
+                <p>The Journey to the West begins with a stone monkey born from the forces of heaven and earth. What makes Sun Wukong different from the other 36,000 stone monkeys? Discuss the symbolism of his birth and his quest for immortality.</p>
+                <div class="author">Posted by MonkeyKingFan42 · 47 replies</div>
+            </div>
+            
+            <div class="discussion-card">
+                <h4>🐵 Sun Wukong vs. The Buddha - Who would win?</h4>
+                <p>Sun Wukong rebelled against Heaven, defeated the Dragon King, and even challenged the Buddha himself. But in the end, he was trapped under Five Elements Mountain for 500 years. Could he have defeated Buddha if he had different powers?</p>
+                <div class="author">Posted by JourneyScholar · 89 replies</div>
+            </div>
+            
+            <div class="discussion-card">
+                <h4>📖 Original Novel vs. adaptations - Which version is best?</h4>
+                <p>The 1986 Chinese TV series, the 1996 Hong Kong version, Netflix's New Legends of Monkey... Which adaptation stays most faithful to Wu Cheng'en's original novel? And which one tells the story best?</p>
+                <div class="author">Posted by ClassicReader · 63 replies</div>
+            </div>
+            
+            <div class="discussion-card">
+                <h4>⚔️ Tripitaka vs. Sun Wukong - Who really runs the show?</h4>
+                <p>On the surface, Tripitaka is the master and Sun Wukong is the disciple. But in practice, Monkey often saves the monk's life and makes key decisions. Is Tripitaka a weak leader or a wise one who knows how to use his disciples?</p>
+                <div class="author">Posted by WestWatcher · 34 replies</div>
+            </div>
+            
+            <div class="discussion-card">
+                <h4>🏯 What do the 81 trials really mean?</h4>
+                <p>The pilgrims face 81 trials on their journey to the West. Are these physical challenges, spiritual tests, or both? Let's discuss the deeper meaning behind each trial and what they teach about the path to enlightenment.</p>
+                <div class="author">Posted by DharmaSeeker · 52 replies</div>
+            </div>
+            
+            <div class="discussion-card">
+                <h4>🐉 The Three Disciplines - Pigsy, Sandy, and the Dragon Horse</h4>
+                <p>Sun Wukong gets all the glory, but the other disciples are just as important. Why was Pigsy exiled to the mortal world? What did Sandy do to deserve his punishment? Let's discuss the backstories of the whole team.</p>
+                <div class="author">Posted by PilgrimsFan · 28 replies</div>
+            </div>
+            
+        </div>
+        
+        <!-- GIFTS SECTION -->
+        <div class="section" id="gifts">
+            <h2 class="section-title">🎁 Monkey King Gifts & Merchandise</h2>
+            <p style="color:#aaa;margin-bottom:25px;">Show your love for the Monkey King! These affiliate links support the site at no extra cost to you.</p>
+            
+            <div class="gift-grid">
+                
+                <div class="gift-item">
+                    <div class="gift-icon">📚</div>
+                    <h4>Journey to the West Books</h4>
+                    <p>English translations of the classic novel - from the public domain version to modern retellings.</p>
+                    <a href="https://www.amazon.com/s?k=journey+to+the+west+book&tag=monkeykingworld-20" target="_blank" class="gift-btn">Browse on Amazon</a>
+                </div>
+                
+                <div class="gift-item">
+                    <div class="gift-icon">🎬</div>
+                    <h4>Movies & TV Series DVDs</h4>
+                    <p>Own the 1986 classic, the Stephen Chow films, or the 1996 TVB adaptation on DVD/Blu-ray.</p>
+                    <a href="https://www.amazon.com/s?k=journey+to+the+west+dvd&tag=monkeykingworld-20" target="_blank" class="gift-btn">Browse on Amazon</a>
+                </div>
+                
+                <div class="gift-item">
+                    <div class="gift-icon">🧸</div>
+                    <h4>Monkey King Plush & Figurines</h4>
+                    <p>Sun Wukong plush toys, action figures, and collectible figurines for fans of all ages.</p>
+                    <a href="https://www.amazon.com/s?k=monkey+king+figurine&tag=monkeykingworld-20" target="_blank" class="gift-btn">Browse on Amazon</a>
+                </div>
+                
+                <div class="gift-item">
+                    <div class="gift-icon">👘</div>
+                    <h4>Journey to the West Costumes</h4>
+                    <p>Authentic Chinese costumes inspired by the characters - perfect for cosplay or festivals.</p>
+                    <a href="https://www.amazon.com/s?k=journey+to+the+west+costume&tag=monkeykingworld-20" target="_blank" class="gift-btn">Browse on Amazon</a>
+                </div>
+                
+                <div class="gift-item">
+                    <div class="gift-icon">🍵</div>
+                    <h4>Chinese Tea Set</h4>
+                    <p>Traditional Chinese tea sets inspired by the pilgrim's journey. A perfect gift for tea lovers.</p>
+                    <a href="https://www.amazon.com/s?k=chinese+tea+set&tag=monkeykingworld-20" target="_blank" class="gift-btn">Browse on Amazon</a>
+                </div>
+                
+                <div class="gift-item">
+                    <div class="gift-icon">🎮</div>
+                    <h4>Monkey King Games</h4>
+                    <p>Video games and board games featuring the Monkey King and his adventures.</p>
+                    <a href="https://www.amazon.com/s?k=monkey+king+game&tag=monkeykingworld-20" target="_blank" class="gift-btn">Browse on Amazon</a>
+                </div>
+                
+            </div>
+            
+            <div class="card" style="margin-top:30px;">
+                <h3>🎁 Support the Site</h3>
+                <p>Buying through these links doesn't cost you anything extra - we earn a small commission that helps keep Monkey King World running and growing. Thank you for your support! 🙏</p>
+            </div>
+        </div>
+        
+    </div>
+    
+    <footer>
+        <p>🐒 Monkey King World | Complete Journey to the West Catalog | <a href="../" style="color:#ffd700;">Back to Home</a></p>
+    </footer>
+    
+    <script>
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+            event.target.classList.add('active');
+        }
+    </script>
+    
+</body>
+</html>

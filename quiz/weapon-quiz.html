@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐒</text></svg>">
+
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-FG8DL8J4F3"></script>
+    <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-FG8DL8J4F3');
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Which Weapon Suits You? - Monkey King Quiz</title>
+    <meta name="description" content="Discover which legendary Journey to the West weapon matches your personality! Answer 5 questions and find your true power.">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://monkeyking.fun/quiz/weapon-quiz.html">
+    <meta property="og:url" content="https://monkeyking.fun/quiz/$(basename $f)">
+    <meta property="og:site_name" content="Monkey King World">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta property="og:title" content="Which Monkey King Weapon Is Your True Power?">
+    <meta property="og:description" content="I took the Monkey King weapon quiz and got the Ruyi Golden Hooped Staff! 🐒⚡ Find out which weapon is your match!">
+    <meta property="og:type" content="website">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a0a2e 0%, #2d1b4e 50%, #1a0a2e 100%);
+            color: #f5f5f5;
+            min-height: 100vh;
+        }
+        .container { max-width: 700px; margin: 0 auto; padding: 40px 20px; }
+        .back-link {
+            display: inline-block; padding: 10px 25px; color: #ffd700;
+            text-decoration: none; border: 2px solid #ffd700; border-radius: 25px;
+            margin-bottom: 30px; transition: all 0.3s;
+        }
+        .back-link:hover { background: #ffd700; color: #1a0a2e; }
+        .progress-bar { background: rgba(255,255,255,0.1); border-radius: 20px; height: 8px; margin-bottom: 30px; overflow: hidden; }
+        .progress-bar .fill { height: 100%; background: linear-gradient(90deg, #ffd700, #ff8c00); border-radius: 20px; transition: width 0.5s ease; }
+        .start-screen { text-align: center; padding: 40px; }
+        .start-screen h1 { font-size: 2.2em; color: #ffd700; text-shadow: 0 0 20px rgba(255,215,0,0.5); margin-bottom: 20px; }
+        .start-screen p { color: #aaa; font-size: 1.1em; margin-bottom: 30px; line-height: 1.6; }
+        .start-screen .emoji { font-size: 5em; margin-bottom: 30px; }
+        .start-btn {
+            display: inline-block; padding: 15px 50px; background: linear-gradient(135deg, #ffd700, #ff8c00);
+            color: #1a0a2e; text-decoration: none; border-radius: 30px; font-weight: bold;
+            font-size: 1.2em; cursor: pointer; border: none; transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .start-btn:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(255,215,0,0.4); }
+        .question-screen { display: none; }
+        .question-screen.active { display: block; }
+        .question-number { color: #ffd700; font-size: 0.9em; margin-bottom: 10px; }
+        .question-text { font-size: 1.4em; color: #fff; margin-bottom: 30px; line-height: 1.4; }
+        .option {
+            display: block; width: 100%; padding: 18px 25px; margin-bottom: 12px;
+            background: rgba(255,255,255,0.05); border: 2px solid rgba(255,215,0,0.2);
+            border-radius: 15px; color: #ddd; font-size: 1.05em; text-align: left;
+            cursor: pointer; transition: all 0.3s;
+        }
+        .option:hover { background: rgba(255,215,0,0.1); border-color: #ffd700; color: #ffd700; }
+        .option.selected { background: rgba(255,215,0,0.2); border-color: #ffd700; color: #ffd700; }
+        .result-screen { display: none; text-align: center; padding: 40px; }
+        .result-screen.active { display: block; }
+        .result-image { width: 200px; height: 200px; border-radius: 15px; object-fit: cover; border: 4px solid #ffd700; margin-bottom: 25px; }
+        .result-title { font-size: 2.5em; color: #ffd700; text-shadow: 0 0 20px rgba(255,215,0,0.5); margin-bottom: 5px; }
+        .result-subtitle { color: #888; font-size: 1.1em; margin-bottom: 25px; }
+        .result-desc { color: #ccc; font-size: 1.05em; line-height: 1.7; margin-bottom: 25px; text-align: left; }
+        .result-stats { display: flex; justify-content: center; gap: 30px; margin-bottom: 30px; flex-wrap: wrap; }
+        .stat { text-align: center; }
+        .stat-value { font-size: 1.8em; color: #ffd700; font-weight: bold; }
+        .stat-label { color: #888; font-size: 0.85em; }
+        .share-btn {
+            display: inline-block; padding: 12px 35px; background: #1da1f2; color: white;
+            text-decoration: none; border-radius: 25px; font-weight: bold; margin: 8px;
+            cursor: pointer; border: none; font-size: 1em;
+        }
+        .retry-btn {
+            display: inline-block; padding: 12px 35px; background: rgba(255,255,255,0.1);
+            color: #ffd700; text-decoration: none; border-radius: 25px; font-weight: bold;
+            margin: 8px; cursor: pointer; border: 2px solid #ffd700; font-size: 1em;
+        }
+        .more-quiz {
+            display: inline-block; padding: 12px 35px; background: linear-gradient(135deg, #9b59b6, #8e44ad);
+            color: white; text-decoration: none; border-radius: 25px; font-weight: bold;
+            margin: 8px; cursor: pointer; border: none; font-size: 1em;
+        }
+        footer { text-align: center; padding: 40px; color: #666; margin-top: 40px; }
+        .hidden { display: none !important; }
+    </style>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "QAPage",
+      "mainEntity": {
+        "@type": "Quiz",
+        "name": "Which Weapon Suits You? Quiz",
+        "description": "Find out which legendary Journey to the West weapon is destined for you!",
+        "about": {
+          "@type": "Thing",
+          "name": "Journey to the West",
+          "description": "Classic Chinese novel featuring the Monkey King Sun Wukong"
+        },
+        "hasPart": [
+          {
+            "@type": "Question",
+            "position": 1,
+            "name": "Question 1 of 5",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "User selects one of 4 options"
+            },
+            "suggestedAnswer": {
+              "@type": "Answer",
+              "text": "4 answer choices provided"
+            }
+          }
+        ],
+        "publisher": {
+          "@type": "Organization",
+          "name": "Monkey King World",
+          "url": "https://monkeyking.fun/"
+        }
+      }
+    }
+    </script>
+</head>
+<body>
+    <div class="container">
+        <a href="../" class="back-link">← Back to Home</a>
+
+        <!-- Start Screen -->
+        <div class="start-screen" id="startScreen">
+            <div class="emoji">⚔️</div>
+            <h1>Which Weapon Suits You?</h1>
+            <p>In the Journey to the West, every hero carries a legendary weapon — each with its own power and personality.<br><br>Answer 5 questions and discover which ancient weapon is destined for you. Will it be the shape-shifting Ruyi Staff? The fearsome Nine-Tooth Rake? Or something else entirely?</p>
+            <button class="start-btn" onclick="startQuiz()">⚔️ Find My Weapon</button>
+        </div>
+
+        <!-- Question Screen -->
+        <div class="question-screen" id="questionScreen">
+            <div class="progress-bar"><div class="fill" id="progressFill" style="width: 20%"></div></div>
+            <div class="question-number" id="questionNumber">Question 1 of 5</div>
+            <div class="question-text" id="questionText"></div>
+            <div id="optionsContainer">
+                <button class="option" onclick="selectOption(0)"></button>
+                <button class="option" onclick="selectOption(1)"></button>
+                <button class="option" onclick="selectOption(2)"></button>
+                <button class="option" onclick="selectOption(3)"></button>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div class="result-screen" id="resultScreen">
+            <img class="result-image" id="resultImage" src="" alt="Weapon">
+            <div class="result-title" id="resultTitle"></div>
+            <div class="result-subtitle" id="resultSubtitle"></div>
+            <div class="result-stats" id="resultStats"></div>
+            <div class="result-desc" id="resultDesc"></div>
+            <button class="share-btn" onclick="shareResult()">🐦 Share Result</button>
+            <a href="../" class="more-quiz">🏠 More Quizzes</a>
+            <button class="retry-btn" onclick="restartQuiz()">🔄 Try Again</button>
+        </div>
+    </div>
+
+    <footer>
+        <p>🐒 Monkey King World | Journey to the West Weapon Quiz</p>
+    </footer>
+
+    <script>
+        const questions = [
+            {
+                question: "A powerful villain blocks your path. What's your first move?",
+                options: [
+                    "Transform into something bigger and stronger to dominate them",
+                    "Hit them with everything I've got — overwhelming force",
+                    "Hold my ground and wait for the right moment to strike",
+                    "Try to talk them down — maybe we can avoid fighting"
+                ],
+                scores: ['staff', 'rake', 'staff', 'gourd']
+            },
+            {
+                question: "You're given a gift of unlimited power, but it comes with one condition. What would you accept?",
+                options: [
+                    "I can change my form whenever I want — adaptability is everything",
+                    "I become the strongest — no questions asked",
+                    "I gain eternal stability — nothing can disturb my peace",
+                    "I can seal away my enemies forever"
+                ],
+                scores: ['staff', 'rake', 'rake', 'gourd']
+            },
+            {
+                question: "Your friends are in danger. How do you respond?",
+                options: [
+                    "Use my unique abilities to create an opening and rescue them",
+                    "Charge in with full force — my strength will save them",
+                    "Stand guard and protect them no matter what",
+                    "Find a clever solution that saves everyone without more conflict"
+                ],
+                scores: ['staff', 'rake', 'staff', 'gourd']
+            },
+            {
+                question: "What role do you naturally take in a group?",
+                options: [
+                    "The clever strategist who finds solutions no one else can",
+                    "The powerful protector everyone relies on",
+                    "The steady rock — always there when needed",
+                    "The wise advisor who sees the bigger picture"
+                ],
+                scores: ['staff', 'rake', 'staff', 'gourd']
+            },
+            {
+                question: "Which quality matters most to you?",
+                options: [
+                    "Freedom — I do things my way, on my own terms",
+                    "Strength — being powerful enough to handle anything",
+                    "Loyalty — standing by those I care about",
+                    "Control — keeping everything in order"
+                ],
+                scores: ['staff', 'rake', 'staff', 'gourd']
+            }
+        ];
+
+        const weapons = {
+            staff: {
+                name: "Ruyi Jingu Bang",
+                title: "The Shape-Shifting Golden Staff",
+                image: "https://images.unsplash.com/photo-1589829085413-56de8ae18c73?w=400&h=300&fit=crop",
+                powerLevel: 95,
+                speedScore: 92,
+                desc: "Like Sun Wukong's legendary Ruyi Jingu Bang, you have the power of transformation. You adapt to any situation, think faster than everyone else, and know that true strength comes from flexibility. You don't rely on brute force — you outsmart your problems. The staff chooses its wielder, and it chose wisely.",
+                shareText: "I got the Ruyi Jingu Bang — the Shape-Shifting Golden Staff! 🐒⚡ Which weapon is your match?"
+            },
+            rake: {
+                name: "Nine-Tooth Diamond Rake",
+                title: "The Heavy-Hitting Crusher",
+                image: "https://images.unsplash.com/photo-1515275624268-1fbd8f5a87e8?w=400&h=300&fit=crop",
+                powerLevel: 88,
+                speedScore: 65,
+                desc: "Like Zhu Bajie's Nine-Tooth Diamond Rake, you bring raw power and energy to everything you do. You might seem casual on the surface, but when it matters most, you're an unstoppable force. You know how to enjoy life AND handle serious business. The rake is heavy — but so is your impact.",
+                shareText: "I got the Nine-Tooth Diamond Rake! 🌾 Which legendary weapon matches your personality?"
+            },
+            gourd: {
+                name: "Magic Gourd",
+                title: "The Sealing Artifact",
+                image: "https://images.unsplash.com/photo-1504194921103-f8b8b4f0e4d9?w=400&h=300&fit=crop",
+                powerLevel: 70,
+                speedScore: 85,
+                desc: "You carry the essence of ancient sealing magic — the power to contain and control what others cannot. You have a strategic, long-game mindset. Where others see chaos, you see patterns. You don't need to destroy your enemies — you just need to neutralize them. The gourd chooses those with patience and wisdom.",
+                shareText: "I got the Magic Gourd — I can seal away anything! 🏺 What's your Monkey King weapon?"
+            }
+        };
+
+        let currentQuestion = 0;
+        let scores = { staff: 0, rake: 0, gourd: 0 };
+
+        function startQuiz() {
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('questionScreen').classList.add('active');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const q = questions[currentQuestion];
+            document.getElementById('questionNumber').textContent = `Question ${currentQuestion + 1} of ${questions.length}`;
+            document.getElementById('questionText').textContent = q.question;
+            document.getElementById('progressFill').style.width = `${((currentQuestion + 1) / questions.length) * 100}%`;
+            const options = document.querySelectorAll('.option');
+            q.options.forEach((opt, i) => {
+                options[i].textContent = opt;
+                options[i].classList.remove('selected');
+            });
+        }
+
+        function selectOption(idx) {
+            const q = questions[currentQuestion];
+            scores[q.scores[idx]]++;
+            setTimeout(() => {
+                currentQuestion++;
+                if (currentQuestion < questions.length) {
+                    showQuestion();
+                } else {
+                    showResult();
+                }
+            }, 300);
+        }
+
+        function showResult() {
+            let maxScore = 0;
+            let result = 'staff';
+            for (const [key, value] of Object.entries(scores)) {
+                if (value > maxScore) {
+                    maxScore = value;
+                    result = key;
+                }
+            }
+            const weapon = weapons[result];
+            document.getElementById('questionScreen').classList.remove('active');
+            document.getElementById('resultScreen').classList.add('active');
+            document.getElementById('resultImage').src = weapon.image;
+            document.getElementById('resultTitle').textContent = weapon.name;
+            document.getElementById('resultSubtitle').textContent = weapon.title;
+            document.getElementById('resultDesc').textContent = weapon.desc;
+            const stats = document.getElementById('resultStats');
+            stats.innerHTML = `
+                <div class="stat"><div class="stat-value">${weapon.powerLevel}</div><div class="stat-label">Power Level</div></div>
+                <div class="stat"><div class="stat-value">${weapon.speedScore}</div><div class="stat-label">Speed Score</div></div>
+            `;
+            window.shareText = weapon.shareText;
+        }
+
+        function shareResult() {
+            const text = window.shareText || `I took the Monkey King Weapon Quiz! Find out your weapon at ${window.location.origin}`;
+            const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
+            window.open(url, '_blank');
+        }
+
+        function restartQuiz() {
+            currentQuestion = 0;
+            scores = { staff: 0, rake: 0, gourd: 0 };
+            document.getElementById('resultScreen').classList.remove('active');
+            document.getElementById('startScreen').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>

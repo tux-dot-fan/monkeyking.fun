@@ -1,0 +1,249 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+
+  <!-- Main Pages -->
+  <url>
+    <loc>https://monkeyking.fun/</loc>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+    <lastmod>2026-04-25</lastmod>
+  </url>
+
+  <!-- Quiz Hub -->
+  <url>
+    <loc>https://monkeyking.fun/quiz/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <lastmod>2026-04-25</lastmod>
+    <image:image>
+      <image:loc>https://monkeyking.fun/assets/quiz-cover.jpg</image:loc>
+      <image:caption>Journey to the West Quiz Collection</image:caption>
+    </image:image>
+  </url>
+
+  <!-- All Quiz Pages -->
+  <url>
+    <loc>https://monkeyking.fun/quiz/index.html</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <lastmod>2026-04-25</lastmod>
+  </url>
+  <url>
+    <loc>https://monkeyking.fun/quiz/weapon-quiz.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <lastmod>2026-04-25</lastmod>
+  </url>
+  <url>
+    <loc>https://monkeyking.fun/quiz/power-level.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <lastmod>2026-04-25</lastmod>
+  </url>
+  <url>
+    <loc>https://monkeyking.fun/quiz/immortal-quiz.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <lastmod>2026-04-25</lastmod>
+  </url>
+  <url>
+    <loc>https://monkeyking.fun/quiz/beast-quiz.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <lastmod>2026-04-25</lastmod>
+  </url>
+  <url>
+    <loc>https://monkeyking.fun/quiz/journey-quiz.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <lastmod>2026-04-25</lastmod>
+  </url>
+
+  <!-- Stories -->
+  <url>
+    <loc>https://monkeyking.fun/stories/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <lastmod>2026-04-18</lastmod>
+  </url>
+  <url>
+    <loc>https://monkeyking.fun/stories/jttw-ch1.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <lastmod>2026-04-18</lastmod>
+  </url>
+  <url>
+    <loc>https://monkeyking.fun/stories/jttw-full.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <lastmod>2026-04-18</lastmod>
+  </url>
+  <url>
+    <loc>https://monkeyking.fun/stories/birth.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <lastmod>2026-04-18</lastmod>
+  </url>
+  <url>
+    <loc>https://monkeyking.fun/stories/dragon.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <lastmod>2026-04-18</lastmod>
+  </url>
+  <url>
+    <loc>https://monkeyking.fun/stories/journey.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <lastmod>2026-04-18</lastmod>
+  </url>
+
+  <!-- Wallpapers -->
+  <url>
+    <loc>https://monkeyking.fun/wallpapers/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+    <lastmod>2026-04-18</lastmod>
+  </url>
+
+  <!-- Games -->
+  <url>
+    <loc>https://monkeyking.fun/games/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <lastmod>2026-04-18</lastmod>
+  </url>
+  <url>
+    <loc>https://monkeyking.fun/games/transform.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <lastmod>2026-04-18</lastmod>
+  </url>
+
+
+  <url>
+    <loc>https://monkeyking.fun/stories/havoc-in-heaven.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <lastmod>2026-04-25</lastmod>
+  </url>
+
+  <url>
+    <loc>https://monkeyking.fun/stories/white-bone-spirit.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <lastmod>2026-04-25</lastmod>
+  </url>
+
+  <url>
+    <loc>https://monkeyking.fun/stories/flaming-mountain.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <lastmod>2026-04-25</lastmod>
+  </url>
+
+  <url>
+    <loc>https://monkeyking.fun/stories/kingdom-of-women.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <lastmod>2026-04-25</lastmod>
+  </url>
+
+  <url>
+    <loc>https://monkeyking.fun/stories/seven-sisters.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <lastmod>2026-04-25</lastmod>
+  </url>
+
+  <url>
+    <loc>https://monkeyking.fun/stories/golden-cicada.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <lastmod>2026-04-25</lastmod>
+  </url>
+
+  <url>
+    <loc>https://monkeyking.fun/stories/true-sutras.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <lastmod>2026-04-25</lastmod>
+  </url>
+
+  <url>
+    <loc>https://monkeyking.fun/stories/character-sun-wukong.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <lastmod>2026-04-25</lastmod>
+  </url>
+
+  <url>
+    <loc>https://monkeyking.fun/stories/character-zhu-bajie.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <lastmod>2026-04-25</lastmod>
+  </url>
+
+  <url>
+    <loc>https://monkeyking.fun/stories/character-sha-wujing.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <lastmod>2026-04-25</lastmod>
+  </url>
+
+  <url>
+    <loc>https://monkeyking.fun/stories/character-tang-sanzang.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <lastmod>2026-04-25</lastmod>
+  </url>
+
+  <url>
+    <loc>https://monkeyking.fun/stories/god-jade-emperor.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <lastmod>2026-04-25</lastmod>
+  </url>
+
+  <url>
+    <loc>https://monkeyking.fun/stories/god-change.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <lastmod>2026-04-25</lastmod>
+  </url>
+
+  <url>
+    <loc>https://monkeyking.fun/stories/god-guanyin.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <lastmod>2026-04-25</lastmod>
+  </url>
+
+  <url>
+    <loc>https://monkeyking.fun/stories/god-buddha.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <lastmod>2026-04-25</lastmod>
+  </url>
+
+  <url>
+    <loc>https://monkeyking.fun/stories/god-queen-mother.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <lastmod>2026-04-25</lastmod>
+  </url>
+
+  <url>
+    <loc>https://monkeyking.fun/stories/god-erlang-shen.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <lastmod>2026-04-25</lastmod>
+  </url>
+
+  <url>
+    <loc>https://monkeyking.fun/stories/god-nezha.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <lastmod>2026-04-25</lastmod>
+  </url>
+</urlset>

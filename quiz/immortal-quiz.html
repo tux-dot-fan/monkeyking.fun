@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐒</text></svg>">
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-FG8DL8J4F3"></script>
+    <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-FG8DL8J4F3');
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Which Immortal Being Are You? - Monkey King Quiz</title>
+    <meta name="description" content="Discover which immortal being you would become in the Journey to the West universe! Find out if you're destined for divinity.">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://monkeyking.fun/quiz/immortal-quiz.html">
+    <meta property="og:url" content="https://monkeyking.fun/quiz/$(basename $f)">
+    <meta property="og:site_name" content="Monkey King World">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta property="og:title" content="I Became the Thunder God! 🐒⚡ Which Immortal Will You Be?">
+    <meta property="og:description" content="Just took the Journey to the West Immortal Quiz! Find out which legendary being you would become!">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a1a2e 0%, #1a2d4e 50%, #0a1a2e 100%);
+            color: #f5f5f5;
+            min-height: 100vh;
+        }
+        .container { max-width: 700px; margin: 0 auto; padding: 40px 20px; }
+        .back-link {
+            display: inline-block; padding: 10px 25px; color: #88ccff;
+            text-decoration: none; border: 2px solid #88ccff; border-radius: 25px;
+            margin-bottom: 30px; transition: all 0.3s;
+        }
+        .back-link:hover { background: #88ccff; color: #0a1a2e; }
+        .progress-bar { background: rgba(255,255,255,0.1); border-radius: 20px; height: 8px; margin-bottom: 30px; overflow: hidden; }
+        .progress-bar .fill { height: 100%; background: linear-gradient(90deg, #4488ff, #aa66ff, #ff88cc); border-radius: 20px; transition: width 0.5s ease; }
+
+        .start-screen { text-align: center; padding: 40px; }
+        .start-screen h1 { font-size: 2.3em; color: #88ccff; text-shadow: 0 0 25px rgba(136,204,255,0.5); margin-bottom: 15px; }
+        .start-screen .subtitle { color: #aa88ff; font-size: 1.2em; margin-bottom: 25px; font-weight: bold; }
+        .start-screen p { color: #aaa; font-size: 1.05em; margin-bottom: 30px; line-height: 1.7; }
+        .divine-orb {
+            width: 120px; height: 120px; border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #88ccff, #4466aa, #2244aa);
+            margin: 0 auto 30px;
+            box-shadow: 0 0 40px rgba(136,204,255,0.4), 0 0 80px rgba(136,204,255,0.2);
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .start-btn {
+            display: inline-block; padding: 15px 50px;
+            background: linear-gradient(135deg, #4488ff, #aa66ff);
+            color: white; text-decoration: none; border-radius: 30px; font-weight: bold;
+            font-size: 1.2em; cursor: pointer; border: none; transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .start-btn:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(68,136,255,0.4); }
+
+        .question-screen { display: none; }
+        .question-screen.active { display: block; }
+        .question-number { color: #aa88ff; font-size: 0.9em; margin-bottom: 10px; }
+        .question-text { font-size: 1.35em; color: #fff; margin-bottom: 30px; line-height: 1.4; }
+        .option {
+            display: block; width: 100%; padding: 18px 25px; margin-bottom: 12px;
+            background: rgba(255,255,255,0.05); border: 2px solid rgba(136,204,255,0.15);
+            border-radius: 15px; color: #ccc; font-size: 1.05em; text-align: left;
+            cursor: pointer; transition: all 0.3s;
+        }
+        .option:hover { background: rgba(136,204,255,0.1); border-color: #88ccff; color: #88ccff; }
+        .option.selected { background: rgba(136,102,255,0.2); border-color: #aa66ff; color: #aa88ff; }
+
+        .result-screen { display: none; text-align: center; padding: 40px; }
+        .result-screen.active { display: block; }
+        .divine-circle {
+            width: 160px; height: 160px; border-radius: 50%;
+            margin: 0 auto 25px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 4em;
+            border: 4px solid;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+        @keyframes glow {
+            from { box-shadow: 0 0 20px currentColor; }
+            to { box-shadow: 0 0 40px currentColor, 0 0 60px currentColor; }
+        }
+        .result-title { font-size: 2.4em; color: #88ccff; text-shadow: 0 0 25px rgba(136,204,255,0.5); margin-bottom: 5px; }
+        .result-subtitle { color: #aa88ff; font-size: 1.1em; margin-bottom: 20px; }
+        .result-domain { display: inline-block; padding: 6px 20px; background: rgba(136,204,255,0.1); border: 1px solid rgba(136,204,255,0.3); border-radius: 20px; color: #88ccff; font-size: 0.9em; margin-bottom: 20px; }
+        .result-desc { color: #ccc; font-size: 1.05em; line-height: 1.7; margin-bottom: 25px; text-align: left; }
+        .divine-powers {
+            display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 25px;
+        }
+        .power-tag {
+            padding: 6px 16px; border-radius: 20px; font-size: 0.88em;
+            border: 1px solid;
+        }
+        .share-btn {
+            display: inline-block; padding: 12px 35px; background: #1da1f2; color: white;
+            text-decoration: none; border-radius: 25px; font-weight: bold; margin: 8px;
+            cursor: pointer; border: none; font-size: 1em;
+        }
+        .more-btn {
+            display: inline-block; padding: 12px 35px;
+            background: linear-gradient(135deg, #4488ff, #aa66ff); color: white;
+            text-decoration: none; border-radius: 25px; font-weight: bold;
+            margin: 8px; cursor: pointer; border: none; font-size: 1em;
+        }
+        .retry-btn {
+            display: inline-block; padding: 12px 35px; background: rgba(255,255,255,0.1);
+            color: #88ccff; text-decoration: none; border-radius: 25px; font-weight: bold;
+            margin: 8px; cursor: pointer; border: 2px solid #88ccff; font-size: 1em;
+        }
+        footer { text-align: center; padding: 40px; color: #666; margin-top: 40px; }
+        .hidden { display: none !important; }
+    </style>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "QAPage",
+      "mainEntity": {
+        "@type": "Quiz",
+        "name": "Which Immortal Being Are You? Quiz",
+        "description": "Discover which legendary immortal you would become in the Journey to the West world!",
+        "about": {
+          "@type": "Thing",
+          "name": "Journey to the West",
+          "description": "Classic Chinese novel featuring the Monkey King Sun Wukong"
+        },
+        "hasPart": [
+          {
+            "@type": "Question",
+            "position": 1,
+            "name": "Question 1 of 6",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "User selects one of 4 options"
+            },
+            "suggestedAnswer": {
+              "@type": "Answer",
+              "text": "4 answer choices provided"
+            }
+          }
+        ],
+        "publisher": {
+          "@type": "Organization",
+          "name": "Monkey King World",
+          "url": "https://monkeyking.fun/"
+        }
+      }
+    }
+    </script>
+</head>
+<body>
+    <div class="container">
+        <a href="../" class="back-link">← Back to Home</a>
+
+        <!-- Start Screen -->
+        <div class="start-screen" id="startScreen">
+            <div class="divine-orb"></div>
+            <h1>Which Immortal Being Are You?</h1>
+            <div class="subtitle">Journey to the West Divine Quiz</div>
+            <p>Beyond the mortal realm lie countless immortal beings — each with unique powers, domains, and purposes. From thunder gods who command storms to earth gods who shape mountains.<br><br>Answer 6 questions to discover which legendary immortal you would become. Would you rule the heavens? Control the waters? Or shape mortal fate from the shadows?</p>
+            <button class="start-btn" onclick="startQuiz()">✨ Discover My Divinity</button>
+        </div>
+
+        <!-- Question Screen -->
+        <div class="question-screen" id="questionScreen">
+            <div class="progress-bar"><div class="fill" id="progressFill" style="width: 16%"></div></div>
+            <div class="question-number" id="questionNumber">Question 1 of 6</div>
+            <div class="question-text" id="questionText"></div>
+            <div id="optionsContainer">
+                <button class="option" onclick="selectOption(0)"></button>
+                <button class="option" onclick="selectOption(1)"></button>
+                <button class="option" onclick="selectOption(2)"></button>
+                <button class="option" onclick="selectOption(3)"></button>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div class="result-screen" id="resultScreen">
+            <div class="divine-circle" id="divineCircle">☁️</div>
+            <div class="result-title" id="resultTitle"></div>
+            <div class="result-subtitle" id="resultSubtitle"></div>
+            <div class="result-domain" id="resultDomain"></div>
+            <div class="divine-powers" id="resultPowers"></div>
+            <div class="result-desc" id="resultDesc"></div>
+            <button class="share-btn" onclick="shareResult()">🐦 Share My Immortal Result</button>
+            <a href="../" class="more-btn">🏠 More Quizzes</a>
+            <button class="retry-btn" onclick="restartQuiz()">🔄 Try Again</button>
+        </div>
+    </div>
+
+    <footer>
+        <p>🐒 Monkey King World | Journey to the West Immortal Quiz</p>
+    </footer>
+
+    <script>
+        const questions = [
+            {
+                question: "You gain ultimate power over one aspect of the world. What do you choose?",
+                options: [
+                    "Thunder & Lightning — command the storms that shake heaven and earth",
+                    "Waters & Oceans — control every drop from the deepest sea to the highest cloud",
+                    "Mountains & Earth — shape the land that holds all life",
+                    "Fate & Fortune — determine the destiny of every mortal soul"
+                ],
+                scores: ['thunder', 'dragon', 'earth', 'fortune']
+            },
+            {
+                question: "A mortal commits a crime against heaven. How do you respond?",
+                options: [
+                    "Strike them down with divine lightning — no one defies the heavens",
+                    "Report to the celestial court — let higher powers decide",
+                    "Observe and judge — give them a chance to make amends",
+                    "Warn them with signs and omens — guidance before punishment"
+                ],
+                scores: ['thunder', 'thunder', 'earth', 'fortune']
+            },
+            {
+                question: "What's your role among fellow immortals?",
+                options: [
+                    "The enforcer — when words fail, I bring the thunder",
+                    "The guardian — protecting the boundary between realms",
+                    "The stabilizer — maintaining balance so others can thrive",
+                    "The weaver — connecting mortal actions to cosmic outcomes"
+                ],
+                scores: ['thunder', 'dragon', 'earth', 'fortune']
+            },
+            {
+                question: "You encounter a powerful demon threatening the mortal world. You...",
+                options: [
+                    "Face them head-on — my divine power will shatter their evil",
+                    "Coordination with other immortals — this requires teamwork",
+                    "Create barriers to protect mortals while finding their weakness",
+                    "Predict their moves and set traps — intelligence wins wars"
+                ],
+                scores: ['thunder', 'dragon', 'earth', 'fortune']
+            },
+            {
+                question: "Mortal worshippers pray to you for help. What do you prioritize?",
+                options: [
+                    "Justice — answer the righteous and punish the wicked",
+                    "Prosperity — bring rain, good harvests, and protection",
+                    "Balance — maintain harmony between mortals and nature",
+                    "Wisdom — guide them toward enlightenment and understanding"
+                ],
+                scores: ['thunder', 'dragon', 'earth', 'fortune']
+            },
+            {
+                question: "What do you desire most as an immortal being?",
+                options: [
+                    "Respect — everyone, mortal and divine, should know my name",
+                    "Duty — I was born to protect the realms I'm bound to",
+                    "Balance — if everything is in harmony, nothing can threaten me",
+                    "Legacy — I want to shape the fate of future generations"
+                ],
+                scores: ['thunder', 'dragon', 'earth', 'fortune']
+            }
+        ];
+
+        const immortals = {
+            thunder: {
+                name: "Lei Gong",
+                title: "The Thunder God",
+                emoji: "⚡",
+                color: "#ffdd44",
+                domain: "Divine Punishment & Storms",
+                powers: ["Lightning Strike", "Storm Command", "Divine Judgment"],
+                desc: "You are Lei Gong, the Thunder God! Like the divine enforcer of the heavens, you represent the ultimate consequences of defying cosmic order. Your presence alone is enough to make even demon lords tremble. When the heavens need someone to deliver justice, they call on you. Your lightning doesn't just destroy — it makes a statement."
+            },
+            dragon: {
+                name: "Ao Guang",
+                title: "The Dragon King",
+                emoji: "🐉",
+                color: "#4488ff",
+                domain: "Waters, Oceans & Weather",
+                powers: ["Rain Making", "Flood Control", "Ocean Sovereignty"],
+                desc: "You are Ao Guang, the Dragon King of the Eastern Sea! You command the waters that cover most of the world — from the gentlest rain to the most devastating floods. You're both a guardian of the seas and a force that mortals respect deeply. When the skies darken, they know you're listening. Your domain touches every corner of the mortal realm."
+            },
+            earth: {
+                name: "Tu Di Gong",
+                title: "The Earth God",
+                emoji: "🏔️",
+                color: "#88cc44",
+                domain: "Land, Mountains & Harvests",
+                powers: ["Harvest Blessing", "Mountain Stability", "Nature's Balance"],
+                desc: "You are Tu Di Gong, the Earth God! You are the quiet force that holds everything together — the ground beneath their feet, the soil that grows their food, the mountains that mark the horizon. You don't seek glory or fame. Your power is in stability and sustenance. Without you, nothing would grow, nothing would stand. Mortals may not pray to you loudly, but every harvest is a silent thank you."
+            },
+            fortune: {
+                name: "Cai Shen",
+                title: "The Fortune God",
+                emoji: "💰",
+                color: "#ff88cc",
+                domain: "Fate, Wealth & Divine Wisdom",
+                powers: ["Destiny Shaping", "Fortune Bestowing", "Cosmic Insight"],
+                desc: "You are Cai Shen, the Fortune God! You work in the spaces between actions — determining which prayers get answered, which efforts succeed, and which paths lead to prosperity. You see the threads that connect every mortal choice to its outcome. Your power isn't in force but in precision — a single shift in fortune can change the course of kingdoms. Even other immortals consult you when planning their next move."
+            }
+        };
+
+        let currentQuestion = 0;
+        let scores = { thunder: 0, dragon: 0, earth: 0, fortune: 0 };
+
+        function startQuiz() {
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('questionScreen').classList.add('active');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const q = questions[currentQuestion];
+            document.getElementById('questionNumber').textContent = `Question ${currentQuestion + 1} of ${questions.length}`;
+            document.getElementById('questionText').textContent = q.question;
+            document.getElementById('progressFill').style.width = `${((currentQuestion + 1) / questions.length) * 100}%`;
+            const options = document.querySelectorAll('.option');
+            q.options.forEach((opt, i) => {
+                options[i].textContent = opt;
+                options[i].classList.remove('selected');
+            });
+        }
+
+        function selectOption(idx) {
+            const q = questions[currentQuestion];
+            scores[q.scores[idx]]++;
+            document.querySelectorAll('.option')[idx].classList.add('selected');
+            setTimeout(() => {
+                currentQuestion++;
+                if (currentQuestion < questions.length) {
+                    showQuestion();
+                } else {
+                    showResult();
+                }
+            }, 350);
+        }
+
+        function showResult() {
+            let maxScore = 0;
+            let result = 'fortune';
+            for (const [key, value] of Object.entries(scores)) {
+                if (value > maxScore) {
+                    maxScore = value;
+                    result = key;
+                }
+            }
+            const imm = immortals[result];
+
+            document.getElementById('questionScreen').classList.remove('active');
+            document.getElementById('resultScreen').classList.add('active');
+
+            const circle = document.getElementById('divineCircle');
+            circle.textContent = imm.emoji;
+            circle.style.borderColor = imm.color;
+            circle.style.color = imm.color;
+
+            document.getElementById('resultTitle').textContent = imm.name;
+            document.getElementById('resultSubtitle').textContent = imm.title;
+            document.getElementById('resultDomain').textContent = "Domain: " + imm.domain;
+            document.getElementById('resultDesc').textContent = imm.desc;
+
+            const powersEl = document.getElementById('resultPowers');
+            powersEl.innerHTML = imm.powers.map(p =>
+                `<span class="power-tag" style="background:rgba(${hexToRgb(imm.color)},0.1); border-color:${imm.color}; color:${imm.color};">${p}</span>`
+            ).join('');
+
+            window.shareText = `🐒 I became ${imm.name} (${imm.title}) in the Journey to the West Immortal Quiz! ⚡ Find out which immortal you are at ${window.location.origin}`;
+        }
+
+        function hexToRgb(hex) {
+            const r = parseInt(hex.slice(1,3), 16);
+            const g = parseInt(hex.slice(3,5), 16);
+            const b = parseInt(hex.slice(5,7), 16);
+            return `${r},${g},${b}`;
+        }
+
+        function shareResult() {
+            const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(window.shareText)}`;
+            window.open(url, '_blank');
+        }
+
+        function restartQuiz() {
+            currentQuestion = 0;
+            scores = { thunder: 0, dragon: 0, earth: 0, fortune: 0 };
+            document.getElementById('resultScreen').classList.remove('active');
+            document.getElementById('startScreen').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐒</text></svg>">
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-FG8DL8J4F3"></script>
+    <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-FG8DL8J4F3');
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>What Journey Awaits You? - Monkey King Quiz</title>
+    <meta name="description" content="Journey to the West has many paths! Discover which legendary adventure awaits you in the world of Sun Wukong.">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://monkeyking.fun/quiz/journey-quiz.html">
+    <meta property="og:url" content="https://monkeyking.fun/quiz/$(basename $f)">
+    <meta property="og:site_name" content="Monkey King World">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta property="og:title" content="My Journey: I Wage War on Heaven! 🐒⚔️ Which Adventure Awaits You?">
+    <meta property="og:description" content="Just discovered my Journey to the West destiny! Take the quiz and find out which legendary path is yours!">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a1a0a 0%, #1a2d1a 50%, #0a1a0a 100%);
+            color: #f5f5f5;
+            min-height: 100vh;
+        }
+        .container { max-width: 700px; margin: 0 auto; padding: 40px 20px; }
+        .back-link {
+            display: inline-block; padding: 10px 25px; color: #88ff88;
+            text-decoration: none; border: 2px solid #88ff88; border-radius: 25px;
+            margin-bottom: 30px; transition: all 0.3s;
+        }
+        .back-link:hover { background: #88ff88; color: #0a1a0a; }
+        .progress-bar { background: rgba(255,255,255,0.1); border-radius: 20px; height: 8px; margin-bottom: 30px; overflow: hidden; }
+        .progress-bar .fill { height: 100%; background: linear-gradient(90deg, #44ff44, #88ff44, #ffff44); border-radius: 20px; transition: width 0.5s ease; }
+
+        .start-screen { text-align: center; padding: 40px; }
+        .start-screen h1 { font-size: 2.3em; color: #88ff88; text-shadow: 0 0 25px rgba(136,255,136,0.5); margin-bottom: 15px; }
+        .start-screen .subtitle { color: #44cc44; font-size: 1.2em; margin-bottom: 25px; font-weight: bold; }
+        .start-screen p { color: #aaa; font-size: 1.05em; margin-bottom: 30px; line-height: 1.7; }
+        .path-icon {
+            font-size: 5em; margin-bottom: 25px;
+            animation: drift 4s ease-in-out infinite;
+        }
+        @keyframes drift {
+            0%, 100% { transform: translateX(0); }
+            50% { transform: translateX(10px); }
+        }
+        .start-btn {
+            display: inline-block; padding: 15px 50px;
+            background: linear-gradient(135deg, #44aa44, #88cc44);
+            color: white; text-decoration: none; border-radius: 30px; font-weight: bold;
+            font-size: 1.2em; cursor: pointer; border: none; transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .start-btn:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(68,170,68,0.4); }
+
+        .question-screen { display: none; }
+        .question-screen.active { display: block; }
+        .question-number { color: #44cc44; font-size: 0.9em; margin-bottom: 10px; }
+        .question-text { font-size: 1.35em; color: #fff; margin-bottom: 30px; line-height: 1.4; }
+        .option {
+            display: block; width: 100%; padding: 18px 25px; margin-bottom: 12px;
+            background: rgba(255,255,255,0.05); border: 2px solid rgba(136,255,136,0.15);
+            border-radius: 15px; color: #ccc; font-size: 1.05em; text-align: left;
+            cursor: pointer; transition: all 0.3s;
+        }
+        .option:hover { background: rgba(136,255,136,0.1); border-color: #88ff88; color: #88ff88; }
+        .option.selected { background: rgba(68,204,68,0.2); border-color: #44cc44; color: #88ff88; }
+
+        .result-screen { display: none; text-align: center; padding: 40px; }
+        .result-screen.active { display: block; }
+        .journey-path {
+            width: 180px; height: 180px; margin: 0 auto 25px; border-radius: 20px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 4em; border: 4px solid; position: relative; overflow: hidden;
+        }
+        .journey-path::before {
+            content: ''; position: absolute; top: 0; left: -100%; width: 200%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+            animation: shimmer 3s infinite;
+        }
+        @keyframes shimmer { to { left: 100%; } }
+        .result-title { font-size: 2.4em; color: #88ff88; text-shadow: 0 0 25px rgba(136,255,136,0.5); margin-bottom: 5px; }
+        .result-subtitle { color: #44cc44; font-size: 1.1em; margin-bottom: 15px; }
+        .quest-type {
+            display: inline-block; padding: 6px 20px;
+            background: rgba(136,255,136,0.1); border: 1px solid rgba(136,255,136,0.3);
+            border-radius: 20px; color: #88ff88; font-size: 0.9em; margin-bottom: 20px;
+        }
+        .result-desc { color: #ccc; font-size: 1.05em; line-height: 1.7; margin-bottom: 20px; text-align: left; }
+        .adventure-stages {
+            display: flex; flex-direction: column; gap: 10px; margin-bottom: 25px;
+            text-align: left;
+        }
+        .stage {
+            display: flex; align-items: center; gap: 12px;
+            padding: 10px 15px; border-radius: 10px;
+            background: rgba(255,255,255,0.03); border: 1px solid rgba(136,255,136,0.1);
+        }
+        .stage-icon { font-size: 1.3em; }
+        .stage-text { color: #aaa; font-size: 0.95em; }
+        .share-btn {
+            display: inline-block; padding: 12px 35px; background: #1da1f2; color: white;
+            text-decoration: none; border-radius: 25px; font-weight: bold; margin: 8px;
+            cursor: pointer; border: none; font-size: 1em;
+        }
+        .more-btn {
+            display: inline-block; padding: 12px 35px;
+            background: linear-gradient(135deg, #44aa44, #88cc44); color: white;
+            text-decoration: none; border-radius: 25px; font-weight: bold;
+            margin: 8px; cursor: pointer; border: none; font-size: 1em;
+        }
+        .retry-btn {
+            display: inline-block; padding: 12px 35px; background: rgba(255,255,255,0.1);
+            color: #88ff88; text-decoration: none; border-radius: 25px; font-weight: bold;
+            margin: 8px; cursor: pointer; border: 2px solid #88ff88; font-size: 1em;
+        }
+        footer { text-align: center; padding: 40px; color: #666; margin-top: 40px; }
+        .hidden { display: none !important; }
+    </style>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "QAPage",
+      "mainEntity": {
+        "@type": "Quiz",
+        "name": "What Journey Awaits You? Quiz",
+        "description": "Discover which legendary adventure awaits you in the Journey to the West universe!",
+        "about": {
+          "@type": "Thing",
+          "name": "Journey to the West",
+          "description": "Classic Chinese novel featuring the Monkey King Sun Wukong"
+        },
+        "hasPart": [
+          {
+            "@type": "Question",
+            "position": 1,
+            "name": "Question 1 of 6",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "User selects one of 4 options"
+            },
+            "suggestedAnswer": {
+              "@type": "Answer",
+              "text": "4 answer choices provided"
+            }
+          }
+        ],
+        "publisher": {
+          "@type": "Organization",
+          "name": "Monkey King World",
+          "url": "https://monkeyking.fun/"
+        }
+      }
+    }
+    </script>
+</head>
+<body>
+    <div class="container">
+        <a href="../" class="back-link">← Back to Home</a>
+
+        <!-- Start Screen -->
+        <div class="start-screen" id="startScreen">
+            <div class="path-icon">🗺️</div>
+            <h1>What Journey Awaits You?</h1>
+            <div class="subtitle">Beyond the classic pilgrimage...</div>
+            <p>Journey to the West is more than just one monk's pilgrimage to India. It's a universe of stories — rebellion, enlightenment, conquest, and transformation.<br><br>Answer 6 questions to discover which legendary adventure awaits you. Will you storm the gates of heaven? Seek ancient wisdom in hidden caves? Or perhaps carve your name into the demon realm itself?</p>
+            <button class="start-btn" onclick="startQuiz()">🗺️ Begin My Journey</button>
+        </div>
+
+        <!-- Question Screen -->
+        <div class="question-screen" id="questionScreen">
+            <div class="progress-bar"><div class="fill" id="progressFill" style="width: 16%"></div></div>
+            <div class="question-number" id="questionNumber">Question 1 of 6</div>
+            <div class="question-text" id="questionText"></div>
+            <div id="optionsContainer">
+                <button class="option" onclick="selectOption(0)"></button>
+                <button class="option" onclick="selectOption(1)"></button>
+                <button class="option" onclick="selectOption(2)"></button>
+                <button class="option" onclick="selectOption(3)"></button>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div class="result-screen" id="resultScreen">
+            <div class="journey-path" id="journeyIcon"></div>
+            <div class="result-title" id="resultTitle"></div>
+            <div class="result-subtitle" id="resultSubtitle"></div>
+            <div class="quest-type" id="questType"></div>
+            <div class="result-desc" id="resultDesc"></div>
+            <div class="adventure-stages" id="adventureStages"></div>
+            <button class="share-btn" onclick="shareResult()">🐦 Share My Journey</button>
+            <a href="../" class="more-btn">🏠 More Quizzes</a>
+            <button class="retry-btn" onclick="restartQuiz()">🔄 Try Again</button>
+        </div>
+    </div>
+
+    <footer>
+        <p>🐒 Monkey King World | Journey to the West Journey Quiz</p>
+    </footer>
+
+    <script>
+        const questions = [
+            {
+                question: "You discover the celestial realm exists and has been oppressing mortals for centuries. What do you do?",
+                options: [
+                    "Rally the demons — build an army and storm heaven itself",
+                    "Seek forbidden knowledge — find a way to break their divine power",
+                    "Work within the system — become a god and change it from within",
+                    "Walk away — it's not your fight, and heaven's reach is too long"
+                ],
+                scores: ['rebellion', 'wisdom', 'ascend', 'wander']
+            },
+            {
+                question: "You find an ancient cave with a powerful immortal inside. They offer you their secret teachings. You...",
+                options: [
+                    "Accept immediately — power and knowledge are worth any price",
+                    "Test their intentions — many use knowledge as a trap",
+                    "Negotiate — what do they want in exchange for this wisdom?",
+                    "Politely decline — you've walked your own path this far"
+                ],
+                scores: ['wisdom', 'rebellion', 'ascend', 'wander']
+            },
+            {
+                question: "What's your primary motivation for taking on a great journey?",
+                options: [
+                    "Proving everyone wrong — they'll all see what I'm capable of",
+                    "Understanding the truth — there are answers out there worth any sacrifice",
+                    "Achieving something that will outlast me — legacy matters",
+                    "The journey itself — discovery and freedom are the rewards"
+                ],
+                scores: ['rebellion', 'wisdom', 'conquest', 'wander']
+            },
+            {
+                question: "Your greatest enemy offers you a truce — if you submit. Your response:",
+                options: [
+                    "Never — I'd rather lose a thousand times than bow to them",
+                    "Consider it carefully — sometimes the smart move is the humble one",
+                    "Counter with my own terms — we can both win something here",
+                    "Ignore them and walk away — their opinion means nothing to me"
+                ],
+                scores: ['rebellion', 'ascend', 'conquest', 'wander']
+            },
+            {
+                question: "If you could rule over any realm, which would you choose?",
+                options: [
+                    "The demon realm — where the powerful make their own rules",
+                    "The space between worlds — where secrets are kept",
+                    "The celestial court — where real decisions get made",
+                    "No realm at all — I prefer the freedom of having none"
+                ],
+                scores: ['conquest', 'wisdom', 'ascend', 'wander']
+            },
+            {
+                question: "What would you risk everything for?",
+                options: [
+                    "Freedom for myself and everyone like me",
+                    "The truth — even if it destroys everything I believe",
+                    "My place among the legendary — to be remembered forever",
+                    "The people I love — personal bonds matter more than glory"
+                ],
+                scores: ['rebellion', 'wisdom', 'conquest', 'wander']
+            }
+        ];
+
+        const journeys = {
+            rebellion: {
+                name: "War Against Heaven",
+                subtitle: "The Revolutionary's Path",
+                icon: "⚔️",
+                color: "#ff4444",
+                questType: "Epic Campaign",
+                desc: "Your journey is one of revolution! Like the Monkey King before he was trapped under the Mountain of Flowers and Fruit, you look at the cosmic order and see something worth fighting. The gods have their privileges, and you've decided to break them. Your path will be marked by war, defiance, and the impossible dream of true equality. Many will call you a villain. History will remember you differently.",
+                stages: [
+                    { icon: "🔥", text: "Gather the demon clans under one banner" },
+                    { icon: "💥", text: "Confront the celestial army in open rebellion" },
+                    { icon: "👑", text: "Seize divine power and reshape the order" }
+                ]
+            },
+            wisdom: {
+                name: "The Sage's Pilgrimage",
+                subtitle: "The Seeker of Truth",
+                icon: "📜",
+                color: "#44aaff",
+                questType: "Spiritual Quest",
+                desc: "Your journey is one of discovery! You walk the path of the ancient sages — crossing mountains, rivers, and entire realms in search of wisdom that the powerful keep hidden. You believe the universe has secrets worth any sacrifice to understand. Your travels will take you through places most never know exist, and you'll emerge with knowledge that changes everything.",
+                stages: [
+                    { icon: "🏔️", text: "Cross the Wild Lands where demons roam" },
+                    { icon: "📖", text: "Find the ancient masters hiding their truths" },
+                    { icon: "✨", text: "Return with wisdom that transforms the world" }
+                ]
+            },
+            ascend: {
+                name: "Rise to Divinity",
+                subtitle: "The Heavenly Aspirant",
+                icon: "🌟",
+                color: "#aa44ff",
+                questType: "Celestial Ascent",
+                desc: "Your journey leads upward! You want a seat at the table where the real decisions are made — and you're willing to do what's necessary to get there. Follow the path of those who earned their divinity through service, sacrifice, or cunning. Your rise will not be easy, but you'll find your place among the stars. From there, you can finally change things the way you see fit.",
+                stages: [
+                    { icon: "🏛️", text: "Enter the celestial bureaucracy" },
+                    { icon: "⚡", text: "Prove your worth through divine trials" },
+                    { icon: "👑", text: "Claim your place among the immortals" }
+                ]
+            },
+            conquest: {
+                name: "Conquer the Demon Realm",
+                subtitle: "The Demon Lord's Path",
+                icon: "👹",
+                color: "#ff8844",
+                questType: "Dark Campaign",
+                desc: "Your journey leads into shadow! While others dream of heaven, you set your sights on the realm below — where demons, beasts, and monsters have ruled by the oldest law: survival of the strongest. You will forge alliances, crush rivals, and build an empire that even the heavens fear. This is not a path of righteousness — it's a path of power. And you've always been willing to pay the price.",
+                stages: [
+                    { icon: "🗡️", text: "Unite the scattered demon clans" },
+                    { icon: "🏰", text: "Build your fortress at the edge of the world" },
+                    { icon: "👑", text: "Claim the Demon Lord's throne" }
+                ]
+            }
+        };
+
+        let currentQuestion = 0;
+        let scores = { rebellion: 0, wisdom: 0, ascend: 0, conquest: 0 };
+
+        function startQuiz() {
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('questionScreen').classList.add('active');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const q = questions[currentQuestion];
+            document.getElementById('questionNumber').textContent = `Question ${currentQuestion + 1} of ${questions.length}`;
+            document.getElementById('questionText').textContent = q.question;
+            document.getElementById('progressFill').style.width = `${((currentQuestion + 1) / questions.length) * 100}%`;
+            const options = document.querySelectorAll('.option');
+            q.options.forEach((opt, i) => {
+                options[i].textContent = opt;
+                options[i].classList.remove('selected');
+            });
+        }
+
+        function selectOption(idx) {
+            const q = questions[currentQuestion];
+            scores[q.scores[idx]]++;
+            document.querySelectorAll('.option')[idx].classList.add('selected');
+            setTimeout(() => {
+                currentQuestion++;
+                if (currentQuestion < questions.length) {
+                    showQuestion();
+                } else {
+                    showResult();
+                }
+            }, 350);
+        }
+
+        function showResult() {
+            let maxScore = 0;
+            let result = 'wander';
+            for (const [key, value] of Object.entries(scores)) {
+                if (value > maxScore) {
+                    maxScore = value;
+                    result = key;
+                }
+            }
+            const j = journeys[result];
+
+            document.getElementById('questionScreen').classList.remove('active');
+            document.getElementById('resultScreen').classList.add('active');
+
+            const icon = document.getElementById('journeyIcon');
+            icon.textContent = j.icon;
+            icon.style.borderColor = j.color;
+            icon.style.color = j.color;
+            icon.style.background = `rgba(${hexToRgb(j.color)},0.1)`;
+
+            document.getElementById('resultTitle').textContent = j.name;
+            document.getElementById('resultSubtitle').textContent = j.subtitle;
+            document.getElementById('questType').textContent = j.questType;
+            document.getElementById('resultDesc').textContent = j.desc;
+
+            document.getElementById('adventureStages').innerHTML = j.stages.map(s => `
+                <div class="stage">
+                    <span class="stage-icon">${s.icon}</span>
+                    <span class="stage-text">${s.text}</span>
+                </div>
+            `).join('');
+
+            window.shareText = `🐒 My Journey to the West path: "${j.name}" — ${j.subtitle}! 🗺️ Find out which legendary journey awaits you at ${window.location.origin}`;
+        }
+
+        function hexToRgb(hex) {
+            const r = parseInt(hex.slice(1,3), 16);
+            const g = parseInt(hex.slice(3,5), 16);
+            const b = parseInt(hex.slice(5,7), 16);
+            return `${r},${g},${b}`;
+        }
+
+        function shareResult() {
+            const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(window.shareText)}`;
+            window.open(url, '_blank');
+        }
+
+        function restartQuiz() {
+            currentQuestion = 0;
+            scores = { rebellion: 0, wisdom: 0, ascend: 0, conquest: 0 };
+            document.getElementById('resultScreen').classList.remove('active');
+            document.getElementById('startScreen').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>

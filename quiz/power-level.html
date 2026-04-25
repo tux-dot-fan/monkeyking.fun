@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐒</text></svg>">
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-FG8DL8J4F3"></script>
+    <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-FG8DL8J4F3');
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>What's Your Power Level? - Monkey King Quiz</title>
+    <meta name="description" content="Find out your true power level with this epic Journey to the West quiz! How strong are you really?">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://monkeyking.fun/quiz/power-level.html">
+    <meta property="og:url" content="https://monkeyking.fun/quiz/$(basename $f)">
+    <meta property="og:site_name" content="Monkey King World">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta property="og:title" content="My Power Level Is X! Can You Beat It? 🐒">
+    <meta property="og:description" content="I just took the Monkey King Power Level Quiz! Find out how strong you really are.">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a0a1a 0%, #1a1a3e 50%, #0a0a1a 100%);
+            color: #f5f5f5;
+            min-height: 100vh;
+        }
+        .container { max-width: 700px; margin: 0 auto; padding: 40px 20px; }
+        .back-link {
+            display: inline-block; padding: 10px 25px; color: #ffd700;
+            text-decoration: none; border: 2px solid #ffd700; border-radius: 25px;
+            margin-bottom: 30px; transition: all 0.3s;
+        }
+        .back-link:hover { background: #ffd700; color: #0a0a1a; }
+        .progress-bar { background: rgba(255,255,255,0.1); border-radius: 20px; height: 8px; margin-bottom: 30px; overflow: hidden; }
+        .progress-bar .fill { height: 100%; background: linear-gradient(90deg, #ff4444, #ff8800, #ffd700); border-radius: 20px; transition: width 0.5s ease; }
+
+        .start-screen { text-align: center; padding: 40px; }
+        .start-screen h1 { font-size: 2.4em; color: #ff4444; text-shadow: 0 0 30px rgba(255,68,68,0.6); margin-bottom: 15px; }
+        .start-screen .subtitle { color: #ffd700; font-size: 1.3em; margin-bottom: 25px; font-weight: bold; }
+        .start-screen p { color: #aaa; font-size: 1.05em; margin-bottom: 30px; line-height: 1.6; }
+        .start-screen .energy-bar {
+            width: 100%; height: 30px; background: rgba(255,255,255,0.1);
+            border-radius: 15px; overflow: hidden; margin: 30px auto;
+            position: relative;
+        }
+        .start-screen .energy-fill {
+            height: 100%; background: linear-gradient(90deg, #ff4444, #ff8800, #ffd700);
+            border-radius: 15px; animation: pulse 2s ease-in-out infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 0.7; }
+            50% { opacity: 1; }
+        }
+        .start-btn {
+            display: inline-block; padding: 15px 50px; background: linear-gradient(135deg, #ff4444, #ff8800);
+            color: white; text-decoration: none; border-radius: 30px; font-weight: bold;
+            font-size: 1.2em; cursor: pointer; border: none; transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .start-btn:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(255,68,68,0.4); }
+
+        .question-screen { display: none; }
+        .question-screen.active { display: block; }
+        .question-number { color: #ff8800; font-size: 0.9em; margin-bottom: 10px; }
+        .question-text { font-size: 1.35em; color: #fff; margin-bottom: 30px; line-height: 1.4; }
+        .option {
+            display: block; width: 100%; padding: 18px 25px; margin-bottom: 12px;
+            background: rgba(255,255,255,0.05); border: 2px solid rgba(255,136,0,0.2);
+            border-radius: 15px; color: #ddd; font-size: 1.05em; text-align: left;
+            cursor: pointer; transition: all 0.3s;
+        }
+        .option:hover { background: rgba(255,136,0,0.1); border-color: #ff8800; color: #ff8800; }
+        .option.selected { background: rgba(255,68,68,0.2); border-color: #ff4444; color: #ff4444; }
+
+        .result-screen { display: none; text-align: center; padding: 40px; }
+        .result-screen.active { display: block; }
+        .power-number {
+            font-size: 6em; font-weight: bold; line-height: 1;
+            background: linear-gradient(135deg, #ff4444, #ffd700);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text; margin-bottom: 10px;
+            text-shadow: none;
+        }
+        .power-label { font-size: 1.5em; color: #ffd700; margin-bottom: 5px; }
+        .power-rank { font-size: 1.1em; color: #ff8800; margin-bottom: 25px; }
+        .result-image { width: 180px; height: 180px; border-radius: 50%; object-fit: cover; border: 4px solid #ffd700; margin-bottom: 25px; }
+        .result-title { font-size: 2em; color: #ffd700; text-shadow: 0 0 20px rgba(255,215,0,0.5); margin-bottom: 5px; }
+        .result-subtitle { color: #888; font-size: 1em; margin-bottom: 20px; }
+        .result-desc { color: #ccc; font-size: 1.05em; line-height: 1.7; margin-bottom: 20px; text-align: left; }
+        .power-comparison { background: rgba(255,215,0,0.05); border: 1px solid rgba(255,215,0,0.2); border-radius: 15px; padding: 20px; margin-bottom: 25px; }
+        .power-comparison h3 { color: #ffd700; font-size: 0.95em; margin-bottom: 10px; }
+        .comparison-bar { display: flex; align-items: center; margin-bottom: 8px; }
+        .comparison-bar .name { width: 100px; color: #aaa; font-size: 0.9em; text-align: left; }
+        .comparison-bar .bar-bg { flex: 1; height: 12px; background: rgba(255,255,255,0.1); border-radius: 6px; margin: 0 10px; }
+        .comparison-bar .bar-fill { height: 100%; border-radius: 6px; }
+        .comparison-bar .val { width: 50px; color: #ffd700; font-size: 0.9em; text-align: right; }
+        .share-btn {
+            display: inline-block; padding: 12px 35px; background: #1da1f2; color: white;
+            text-decoration: none; border-radius: 25px; font-weight: bold; margin: 8px;
+            cursor: pointer; border: none; font-size: 1em;
+        }
+        .retry-btn {
+            display: inline-block; padding: 12px 35px; background: rgba(255,255,255,0.1);
+            color: #ffd700; text-decoration: none; border-radius: 25px; font-weight: bold;
+            margin: 8px; cursor: pointer; border: 2px solid #ffd700; font-size: 1em;
+        }
+        footer { text-align: center; padding: 40px; color: #666; margin-top: 40px; }
+        .hidden { display: none !important; }
+    </style>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "QAPage",
+      "mainEntity": {
+        "@type": "Quiz",
+        "name": "Power Level Quiz",
+        "description": "Discover your true power level in the Journey to the West universe!",
+        "about": {
+          "@type": "Thing",
+          "name": "Journey to the West",
+          "description": "Classic Chinese novel featuring the Monkey King Sun Wukong"
+        },
+        "hasPart": [
+          {
+            "@type": "Question",
+            "position": 1,
+            "name": "Question 1 of 7",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "User selects one of 4 options"
+            },
+            "suggestedAnswer": {
+              "@type": "Answer",
+              "text": "4 answer choices provided"
+            }
+          }
+        ],
+        "publisher": {
+          "@type": "Organization",
+          "name": "Monkey King World",
+          "url": "https://monkeyking.fun/"
+        }
+      }
+    }
+    </script>
+</head>
+<body>
+    <div class="container">
+        <a href="../" class="back-link">← Back to Home</a>
+
+        <!-- Start Screen -->
+        <div class="start-screen" id="startScreen">
+            <div style="font-size: 5em; margin-bottom: 20px;">💥</div>
+            <h1>Power Level Quiz</h1>
+            <div class="subtitle">How strong are you really?</div>
+            <p>In the world of Journey to the West, power levels determine destiny. From mortal monks to legendary kings — everyone has a number.<br><br>Answer 7 questions to measure your true strength. Will you rank as an ordinary mortal? A fearsome demon? Or something approaching the divine?</p>
+            <div class="energy-bar">
+                <div class="energy-fill" style="width: 73%;"></div>
+            </div>
+            <button class="start-btn" onclick="startQuiz()">📊 Measure My Power</button>
+        </div>
+
+        <!-- Question Screen -->
+        <div class="question-screen" id="questionScreen">
+            <div class="progress-bar"><div class="fill" id="progressFill" style="width: 14%"></div></div>
+            <div class="question-number" id="questionNumber">Question 1 of 7</div>
+            <div class="question-text" id="questionText"></div>
+            <div id="optionsContainer">
+                <button class="option" onclick="selectOption(0)"></button>
+                <button class="option" onclick="selectOption(1)"></button>
+                <button class="option" onclick="selectOption(2)"></button>
+                <button class="option" onclick="selectOption(3)"></button>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div class="result-screen" id="resultScreen">
+            <div class="power-number" id="powerNumber">0</div>
+            <div class="power-label">POWER LEVEL</div>
+            <div class="power-rank" id="powerRank"></div>
+            <img class="result-image" id="resultImage" src="" alt="Character">
+            <div class="result-title" id="resultTitle"></div>
+            <div class="result-subtitle" id="resultSubtitle"></div>
+            <div class="result-desc" id="resultDesc"></div>
+            <div class="power-comparison">
+                <h3>⚔️ Power Comparison</h3>
+                <div id="comparisonBars"></div>
+            </div>
+            <button class="share-btn" onclick="shareResult()">🐦 Share My Power Level</button>
+            <a href="../" class="retry-btn" style="text-decoration:none; display:inline-block;">🏠 More Quizzes</a>
+            <button class="retry-btn" onclick="restartQuiz()">🔄 Try Again</button>
+        </div>
+    </div>
+
+    <footer>
+        <p>🐒 Monkey King World | Journey to the West Power Quiz</p>
+    </footer>
+
+    <script>
+        const questions = [
+            {
+                question: "A powerful enemy appears and everyone runs. What do you do?",
+                options: [
+                    "Fight! I've never lost a battle and I'm not about to start now",
+                    "Stand my ground and look for a way out — survival first",
+                    "Try to negotiate — maybe we can work this out",
+                    "Hide and observe — only fight when I have the advantage"
+                ],
+                scores: [15, 8, 5, 12]
+            },
+            {
+                question: "You discover a ancient scroll with incredible power. What do you do?",
+                options: [
+                    "Study it immediately — knowledge is the ultimate power",
+                    "Use it right away — power is meant to be unleashed",
+                    "Hide it — some powers are too dangerous to use",
+                    "Share it with my allies — collective power beats solo strength"
+                ],
+                scores: [10, 14, 6, 8]
+            },
+            {
+                question: "Your enemy is 10x stronger than you. What's your move?",
+                options: [
+                    "Find their weakness and exploit it — brains over brawn",
+                    "Train harder and come back stronger — revenge is sweet",
+                    "Call for backup — even the weakest can bring down giants",
+                    "Challenge them directly — never back down from a fight"
+                ],
+                scores: [12, 9, 7, 15]
+            },
+            {
+                question: "You're offered eternal life, but you must serve a higher power forever. Do you accept?",
+                options: [
+                    "No — eternal freedom is worth more than eternal life",
+                    "Yes — immortality is the ultimate power",
+                    "Only if I can break free someday — it's a means to an end",
+                    "Negotiate — I want eternal life AND my freedom"
+                ],
+                scores: [11, 13, 8, 14]
+            },
+            {
+                question: "A village is being terrorized by a demon. You...",
+                options: [
+                    "Challenge the demon head-on — justice must be served",
+                    "Study the demon first, then strike at its weak point",
+                    "Rally the villagers to fight together — unity has power",
+                    "Bargain with the demon — maybe it can be reasoned with"
+                ],
+                scores: [14, 11, 8, 6]
+            },
+            {
+                question: "What's most important to you in battle?",
+                options: [
+                    "Overwhelming force — end it fast and decisively",
+                    "Strategy and timing — wait for the perfect moment",
+                    "Endurance — wear them down until they can't fight back",
+                    "Adaptability — change tactics based on the situation"
+                ],
+                scores: [13, 9, 7, 11]
+            },
+            {
+                question: "You're offered one wish. What do you choose?",
+                options: [
+                    "Unlimited power — I want to be the strongest",
+                    "Infinite knowledge — I want to understand everything",
+                    "True companions — power shared is power multiplied",
+                    "Eternal youth and freedom — I want to live life on my own terms"
+                ],
+                scores: [15, 10, 6, 11]
+            }
+        ];
+
+        const powerTiers = [
+            { min: 0,   max: 25,  rank: "☠️ Mortal",           color: "#888888" },
+            { min: 26,  max: 40,  rank: "⚔️ Warrior",          color: "#44aa44" },
+            { min: 41,  max: 55,  rank: "🔥 Demon",            color: "#ff6600" },
+            { min: 56,  max: 68,  rank: "🌟 Immortal",         color: "#4488ff" },
+            { min: 69,  max: 80,  rank: "👑 Celestial",        color: "#aa44ff" },
+            { min: 81,  max: 100, rank: "✨ Divine",           color: "#ffd700" }
+        ];
+
+        const characters = {
+            0: {
+                name: "Tang Sanzang",
+                title: "The Monk",
+                image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop",
+                desc: "Your power isn't in combat — it's in your unshakeable spirit. Like Tang Sanzang, you inspire others through your conviction and wisdom. You might not throw the hardest punches, but your influence moves mountains. True power flows from within."
+            },
+            25: {
+                name: "Sha Wujing",
+                title: "The Steady Guard",
+                image: "https://images.unsplash.com/photo-1454372182658-f712b8e7d4a0?w=400&h=400&fit=crop",
+                desc: "You're the reliable backbone of any team. Like Sandy, your power lies in consistency — you're always ready to protect, never flashy but always steady. While others rush into chaos, you hold the line. Reliability is its own kind of strength."
+            },
+            45: {
+                name: "Zhu Bajie",
+                title: "The Demon Fighter",
+                image: "https://images.unsplash.com/photo-1557050543-4d5f4e05ef1b?w=400&h=400&fit=crop",
+                desc: "You fight when needed and enjoy life when you can. Like Pigsy, you've got demon-slaying skills mixed with a love for the good things. Your power is practical — it gets the job done without overcomplication. Strong in battle, even stronger at the dinner table."
+            },
+            60: {
+                name: "Sun Wukong",
+                title: "The Monkey King",
+                image: "https://images.unsplash.com/photo-1546182990-dffeafbe841d?w=400&h=400&fit=crop",
+                desc: "You're one of the most powerful beings in existence! Like the Monkey King, you combine incredible strength with unmatched intelligence and magical abilities. You've challenged Heaven itself and won. The gods watch you carefully — because you might just be stronger than them."
+            },
+            80: {
+                name: "The Buddha",
+                title: "Divine Being",
+                image: "https://images.unsplash.com/photo-1504194921103-f8b8b4f0e4d9?w=400&h=400&fit=crop",
+                desc: "Your power transcends the mortal realm entirely. You operate on a divine frequency — the kind of strength that changes the fabric of reality itself. You've moved beyond simple combat into the territory of cosmic influence. Few can even comprehend your true level."
+            }
+        };
+
+        let currentQuestion = 0;
+        let totalScore = 0;
+
+        function startQuiz() {
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('questionScreen').classList.add('active');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const q = questions[currentQuestion];
+            document.getElementById('questionNumber').textContent = `Question ${currentQuestion + 1} of ${questions.length}`;
+            document.getElementById('questionText').textContent = q.question;
+            document.getElementById('progressFill').style.width = `${((currentQuestion + 1) / questions.length) * 100}%`;
+            const options = document.querySelectorAll('.option');
+            q.options.forEach((opt, i) => {
+                options[i].textContent = opt;
+                options[i].classList.remove('selected');
+            });
+        }
+
+        function selectOption(idx) {
+            const q = questions[currentQuestion];
+            totalScore += q.scores[idx];
+            document.querySelectorAll('.option')[idx].classList.add('selected');
+            setTimeout(() => {
+                currentQuestion++;
+                if (currentQuestion < questions.length) {
+                    showQuestion();
+                } else {
+                    showResult();
+                }
+            }, 400);
+        }
+
+        function showResult() {
+            const score = totalScore;
+
+            // Find tier
+            let tier = powerTiers[powerTiers.length - 1];
+            for (const t of powerTiers) {
+                if (score >= t.min && score <= t.max) tier = t;
+            }
+
+            // Find closest character
+            let charKey = 0;
+            let minDiff = Math.abs(score - 0);
+            for (const key of Object.keys(characters).map(Number)) {
+                const diff = Math.abs(score - key);
+                if (diff < minDiff) { minDiff = diff; charKey = key; }
+            }
+            const char = characters[charKey];
+
+            document.getElementById('questionScreen').classList.remove('active');
+            document.getElementById('resultScreen').classList.add('active');
+
+            document.getElementById('powerNumber').textContent = score;
+            document.getElementById('powerRank').textContent = tier.rank;
+            document.getElementById('resultImage').src = char.image;
+            document.getElementById('resultTitle').textContent = char.name;
+            document.getElementById('resultSubtitle').textContent = char.title;
+            document.getElementById('resultDesc').textContent = char.desc;
+
+            // Comparison bars
+            const comparisons = [
+                { name: "You", val: score, color: "#ffd700" },
+                { name: "Tripitaka", val: 30, color: "#4488ff" },
+                { name: "Sandy", val: 45, color: "#44aa44" },
+                { name: "Pigsy", val: 55, color: "#ff6600" },
+                { name: "Monkey King", val: 85, color: "#ff4444" }
+            ];
+
+            const maxVal = 100;
+            const barsEl = document.getElementById('comparisonBars');
+            barsEl.innerHTML = comparisons.map(c => `
+                <div class="comparison-bar">
+                    <div class="name">${c.name}</div>
+                    <div class="bar-bg">
+                        <div class="bar-fill" style="width: ${(c.val / maxVal) * 100}%; background: ${c.color};"></div>
+                    </div>
+                    <div class="val">${c.val}</div>
+                </div>
+            `).join('');
+
+            window.shareScore = score;
+        }
+
+        function shareResult() {
+            const text = `🐒 My Journey to the West Power Level is ${window.shareScore}! Can you beat it? Find out your true power at ${window.location.origin} ⚔️`;
+            const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
+            window.open(url, '_blank');
+        }
+
+        function restartQuiz() {
+            currentQuestion = 0;
+            totalScore = 0;
+            document.getElementById('resultScreen').classList.remove('active');
+            document.getElementById('startScreen').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>

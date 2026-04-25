@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐒</text></svg>">
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-FG8DL8J4F3"></script>
+    <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-FG8DL8J4F3');
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Which Demon Beast Would You Tame? - Monkey King Quiz</title>
+    <meta name="description" content="Journey to the West is full of terrifying demon beasts! Which one would become your loyal companion? Find out now!">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://monkeyking.fun/quiz/beast-quiz.html">
+    <meta property="og:url" content="https://monkeyking.fun/quiz/$(basename $f)">
+    <meta property="og:site_name" content="Monkey King World">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta property="og:title" content="I Tamed the Silver Horn Rhino! 🦏 Which Demon Beast Would You Tame?">
+    <meta property="og:description" content="Just took the Journey to the West demon beast quiz! Find out which fearsome creature would be your loyal companion!">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a0a0a 0%, #2d1b1b 50%, #1a0a0a 100%);
+            color: #f5f5f5;
+            min-height: 100vh;
+        }
+        .container { max-width: 700px; margin: 0 auto; padding: 40px 20px; }
+        .back-link {
+            display: inline-block; padding: 10px 25px; color: #ff6666;
+            text-decoration: none; border: 2px solid #ff6666; border-radius: 25px;
+            margin-bottom: 30px; transition: all 0.3s;
+        }
+        .back-link:hover { background: #ff6666; color: #1a0a0a; }
+        .progress-bar { background: rgba(255,255,255,0.1); border-radius: 20px; height: 8px; margin-bottom: 30px; overflow: hidden; }
+        .progress-bar .fill { height: 100%; background: linear-gradient(90deg, #ff4444, #ff8800, #ffcc00); border-radius: 20px; transition: width 0.5s ease; }
+
+        .start-screen { text-align: center; padding: 40px; }
+        .start-screen h1 { font-size: 2.3em; color: #ff6666; text-shadow: 0 0 25px rgba(255,102,102,0.5); margin-bottom: 15px; }
+        .start-screen .subtitle { color: #ff8844; font-size: 1.2em; margin-bottom: 25px; font-weight: bold; }
+        .start-screen p { color: #aaa; font-size: 1.05em; margin-bottom: 30px; line-height: 1.7; }
+        .beast-icon {
+            font-size: 5em; margin-bottom: 25px;
+            animation: shake 0.5s ease-in-out infinite alternate;
+        }
+        @keyframes shake {
+            from { transform: rotate(-5deg); }
+            to { transform: rotate(5deg); }
+        }
+        .start-btn {
+            display: inline-block; padding: 15px 50px;
+            background: linear-gradient(135deg, #ff4444, #ff8800);
+            color: white; text-decoration: none; border-radius: 30px; font-weight: bold;
+            font-size: 1.2em; cursor: pointer; border: none; transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .start-btn:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(255,68,68,0.4); }
+
+        .question-screen { display: none; }
+        .question-screen.active { display: block; }
+        .question-number { color: #ff8844; font-size: 0.9em; margin-bottom: 10px; }
+        .question-text { font-size: 1.35em; color: #fff; margin-bottom: 30px; line-height: 1.4; }
+        .option {
+            display: block; width: 100%; padding: 18px 25px; margin-bottom: 12px;
+            background: rgba(255,255,255,0.05); border: 2px solid rgba(255,102,102,0.15);
+            border-radius: 15px; color: #ccc; font-size: 1.05em; text-align: left;
+            cursor: pointer; transition: all 0.3s;
+        }
+        .option:hover { background: rgba(255,102,102,0.1); border-color: #ff6666; color: #ff6666; }
+        .option.selected { background: rgba(255,68,0,0.2); border-color: #ff8800; color: #ff8844; }
+
+        .result-screen { display: none; text-align: center; padding: 40px; }
+        .result-screen.active { display: block; }
+        .beast-portrait {
+            width: 200px; height: 200px; border-radius: 20px;
+            margin: 0 auto 25px; object-fit: cover;
+            border: 4px solid #ff6600;
+            box-shadow: 0 0 30px rgba(255,102,0,0.4);
+        }
+        .result-title { font-size: 2.4em; color: #ff8844; text-shadow: 0 0 25px rgba(255,136,68,0.5); margin-bottom: 5px; }
+        .result-subtitle { color: #cc6666; font-size: 1.1em; margin-bottom: 15px; }
+        .beast-stats { display: flex; justify-content: center; gap: 25px; margin-bottom: 20px; flex-wrap: wrap; }
+        .beast-stat { text-align: center; }
+        .beast-stat .val { font-size: 1.5em; font-weight: bold; }
+        .beast-stat .lbl { font-size: 0.8em; color: #888; }
+        .result-desc { color: #ccc; font-size: 1.05em; line-height: 1.7; margin-bottom: 20px; text-align: left; }
+        .beast-traits { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 25px; }
+        .trait-badge {
+            padding: 6px 16px; border-radius: 20px; font-size: 0.88em;
+            background: rgba(255,102,0,0.1); border: 1px solid rgba(255,102,0,0.3);
+            color: #ff8844;
+        }
+        .bond-quote {
+            font-style: italic; color: #888; font-size: 0.95em;
+            background: rgba(255,255,255,0.03); border-left: 3px solid #ff6600;
+            padding: 15px 20px; margin-bottom: 25px; text-align: left;
+            border-radius: 0 10px 10px 0;
+        }
+        .share-btn {
+            display: inline-block; padding: 12px 35px; background: #1da1f2; color: white;
+            text-decoration: none; border-radius: 25px; font-weight: bold; margin: 8px;
+            cursor: pointer; border: none; font-size: 1em;
+        }
+        .more-btn {
+            display: inline-block; padding: 12px 35px;
+            background: linear-gradient(135deg, #ff4444, #ff8800); color: white;
+            text-decoration: none; border-radius: 25px; font-weight: bold;
+            margin: 8px; cursor: pointer; border: none; font-size: 1em;
+        }
+        .retry-btn {
+            display: inline-block; padding: 12px 35px; background: rgba(255,255,255,0.1);
+            color: #ff6666; text-decoration: none; border-radius: 25px; font-weight: bold;
+            margin: 8px; cursor: pointer; border: 2px solid #ff6666; font-size: 1em;
+        }
+        footer { text-align: center; padding: 40px; color: #666; margin-top: 40px; }
+        .hidden { display: none !important; }
+    </style>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "QAPage",
+      "mainEntity": {
+        "@type": "Quiz",
+        "name": "Which Demon Beast Would You Tame? Quiz",
+        "description": "Find out which fearsome demon beast from Journey to the West would become your companion!",
+        "about": {
+          "@type": "Thing",
+          "name": "Journey to the West",
+          "description": "Classic Chinese novel featuring the Monkey King Sun Wukong"
+        },
+        "hasPart": [
+          {
+            "@type": "Question",
+            "position": 1,
+            "name": "Question 1 of 6",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "User selects one of 4 options"
+            },
+            "suggestedAnswer": {
+              "@type": "Answer",
+              "text": "4 answer choices provided"
+            }
+          }
+        ],
+        "publisher": {
+          "@type": "Organization",
+          "name": "Monkey King World",
+          "url": "https://monkeyking.fun/"
+        }
+      }
+    }
+    </script>
+</head>
+<body>
+    <div class="container">
+        <a href="../" class="back-link">← Back to Home</a>
+
+        <!-- Start Screen -->
+        <div class="start-screen" id="startScreen">
+            <div class="beast-icon">👹</div>
+            <h1>Which Demon Beast Would You Tame?</h1>
+            <div class="subtitle">The 81,000 Demons await...</div>
+            <p>Journey to the West is filled with terrifying demon beasts — monsters so fearsome that even immortals fear them. But some can be tamed, becoming loyal companions to those worthy enough.<br><br>Answer 6 questions to discover which legendary demon beast would become YOUR companion. Would it be a celestial crane with mystical powers? A shape-shifting wolf? Or something far more dangerous?</p>
+            <button class="start-btn" onclick="startQuiz()">👹 Tame My Beast</button>
+        </div>
+
+        <!-- Question Screen -->
+        <div class="question-screen" id="questionScreen">
+            <div class="progress-bar"><div class="fill" id="progressFill" style="width: 16%"></div></div>
+            <div class="question-number" id="questionNumber">Question 1 of 6</div>
+            <div class="question-text" id="questionText"></div>
+            <div id="optionsContainer">
+                <button class="option" onclick="selectOption(0)"></button>
+                <button class="option" onclick="selectOption(1)"></button>
+                <button class="option" onclick="selectOption(2)"></button>
+                <button class="option" onclick="selectOption(3)"></button>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div class="result-screen" id="resultScreen">
+            <img class="beast-portrait" id="beastImage" src="" alt="Beast">
+            <div class="result-title" id="resultTitle"></div>
+            <div class="result-subtitle" id="resultSubtitle"></div>
+            <div class="beast-stats" id="beastStats"></div>
+            <div class="beast-traits" id="beastTraits"></div>
+            <div class="bond-quote" id="bondQuote"></div>
+            <div class="result-desc" id="resultDesc"></div>
+            <button class="share-btn" onclick="shareResult()">🐦 Share My Beast</button>
+            <a href="../" class="more-btn">🏠 More Quizzes</a>
+            <button class="retry-btn" onclick="restartQuiz()">🔄 Try Again</button>
+        </div>
+    </div>
+
+    <footer>
+        <p>🐒 Monkey King World | Journey to the West Demon Beast Quiz</p>
+    </footer>
+
+    <script>
+        const questions = [
+            {
+                question: "Your beast is injured in battle. What do you do?",
+                options: [
+                    "Fight beside it until the end — we either win together or fall together",
+                    "Heal it with my own energy — your life matters more than mine",
+                    "Carry it to safety and tend to its wounds — survival first",
+                    "Seek the most powerful medicine, no matter the cost"
+                ],
+                scores: ['wolf', 'crane', 'bull', 'serpent']
+            },
+            {
+                question: "The beast can transform into one additional form. What would you choose?",
+                options: [
+                    "A massive dragon — overwhelming power and intimidation",
+                    "A small bird — speed, secrecy, and aerial advantage",
+                    "A human form — blend in and gather intelligence",
+                    "A fierce titan — unstoppable force for the final battle"
+                ],
+                scores: ['serpent', 'crane', 'wolf', 'bull']
+            },
+            {
+                question: "Your beast is called to join a great battle. What role does it play?",
+                options: [
+                    "The vanguard — crashes into the enemy line with overwhelming force",
+                    "The scout — sees everything and strikes from the shadows",
+                    "The guardian — protects the most vulnerable at all costs",
+                    "The assassin — takes out high-value targets before anyone notices"
+                ],
+                scores: ['bull', 'wolf', 'crane', 'serpent']
+            },
+            {
+                question: "What matters most in a beast-companion bond?",
+                options: [
+                    "Absolute loyalty — once bonded, it will never betray you",
+                    "Understanding — it knows you as well as you know yourself",
+                    "Strength — raw power to crush any obstacle",
+                    "Mystery — something that even you don't fully understand"
+                ],
+                scores: ['bull', 'crane', 'wolf', 'serpent']
+            },
+            {
+                question: "You're alone in the mountains. A powerful demon appears. Your beast...",
+                options: [
+                    "Charges at full power — dominate before the enemy strikes first",
+                    "Creates a mystical barrier — protect and wait for the right moment",
+                    "Circles and watches — finds the weakness before engaging",
+                    "Calls for help — you need backup and it knows it"
+                ],
+                scores: ['wolf', 'crane', 'serpent', 'bull']
+            },
+            {
+                question: "What's the most important quality in your beast?",
+                options: [
+                    "Fierce combat ability — it can end any fight quickly",
+                    "Magical powers — it can do things no mortal weapon can",
+                    "Loyalty beyond reason — it stays even when things get desperate",
+                    "Intelligence — it thinks and adapts in ways others can't"
+                ],
+                scores: ['bull', 'crane', 'wolf', 'serpent']
+            }
+        ];
+
+        const beasts = {
+            wolf: {
+                name: "Yajiriri",
+                title: "The Shape-Shifting Wolf King",
+                image: "https://images.unsplash.com/photo-1546182990-dffeafbe841d?w=400&h=400&fit=crop",
+                power: 78,
+                loyalty: 92,
+                intelligence: 88,
+                traits: ["Shape-Shifting", "Pack Tactics", "Shadow Strike"],
+                quote: "\"In the mountains of the West, the wolf that shapes its flesh becomes the terror even demons fear.\"",
+                desc: "Yajiriri, the legendary Shape-Shifting Wolf King! This is the beast that even Monkey King had trouble with. It can look like anything — your best friend, a harmless child, even one of your own teammates. And once it bites, it never lets go. With this beast beside you, no enemy can surprise you. But beware — shape-shifters are cunning, and loyalty must be earned again and again."
+            },
+            crane: {
+                name: "Baihe",
+                title: "The Celestial White Crane",
+                image: "https://images.unsplash.com/photo-1454372182658-f712b8e7d4a0?w=400&h=400&fit=crop",
+                power: 65,
+                loyalty: 95,
+                intelligence: 90,
+                traits: ["Flight", "Mystical Arts", "Healing Magic"],
+                quote: "\"The crane flies above the clouds, where no demon can follow. Those who ride the crane see the world from heaven's perspective.\"",
+                desc: "Baihe, the Celestial White Crane! In Journey to the West, this mystical bird was actually a demon who became Tripitaka's mount — and the bond between them was unbreakable. This crane can carry you over any terrain, surround you with protective magic, and heal your wounds when battle is over. With Baihe, you don't just survive — you recover and come back stronger. Pure of heart and fierce in flight."
+            },
+            bull: {
+                name: "Silver Horn",
+                title: "The Iron-Horn Bull Demon",
+                image: "https://images.unsplash.com/photo-1557050543-4d5f4e05ef1b?w=400&h=400&fit=crop",
+                power: 95,
+                loyalty: 75,
+                intelligence: 60,
+                traits: ["Immense Strength", "Iron Hide", "Charge Attack"],
+                quote: "\"The bull does not negotiate. The bull does not retreat. The bull only moves forward, and the earth trembles.\"",
+                desc: "Silver Horn, the Iron-Horn Bull Demon! This is one of the most terrifying beasts in the Journey to the West — the Bull Demon's son, who fought Monkey King to a standstill. Its horns can pierce any armor, its hide can withstand dragon fire, and when it charges, nothing can stop it. With Silver Horn as your companion, you have the ultimate force. But raw power means raw instincts — this beast is loyal but not subtle. A hammer, not a scalpel."
+            },
+            serpent: {
+                name: "Yinzhen",
+                title: "The Thousand-Scale Serpent",
+                image: "https://images.unsplash.com/photo-1504194921103-f8b8b4f0e4d9?w=400&h=400&fit=crop",
+                power: 85,
+                loyalty: 82,
+                intelligence: 94,
+                traits: ["Venom", "Ambush Master", "Water Control"],
+                quote: "\"The serpent watches. The serpent waits. And when the moment comes — there is no second chance.\"",
+                desc: "Yinzhen, the Thousand-Scale Serpent! This ancient beast has survived since the beginning of time, watching empires rise and fall. It knows every secret, sees every trap, and strikes with perfect precision. Its venom can paralyze a dragon, and its scales can deflect any blade. With Yinzhen beside you, you're never caught off guard. But this beast serves those who are patient — those who think before they act. Rushing into battle would be an insult to its wisdom."
+            }
+        };
+
+        let currentQuestion = 0;
+        let scores = { wolf: 0, crane: 0, bull: 0, serpent: 0 };
+
+        function startQuiz() {
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('questionScreen').classList.add('active');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const q = questions[currentQuestion];
+            document.getElementById('questionNumber').textContent = `Question ${currentQuestion + 1} of ${questions.length}`;
+            document.getElementById('questionText').textContent = q.question;
+            document.getElementById('progressFill').style.width = `${((currentQuestion + 1) / questions.length) * 100}%`;
+            const options = document.querySelectorAll('.option');
+            q.options.forEach((opt, i) => {
+                options[i].textContent = opt;
+                options[i].classList.remove('selected');
+            });
+        }
+
+        function selectOption(idx) {
+            const q = questions[currentQuestion];
+            scores[q.scores[idx]]++;
+            document.querySelectorAll('.option')[idx].classList.add('selected');
+            setTimeout(() => {
+                currentQuestion++;
+                if (currentQuestion < questions.length) {
+                    showQuestion();
+                } else {
+                    showResult();
+                }
+            }, 350);
+        }
+
+        function showResult() {
+            let maxScore = 0;
+            let result = 'wolf';
+            for (const [key, value] of Object.entries(scores)) {
+                if (value > maxScore) {
+                    maxScore = value;
+                    result = key;
+                }
+            }
+            const b = beasts[result];
+
+            document.getElementById('questionScreen').classList.remove('active');
+            document.getElementById('resultScreen').classList.add('active');
+
+            document.getElementById('beastImage').src = b.image;
+            document.getElementById('resultTitle').textContent = b.name;
+            document.getElementById('resultSubtitle').textContent = b.title;
+            document.getElementById('resultDesc').textContent = b.desc;
+            document.getElementById('bondQuote').textContent = b.quote;
+
+            document.getElementById('beastStats').innerHTML = `
+                <div class="beast-stat"><div class="val" style="color:#ff4444;">${b.power}</div><div class="lbl">Power</div></div>
+                <div class="beast-stat"><div class="val" style="color:#44ff44;">${b.loyalty}</div><div class="lbl">Loyalty</div></div>
+                <div class="beast-stat"><div class="val" style="color:#4488ff;">${b.intelligence}</div><div class="lbl">Intelligence</div></div>
+            `;
+
+            document.getElementById('beastTraits').innerHTML = b.traits.map(t =>
+                `<span class="trait-badge">${t}</span>`
+            ).join('');
+
+            window.shareText = `🐒 I tamed ${b.name} (${b.title}) in the Monkey King Beast Quiz! 👹 Can you tame a legendary demon beast? Find out at ${window.location.origin}`;
+        }
+
+        function shareResult() {
+            const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(window.shareText)}`;
+            window.open(url, '_blank');
+        }
+
+        function restartQuiz() {
+            currentQuestion = 0;
+            scores = { wolf: 0, crane: 0, bull: 0, serpent: 0 };
+            document.getElementById('resultScreen').classList.remove('active');
+            document.getElementById('startScreen').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>

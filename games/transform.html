@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐒</text></svg>">
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-FG8DL8J4F3"></script>
+    <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-FG8DL8J4F3');
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>72 Transformations - Monkey King Games
+    <meta name="description" content="Play our fun 72 Transformations game! Match the emoji to what Sun Wukong transformed into. Test your Journey to the West knowledge and learn fun facts!">
+    <meta name="keywords" content="monkey king game, 72 transformations, sun wukong game, journey to the west game, free online game">
+    <meta property="og:title" content="72 Transformations Game - Play Free | Monkey King World">
+    <meta property="og:description" content="Play our fun 72 Transformations game! Match the emoji to what Sun Wukong transformed into. Test your Journey to the West knowledge and learn fun facts!">
+    <meta property="og:type" content="website"></title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a0a2e 0%, #2d1b4e 50%, #1a0a2e 100%);
+            color: #f5f5f5;
+            min-height: 100vh;
+        }
+        
+        .game-container {
+            max-width: 600px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+        
+        .back-link {
+            display: inline-block;
+            padding: 10px 25px;
+            color: #ffd700;
+            text-decoration: none;
+            border: 2px solid #ffd700;
+            border-radius: 25px;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+        }
+        .back-link:hover { background: #ffd700; color: #1a0a2e; }
+        
+        .game-area {
+            background: rgba(255,255,255,0.05);
+            border-radius: 20px;
+            padding: 40px 30px;
+            text-align: center;
+            border: 1px solid rgba(255,215,0,0.2);
+        }
+        
+        .score-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            color: #888;
+            font-size: 0.95em;
+        }
+        .score-bar .score { color: #ffd700; font-weight: bold; }
+        .score-bar .streak { color: #ff8c00; }
+        
+        .emoji-big {
+            font-size: 8em;
+            margin: 30px 0;
+            transition: all 0.3s;
+        }
+        .emoji-big.shake {
+            animation: shake 0.5s;
+        }
+        @keyframes shake {
+            0%, 100% { transform: rotate(0); }
+            25% { transform: rotate(-15deg); }
+            75% { transform: rotate(15deg); }
+        }
+        .emoji-big.correct {
+            animation: bounce 0.5s;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+        
+        .question {
+            color: #fff;
+            font-size: 1.3em;
+            margin-bottom: 30px;
+            line-height: 1.5;
+        }
+        
+        .options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        
+        .option-btn {
+            padding: 18px 20px;
+            background: rgba(255,255,255,0.05);
+            border: 2px solid rgba(255,215,0,0.3);
+            border-radius: 15px;
+            color: #fff;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .option-btn:hover {
+            background: rgba(255,215,0,0.15);
+            border-color: #ffd700;
+        }
+        .option-btn.correct {
+            background: rgba(63, 185, 80, 0.3);
+            border-color: #3fb950;
+        }
+        .option-btn.wrong {
+            background: rgba(248, 81, 73, 0.3);
+            border-color: #f85149;
+        }
+        .option-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+        
+        .result-message {
+            color: #ffd700;
+            font-size: 1.2em;
+            margin: 25px 0;
+            min-height: 30px;
+        }
+        
+        .story-flash {
+            background: rgba(255,215,0,0.1);
+            padding: 20px;
+            border-radius: 15px;
+            margin: 20px 0;
+            font-size: 0.95em;
+            color: #aaa;
+            line-height: 1.6;
+            display: none;
+        }
+        .story-flash.show {
+            display: block;
+        }
+        
+        .game-over {
+            text-align: center;
+        }
+        .game-over h2 {
+            color: #ffd700;
+            font-size: 2em;
+            margin-bottom: 20px;
+        }
+        .game-over p {
+            color: #aaa;
+            margin-bottom: 10px;
+        }
+        .final-score {
+            font-size: 3em;
+            color: #ffd700;
+            margin: 20px 0;
+        }
+        .play-again {
+            display: inline-block;
+            padding: 15px 40px;
+            background: linear-gradient(135deg, #ffd700, #ff8c00);
+            color: #1a0a2e;
+            text-decoration: none;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-top: 20px;
+        }
+        
+        .timer-bar {
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 2px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+        .timer-bar .fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ffd700, #ff8c00);
+            width: 100%;
+            transition: width 0.1s linear;
+        }
+    </style>
+</head>
+<body>
+    
+    <div class="game-container">
+        
+        <a href="index.html" class="back-link">← Back to Games</a>
+        
+        <div class="game-area" id="gameArea">
+            
+            <div class="score-bar">
+                <span>Question <span id="qNum">1</span>/10</span>
+                <span class="score">Score: <span id="score">0</span></span>
+                <span class="streak">Streak: <span id="streak">0</span>🔥</span>
+            </div>
+            
+            <div class="timer-bar"><div class="fill" id="timerFill"></div></div>
+            
+            <div class="emoji-big" id="emojiDisplay">🐒</div>
+            
+            <div class="question" id="questionText">
+                Sun Wukong transformed into this! What is he hiding as?
+            </div>
+            
+            <div class="options" id="optionsContainer">
+                <!-- Options will be inserted here -->
+            </div>
+            
+            <div class="result-message" id="resultMsg"></div>
+            
+            <div class="story-flash" id="storyFlash">
+                <!-- Story fact will appear here -->
+            </div>
+            
+        </div>
+        
+    </div>
+    
+    <script>
+        const transformations = [
+            {
+                emoji: "🦅",
+                answer: "An Eagle",
+                options: ["An Eagle", "A Hawk", "A Vulture", "A Crow"],
+                story: "In the journey to the West, Sun Wukong once transformed into an eagle to spy on the Demon King of Fire."
+            },
+            {
+                emoji: "🐟",
+                answer: "A Fish",
+                options: ["A Fish", "A Carp", "A Shark", "A Dolphin"],
+                story: "Wukong could breathe underwater by transforming into a fish, allowing him to visit the Dragon King."
+            },
+            {
+                emoji: "🕷️",
+                answer: "A Spider",
+                options: ["A Spider", "A Beetle", "An Ant", "A Cricket"],
+                story: "Sun Wukong disguise himself as a spider demon to infiltrate the Cave of the Silk
+```
+
+Script truncated. Outputting beginning.
+
+---
+
+Let me complete the JavaScript and then provide the updated file:
+
+
+
+<minimax:tool_call>
+<invoke name="write">
+<parameter name="content"><!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐒</text></svg>">
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-FG8DL8J4F3"></script>
+    <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-FG8DL8J4F3');
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>72 Transformations - Monkey King Games</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a0a2e 0%, #2d1b4e 50%, #1a0a2e 100%);
+            color: #f5f5f5;
+            min-height: 100vh;
+        }
+        
+        .game-container {
+            max-width: 600px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+        
+        .back-link {
+            display: inline-block;
+            padding: 10px 25px;
+            color: #ffd700;
+            text-decoration: none;
+            border: 2px solid #ffd700;
+            border-radius: 25px;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+        }
+        .back-link:hover { background: #ffd700; color: #1a0a2e; }
+        
+        .game-area {
+            background: rgba(255,255,255,0.05);
+            border-radius: 20px;
+            padding: 40px 30px;
+            text-align: center;
+            border: 1px solid rgba(255,215,0,0.2);
+        }
+        
+        .score-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            color: #888;
+            font-size: 0.95em;
+        }
+        .score-bar .score { color: #ffd700; font-weight: bold; }
+        .score-bar .streak { color: #ff8c00; }
+        
+        .emoji-big {
+            font-size: 8em;
+            margin: 30px 0;
+            transition: all 0.3s;
+        }
+        .emoji-big.shake {
+            animation: shake 0.5s;
+        }
+        @keyframes shake {
+            0%, 100% { transform: rotate(0); }
+            25% { transform: rotate(-15deg); }
+            75% { transform: rotate(15deg); }
+        }
+        .emoji-big.correct {
+            animation: bounce 0.5s;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+        
+        .question {
+            color: #fff;
+            font-size: 1.3em;
+            margin-bottom: 30px;
+            line-height: 1.5;
+        }
+        
+        .options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        
+        .option-btn {
+            padding: 18px 20px;
+            background: rgba(255,255,255,0.05);
+            border: 2px solid rgba(255,215,0,0.3);
+            border-radius: 15px;
+            color: #fff;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .option-btn:hover {
+            background: rgba(255,215,0,0.15);
+            border-color: #ffd700;
+        }
+        .option-btn.correct {
+            background: rgba(63, 185, 80, 0.3);
+            border-color: #3fb950;
+        }
+        .option-btn.wrong {
+            background: rgba(248, 81, 73, 0.3);
+            border-color: #f85149;
+        }
+        .option-btn:disabled { cursor: not-allowed; opacity: 0.7; }
+        
+        .result-message {
+            color: #ffd700;
+            font-size: 1.2em;
+            margin: 25px 0;
+            min-height: 30px;
+        }
+        
+        .story-flash {
+            background: rgba(255,215,0,0.1);
+            padding: 20px;
+            border-radius: 15px;
+            margin: 20px 0;
+            font-size: 0.95em;
+            color: #aaa;
+            line-height: 1.6;
+            display: none;
+        }
+        .story-flash.show { display: block; }
+        
+        .game-over { text-align: center; }
+        .game-over h2 { color: #ffd700; font-size: 2em; margin-bottom: 20px; }
+        .game-over p { color: #aaa; margin-bottom: 10px; }
+        .final-score { font-size: 3em; color: #ffd700; margin: 20px 0; }
+        .play-again {
+            display: inline-block;
+            padding: 15px 40px;
+            background: linear-gradient(135deg, #ffd700, #ff8c00);
+            color: #1a0a2e;
+            text-decoration: none;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-top: 20px;
+        }
+        
+        .timer-bar {
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 2px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+        .timer-bar .fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ffd700, #ff8c00);
+            width: 100%;
+            transition: width 0.1s linear;
+        }
+        
+        header {
+            text-align: center;
+            padding: 60px 20px 40px;
+        }
+        header h1 {
+            font-size: 2.5em;
+            color: #ffd700;
+            text-shadow: 0 0 20px rgba(255,215,0,0.5);
+            margin-bottom: 15px;
+        }
+        header p { color: #aaa; font-size: 1.1em; }
+        
+        footer { text-align: center; padding: 40px; color: #666; margin-top: 40px; }
+    </style>
+</head>
+<body>
+    
+    <header>
+        <h1>🎮 72 Transformations</h1>
+        <p>Match the emoji to what Sun Wukong transformed into!</p>
+    </header>
+    
+    <div class="game-container">
+        
+        <a href="index.html" class="back-link">← Back to Games</a>
+        
+        <div class="game-area" id="gameArea">
+            
+            <div class="score-bar">
+                <span>Question <span id="qNum">1</span>/10</span>
+                <span class="score">Score: <span id="score">0</span></span>
+                <span class="streak">Streak: <span id="streak">0</span>🔥</span>
+            </div>
+            
+            <div class="timer-bar"><div class="fill" id="timerFill"></div></div>
+            
+            <div class="emoji-big" id="emojiDisplay">🐒</div>
+            
+            <div class="question" id="questionText">
+                Sun Wukong transformed into this! What is he hiding as?
+            </div>
+            
+            <div class="options" id="optionsContainer"></div>
+            
+            <div class="result-message" id="resultMsg"></div>
+            
+            <div class="story-flash" id="storyFlash"></div>
+            
+        </div>
+        
+    </div>
+    
+    <footer>
+        <p>🐒 Monkey King World | Journey to the West Games</p>
+    </footer>
+    
+    <script>
+        const transformations = [
+            {
+                emoji: "🦅",
+                answer: "An Eagle",
+                options: ["An Eagle", "A Hawk", "A Vulture", "A Crow"],
+                story: "In the journey to the West, Sun Wukong once transformed into an eagle to spy on the Demon King."
+            },
+            {
+                emoji: "🐟",
+                answer: "A Fish",
+                options: ["A Fish", "A Carp", "A Shark", "A Dolphin"],
+                story: "Wukong could breathe underwater by transforming into a fish to visit the Dragon King."
+            },
+            {
+                emoji: "🕷️",
+                answer: "A Spider",
+                options: ["A Spider", "A Beetle", "An Ant", "A Cricket"],
+                story: "Sun Wukong disguised himself as a spider demon to infiltrate their cave."
+            },
+            {
+                emoji: "桃",
+                answer: "A Peach",
+                options: ["A Peach", "An Apple", "A Pear", "A Plum"],
+                story: "Once Wukong transformed into a peach to sneak into the Peach Garden of the Heavenly Queen."
+            },
+            {
+                emoji: "⛰️",
+                answer: "A Mountain",
+                options: ["A Mountain", "A Boulder", "A Cliff", "A Cave"],
+                story: "The Buddha trapped Wukong under a mountain for 500 years as punishment for his rebellion."
+            },
+            {
+                emoji: "👴",
+                answer: "An Old Man",
+                options: ["An Old Man", "A Buddha", "A Monk", "A Hermit"],
+                story: "Wukong often transformed into harmless old men to trick demons or solve problems."
+            },
+            {
+                emoji: "🌸",
+                answer: "A Flower",
+                options: ["A Flower", "A Tree", "A Bush", "A Grass"],
+                story: "The Flower-Fruit Mountain was Wukong's home, where he became king of the monkeys."
+            },
+            {
+                emoji: "⚡",
+                answer: "Lightning",
+                options: ["Lightning", "A Storm", "A Cloud", "Thunder"],
+                story: "Wukong could move as fast as lightning with his cloud-striding magic."
+            },
+            {
+                emoji: "🏃",
+                answer: "A Runner",
+                options: ["A Runner", "A Fighter", "A Dancer", "A Jumper"],
+                story: "With one somersault, Wukong could travel 108,000 li - about half the earth!"
+            },
+            {
+                emoji: "🔖",
+                answer: "A Flag",
+                options: ["A Flag", "A Banner", "A Sign", "A Symbol"],
+                story: "Wukong planted his flag at the peak of Heaven to declare his independence from the gods."
+            }
+        ];
+        
+        let currentQuestion = 0;
+        let score = 0;
+        let streak = 0;
+        let timerInterval = null;
+        let timeLeft = 100;
+        
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+        
+        function loadQuestion() {
+            if (currentQuestion >= 10) {
+                showGameOver();
+                return;
+            }
+            
+            const q = transformations[currentQuestion];
+            const shuffledOptions = shuffle([...q.options]);
+            
+            document.getElementById('qNum').textContent = currentQuestion + 1;
+            document.getElementById('emojiDisplay').textContent = q.emoji;
+            document.getElementById('emojiDisplay').className = 'emoji-big';
+            document.getElementById('resultMsg').textContent = '';
+            document.getElementById('storyFlash').className = 'story-flash';
+            
+            const container = document.getElementById('optionsContainer');
+            container.innerHTML = '';
+            
+            shuffledOptions.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = opt;
+                btn.onclick = () => checkAnswer(opt, q.answer, btn);
+                container.appendChild(btn);
+            });
+            
+            timeLeft = 100;
+            document.getElementById('timerFill').style.width = '100%';
+            
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeLeft -= 2;
+                document.getElementById('timerFill').style.width = timeLeft + '%';
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    showWrong();
+                }
+            }, 100);
+        }
+        
+        function checkAnswer(selected, correct, btn) {
+            clearInterval(timerInterval);
+            
+            const btns = document.querySelectorAll('.option-btn');
+            btns.forEach(b => b.disabled = true);
+            
+            if (selected === correct) {
+                btn.classList.add('correct');
+                document.getElementById('emojiDisplay').classList.add('correct');
+                score += 10 + streak * 2;
+                streak++;
+                document.getElementById('resultMsg').textContent = streak > 1 ? `🔥 ${streak} streak!` : 'Correct!';
+                document.getElementById('storyFlash').textContent = transformations[currentQuestion].story;
+                document.getElementById('storyFlash').classList.add('show');
+            } else {
+                showWrong();
+                return;
+            }
+            
+            document.getElementById('score').textContent = score;
+            document.getElementById('streak').textContent = streak;
+            
+            setTimeout(() => {
+                currentQuestion++;
+                loadQuestion();
+            }, 2000);
+        }
+        
+        function showWrong() {
+            streak = 0;
+            document.getElementById('streak').textContent = 0;
+            document.getElementById('emojiDisplay').classList.add('shake');
+            document.getElementById('resultMsg').textContent = '❌ Wrong! The answer was: ' + transformations[currentQuestion].answer;
+            
+            const btns = document.querySelectorAll('.option-btn');
+            btns.forEach(b => {
+                if (b.textContent === transformations[currentQuestion].answer) {
+                    b.classList.add('correct');
+                }
+                b.disabled = true;
+            });
+            
+            setTimeout(() => {
+                currentQuestion++;
+                loadQuestion();
+            }, 2500);
+        }
+        
+        function showGameOver() {
+            document.getElementById('gameArea').innerHTML = `
+                <div class="game-over">
+                    <h2>🏆 Game Over!</h2>
+                    <p>You answered 10 questions</p>
+                    <div class="final-score">${score}</div>
+                    <p>points earned</p>
+                    ${score > 70 ? '<p style="color:#3fb950">🌟 Great job, Wukong!</p>' : '<p>Keep practicing, hero!</p>'}
+                    <button class="play-again" onclick="restartGame()">🔄 Play Again</button>
+                </div>
+            `;
+        }
+        
+        function restartGame() {
+            currentQuestion = 0;
+            score = 0;
+            streak = 0;
+            location.reload();
+        }
+        
+        // Start game
+        loadQuestion();
+    </script>
+    
+</body>
+</html>
