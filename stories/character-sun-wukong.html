@@ -52,7 +52,22 @@
         .related-links a:hover { color: #ffd700; }
         footer { text-align: center; padding: 40px; color: #666; margin-top: 40px; }
         @media (max-width: 600px) { .stat-card { grid-template-columns: 1fr; } }
-    </style>
+    
+        .story-image {
+            width: 100%;
+            max-width: 700px;
+            margin: 0 auto 30px;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+        .story-image img {
+            width: 100%;
+            height: 250px;
+            object-fit: cover;
+            display: block;
+        }
+</style>
 </head>
 <body>
     <div class="container">
@@ -65,6 +80,9 @@
             <span class="meta-tag">🐒 The Hero</span>
             <span class="meta-tag">⚔️ Wielder of the Golden Cudgel</span>
             <span class="meta-tag">✨ 72 Transformations</span>
+        </div>
+        <div class="story-image">
+            <img src="/images/character-sun-wukong.jpg" alt="Sun Wukong - The Monkey King" loading="lazy">
         </div>
 
         <p>He is the most famous character in Chinese literature. A stone monkey who became a god. A demon who learned to be a Buddha. A rebel who became a saint. His name is known wherever Chinese culture reaches — and even beyond, in countries that have never heard of the Tang Dynasty but know exactly who the Monkey King is.</p>
