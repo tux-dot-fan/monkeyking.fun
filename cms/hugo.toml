@@ -1,0 +1,6 @@
+baseURL = '/cms/'
+languageCode = 'en-us'
+title = 'MonkeyKing CMS'
+canonifyURLs = false
+disableAliases = true
+publishDir = '../admin-tina'

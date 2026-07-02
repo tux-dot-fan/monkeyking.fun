@@ -1,0 +1,337 @@
+<section style="margin:0 auto;max-width:690px;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;color:#1f2937;font-size:16px;line-height:1.9;">
+<hr/>
+<p style="margin:1em 0;padding:0.88em 0.96em;background:#fff7e6;border:1px solid #ffe1a6;border-radius:8px;line-height:1.9;font-size:16px;color:#2b2f38;text-indent:0;box-shadow:0 2px 10px rgba(251,146,60,0.12);">上一篇文章讲了 SLAB——内核怎么分配小对象。但 SLAB 的底层依赖一个更基础的服务：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">谁来给 SLAB 提供物理页？物理页怎么映射到虚拟地址？</strong></p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这就是今天的主题：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">Buddy Allocator</strong>（伙伴分配器）和 <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">x86 分页机制</strong>。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">Buddy Allocator 负责把物理内存切成页，按 2 的幂次大小（4KB、8KB、16KB……4GB）管理；Paging 则负责建立虚拟地址到物理地址的映射表——这就是 Linux 著名的"即使 4GB 物理内存用完了，程序依然能申请 8GB 内存"背后的机制。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">1. 为什么需要伙伴系统</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">操作系统启动初期，物理内存是一大块连续空间。假设你有 64MB 内存，要给 slab cache、进程页表、内核栈等不同大小的对象分配内存，最朴素的做法是<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">按请求大小分配</strong>。但这会产生<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">外部碎片</strong>：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">内存初始状态（64MB，全部空闲）：
+[                        64MB 空块                        ]
+
+分配 4KB（对象A）：           分配 8KB（对象B）：              分配 12KB（对象C）：
+[  4KB  ][          ][     ][  8KB  ][            ][     ][ 12KB ][             ]
+[  A    ][          ][     ][   B   ][            ][     ][   C  ][             ]
+
+... 释放 A，释放 B：            再分配 10KB（失败！）：
+[  4KB  ][  8KB   ][     ][  空  ][            ][     ][  12KB ][             ]
+[  空   ][   空   ][     ][      ][            ][     ][   C   ][             ]
+      ↑ 两个空闲块，但都不够放10KB，即使它们加起来够。这就是外部碎片。</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">外部碎片的根本问题是：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">空闲空间的总和够，但连续空间不够</strong>。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">Buddy System 的解法：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">所有分配和释放都以 2 的幂次为单位，且释放时立即尝试和"伙伴块"合并</strong>。伙伴块的定义：两个大小相同的相邻块，起始地址恰好是 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">块大小 × 2</code> 的倍数。</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">Buddy 系统示意：
+一块 16KB 的内存（起始地址假设为 0x1000）：
+
+分配 4KB → 从 16KB 里拆分：
+[  4KB (0x1000) ][  4KB (0x2000) ][  4KB (0x3000) ][  4KB (0x4000) ]
+    伙伴对A: 0x1000 &amp; 0x4000 = 0x0（同一组的起始地址）
+
+释放时，如果伙伴块也空闲，立即合并成 8KB：
+[  8KB (0x1000) ][               ][  8KB (0x3000) ]
+继续合并 → 最终回到 16KB</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">只要遵循"按 2 的幂次分配，伙伴空闲就合并"这两条规则，外部碎片就会被严格控制——因为合并总是把碎片变成更大的块，直到最大阶（order）。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">2. 伙伴系统的数据结构：每阶一条空闲链表</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">BuddyAllocator</code> 用 <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">21 条空闲链表</strong>（order 0~20）管理所有空闲块：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// buddy_allocator.h — 第16-24行
+struct BuddyAllocator
+{
+    static constexpr uint32_t MIN_ORDER = 0;  // 最小 = 1页 = 4KB
+    static constexpr uint32_t MAX_ORDER = 20;  // 最大 = 2^20页 = 4GB
+
+    struct FreeBlock {
+        FreeBlock* next;
+        uint32_t size;  // 块大小（以页为单位，不是字节）
+    };
+
+    FreeBlock* free_lists[MAX_ORDER + 1];   // 21条空闲链表
+    // ...
+};</code></pre></div>
+<ul style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:disc;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">order=0</strong>：链表里每个节点是 1 页（4KB）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">order=1</strong>：每个节点是 2 页（8KB）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">order=10</strong>：每个节点是 1024 页（4MB）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">order=20</strong>：最大块 = 2²⁰ × 4KB = 4GB</li></ul>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">init()</code> 把整个可用内存作为一个大块加入对应阶的链表：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// buddy_allocator.cpp — 第40-46行
+void BuddyAllocator::init(uint32_t start_addr, uint32_t size)
+{
+    // 计算可用页数和对应的阶
+    uint32_t total_pages = memory_size / PAGE_SIZE;
+    uint32_t order = get_block_order(total_pages);
+
+    FreeBlock* block = (FreeBlock*)Kernel::instance().kernel_mm().phys2Virt(memory_start);
+    block-&gt;size = 1 &lt;&lt; order;
+    free_lists[order] = block;   // 整个内存作为一个 order=N 的大块入队
+}</code></pre></div>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">3. 分配：先找大块，再逐级拆分</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">allocate_pages(order)</code> 的流程：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">从 order 开始向上找第一个非空链表 → 取出块 → 递归拆分成两半，逐级入链</strong>：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// buddy_allocator.cpp — 第47-95行
+uint32_t BuddyAllocator::allocate_pages(uint32_t gfp_mask, uint32_t order)
+{
+    // 1. 找最小的足够大的块
+    uint32_t current_order = order;
+    while(current_order &lt;= MAX_ORDER &amp;&amp; !free_lists[current_order]) {
+        current_order++;
+    }
+    if(current_order &gt; MAX_ORDER) return 0;  // 没有可用块
+
+    // 2. 从链表摘下这个块
+    FreeBlock* block = free_lists[current_order];
+    free_lists[current_order] = block-&gt;next;
+
+    // 3. 如果块太大，逐级拆分：把每个"半个伙伴"加入下一阶链表
+    while(current_order &gt; order) {
+        current_order--;
+        uint32_t buddy_addr = (uint32_t)block + (1 &lt;&lt; current_order) * PAGE_SIZE;
+        block-&gt;size = 1 &lt;&lt; current_order;   // 本块缩小一倍
+        FreeBlock* buddy = (FreeBlock*)buddy_addr;
+        buddy-&gt;size = 1 &lt;&lt; current_order;
+        buddy-&gt;next = free_lists[current_order];
+        free_lists[current_order] = buddy;  // 伙伴块入链
+    }
+
+    // 4. 返回物理地址
+    return block_phys;
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">拆分过程的图示（分配 order=1，即 2 页，但只有 order=3=8页的块可用）：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">order=3 链表：[ 8页块 @ 0x50000 ]  → 取出
+拆分：
+  → 0x50000 (4页) 入 order=2
+  → 0x54000 (4页) 入 order=2  ← 继续拆分 order=2 的块...
+        → 0x50000 (2页) 入 order=1  ← 最终得到这个
+        → 0x52000 (2页) 入 order=1</code></pre></div>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">4. 释放：尝试合并伙伴块，递归向上</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">free_pages(phys, order)</code> 的释放流程：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">把块加入对应链表，然后尝试和伙伴合并，合并后继续尝试更大阶的伙伴</strong>：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// buddy_allocator.cpp — 第112-153行
+void BuddyAllocator::free_pages(uint32_t phys, uint32_t order)
+{
+    auto virt = (uint32_t*)Kernel::instance().kernel_mm().phys2Virt(phys);
+    uint32_t current_order = order;
+
+    // 尝试合并：一直向上合并直到不能合并为止
+    while(current_order &lt; MAX_ORDER) {
+        uint32_t buddy_addr = get_buddy_address(virt, 1 &lt;&lt; current_order);
+        bool merged = try_merge_buddy(virt, current_order);
+        if(!merged) break;   // 伙伴不空闲，停止
+
+        // 合并成功，继续尝试合并更大的块
+        virt = virt &lt; (void*)buddy_addr ? virt : (void*)buddy_addr;
+        current_order++;
+    }
+
+    // 入链
+    FreeBlock* block = (FreeBlock*)virt;
+    block-&gt;size = 1 &lt;&lt; current_order;
+    block-&gt;next = free_lists[current_order];
+    free_lists[current_order] = block;
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">关键：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">伙伴地址的计算</strong>（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">buddy_allocator.cpp</code> 第172-173行）：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">uint32_t BuddyAllocator::get_buddy_address(uint32_t addr, uint32_t size)
+{
+    return addr ^ (size * PAGE_SIZE);  // XOR：块大小对应的位翻转
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">addr ^ (size × PAGE_SIZE)</code> 的精妙之处：对于大小为 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">2^k × 4KB</code> 的块，它的起始地址低 k 位一定是 0。XOR 操作只翻转这 k 位（因为 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">size × PAGE_SIZE = 2^k × 4KB = 2^(k+12)</code>，恰好对应 addr 的第 k+12 位的位值）。所以只有当另一个块确实是"起始地址 + size" 时，XOR 才是对的——否则结果不会在自由链表中。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">5. PageInfo：追踪每个物理页的状态</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">Buddy 分配器还需要追踪每个物理页的<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">元数据</strong>——这是 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">PageInfo</code> 结构的工作：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// buddy_allocator.h — 第30-36行
+struct PageInfo {
+    uint32_t ref_count;         // 引用计数（谁在用这个页）
+    bool is_cow;                 // 是否是写时复制(COW)页
+    bool is_compound;           // 是否是复合页（一组页当成一页用）
+    uint32_t compound_order;     // 复合页的阶
+    uint32_t compound_head;      // 复合页首页物理地址
+};</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">复合页（Compound Page）</strong> 是 Buddy 系统的重要概念。当 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">allocate_pages(order &gt; 0)</code> 时，一次分配 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">2^order</code> 个连续的物理页。这 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">2^order</code> 个页在 Buddy 眼里是一个"大块"，但 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">PageInfo</code> 需要分别追踪每个子页的状态——哪个页是首页、阶是多少、整个复合页被谁引用。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">引用计数则支撑了 <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">COW（Copy-On-Write）</strong>：fork 时，父子进程共享同一个物理页（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">ref_count &gt; 1</code>），只有当其中一方尝试写入时，才触发页面复制（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">ref_count</code> 减到 1，再分配新页）。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">6. x86 分页：虚拟地址怎么翻译成物理地址</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">Buddy 处理的是<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">物理页分配</strong>，但应用程序用的是<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">虚拟地址</strong>。x86 的分页机制负责把虚拟地址翻译成物理地址——这个翻译发生在<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">每次内存访问时由硬件自动完成</strong>。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">x86 的两级页表结构（4KB 页）：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">虚拟地址 32-bit 拆分：
+[ 10位: 页目录索引 ][ 10位: 页表索引  ][ 12位: 页内偏移 ]
+
+页目录（PDE） ──────────────────────────┐
+  ├── PDE[0]  →  页表0 的基址（物理）    ──→ 页表（PTE）───┐
+  ├── PDE[1]  →  页表1 的基址（物理）    ──→              ├── PTE[n] → 物理页框 + offset → 物理地址
+  ├── ...                                       │
+  └── PDE[1023] → ...                         ← PTE 在物理内存里
+                                                          │
+虚拟地址                                             物理页框（4KB对齐）
+  │                                                   │
+  ├─ [页目录索引] ──→ 在页目录里选一个 PDE            │
+  ├─ [页表索引]   ──→ 在 PDE 指向的页表里选一个 PTE   │
+  └─ [页内偏移]   ──→ 在物理页里选一个字节             ▼
+                                                   物理地址</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">PageDirectory</code> 和 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">PageTable</code> 定义（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">paging.h</code>）：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// paging.h
+struct PageDirectory { uint32_t entries[1024]; };  // 1024 个 PDE
+struct PageTable     { uint32_t entries[1024]; };  // 1024 个 PTE
+
+// 每个 PDE/PTE 的格式（32位）：
+// [31:12] - 页表/物理页基址（4KB 对齐）  [11:9] - OS自定义  [8] - G  [7] - PS  [6] - D  [5] - A
+//                                                               [4] - PCD  [3] - PWT  [2] - U/S  [1] - R/W  [0] - P</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">页目录本身也在物理内存里。CPU 的 <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">CR3 寄存器</strong>存着当前页目录的物理地址。切换进程时，把新进程的页目录地址写入 CR3——这就是 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">switchPageDirectory()</code> 做的事：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// paging.cpp — 第68-70行
+void PageManager::loadPageDirectory(uint32_t dir)
+{
+    asm volatile("mov %0, %%cr3" : : "r"(dir));  // 写入 CR3
+}</code></pre></div>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">7. 虚拟地址布局：wandos 的 3GB 用户 / 1GB 内核</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的虚拟地址空间划分（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">paging.h</code>）：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">虚拟地址空间（4GB）：
+┌─────────────────────────────────────────┐ 0xFFFFFFFF (4GB)
+│          内核空间（1GB）                  │
+│  0xC0000000 ─ 0xFFFFFFFF                 │
+│  ┌─────────────────────────────────────┐ │
+│  │ 0xF8000000+ : KMAP（临时映射，64MB） │ │
+│  │ 0xF4000000+ : VMALLOC（非连续映射）  │ │
+│  │ 0xC0000000+ : 直接映射区（896MB）    │ │  ──► 物理 0x00000000 ─ 0x38000000
+│  └─────────────────────────────────────┘ │
+├─────────────────────────────────────────┤ 0xC0000000（3GB）
+│          用户空间（3GB）                  │
+│  0x40000000 ─ 0xC0000000                 │  ──► 每个进程独立
+└─────────────────────────────────────────┘ 0x40000000（1GB，用户空间起始）
+│          保留 / 不可用                    │
+└─────────────────────────────────────────┘ 0x00000000</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">内核直接映射区</strong>（0xC0000000 ~ 0xF8000000）：内核空间的 896MB 按 1:1 关系直接映射物理内存的前 896MB。虚拟地址 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">0xC0000000 + 物理地址</code> 就等于物理地址——这个映射是<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">静态的</strong>，在内核启动时 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">mapKernelSpace()</code> 一次性建立好。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">用户空间</strong>（0x40000000 ~ 0xC0000000）：每个进程有独立的页目录。进程切换时，<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">copyMemorySpaceCOW()</code> 复制父进程的页表（但设置 COW 标志），这样 fork 的进程最初和父进程共享所有物理页。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">8. mapPage：按需建立页表映射</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">mapPage(virt, phys, flags)</code> 在运行时动态建立新的虚拟→物理映射：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// paging.cpp — 第78-102行
+void PageManager::mapPage(uint32_t virt_addr, uint32_t phys_addr, uint32_t flags)
+{
+    uint32_t pd_index = virt_addr &gt;&gt; 22;          // 取高10位
+    uint32_t pt_index = (virt_addr &gt;&gt; 12) &amp; 0x3FF; // 取中间10位
+
+    // 1. 如果 PDE 不存在，先分配一个页表
+    if(!(curPgdVirt-&gt;entries[pd_index] &amp; 0x1)) {
+        pt = (PageTable*)Kernel::instance().kernel_mm().alloc_pages(0, 0); // 分配1页作页表
+        curPgdVirt-&gt;entries[pd_index] = (uint32_t)pt | 3; // |3 = Supervisor+R/W+Present
+    } else {
+        pt = (PageTable*)(curPgdVirt-&gt;entries[pd_index] &amp; 0xFFFFF000);
+    }
+
+    // 2. 写入 PTE
+    pt-&gt;entries[pt_index] = (phys_addr &amp; 0xFFFFF000) | (flags &amp; 0xFFF) | 0x1;
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这个过程是按 <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">需分配（on-demand allocation）</strong> 的——页目录项为空时，并不提前分配所有 1024 个页表，只有进程真的用到某个虚拟地址了，才会分配对应的页表并写入映射。每个用户进程启动时，页目录里大部分 PDE 都是空的（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">Present = 0</code>）。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">9. COW：fork 的空间优化</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">传统的 fork 会复制父进程的所有页——对于写时复制的文件映射（如加载的可执行文件），这是巨大的浪费。wandos 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">copyMemorySpaceCOW()</code> 实现了一个 <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">写时复制（Copy-On-Write）</strong> 策略：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// paging.cpp — 第109-160行（精简）
+void PageManager::copyMemorySpaceCOW(PageDirectory* src, PageDirectory* dstPgd)
+{
+    // 复制用户空间的页表项
+    for(pde_idx = userPdeStart; pde_idx &lt; userPdeEnd; pde_idx++) {
+        if(src-&gt;entries[pde_idx] &amp; PAGE_PRESENT) {
+            // 分配新的页目录项...
+            for(pte_idx = 0; pte_idx &lt; 1024; pte_idx++) {
+                if(src_pt-&gt;entries[pte_idx] &amp; PAGE_WRITE) {
+                    // 关键：对可写页面设置 COW
+                    src_pt-&gt;entries[pte_idx] &amp;= ~PAGE_WRITE;   // 撤销可写标志
+                    src_pt-&gt;entries[pte_idx] |= PAGE_COW;      // 设为 COW 页
+
+                    // 增加引用计数
+                    uint32_t phys_addr = src_pt-&gt;entries[pte_idx] &amp; 0xFFFFF000;
+                    Kernel::instance().kernel_mm().increment_ref_count(phys_addr);
+                }
+                // 子进程的 PTE 指向同一个物理页
+                dst_pt-&gt;entries[pte_idx] = src_pt-&gt;entries[pte_idx];
+            }
+        }
+    }
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">COW 的工作原理：<br/>
+- fork 之后，父子进程的 PTE 都指向<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">同一个物理页</strong>，且都标记为 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">COW</code>（不可写）<br/>
+- 当任一进程尝试写入时，CPU 触发<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">页错误（page fault）</strong><br/>
+- 操作系统在错误处理函数里：检测到是 COW 页 → 分配新物理页 → 复制内容 → 更新 PTE 指向新页 → 继续执行</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这就是 Linux 里 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">fork()</code> 为什么这么快（只复制页表，不复制数据），以及为什么"fork 之后立即 execve 替换程序"那么高效——fork + COW + execve 不复制任何实际数据。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">10. APIC 映射：设备也需要地址空间</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">除了内存页面，还有一个特殊的物理地址区间需要映射：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">APIC（Advanced Programmable Interrupt Controller）</strong> 的寄存器区域（0xFEC00000 ~ 0xFEEFFFFF）。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">APIC 是多核系统里跨 CPU 发送中断的硬件，它的寄存器必须映射到虚拟地址空间才能被内核访问：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// paging.cpp — 第55-68行
+constexpr uint32_t APIC_START = 0xFEC00000;
+constexpr uint32_t APIC_END = 0xFEEFFFFF;
+
+for(uint32_t addr = APIC_START; addr &lt;= APIC_END; addr += 0x1000) {
+    uint32_t pd_index = addr &gt;&gt; 22;
+    uint32_t pt_index = (addr &gt;&gt; 12) &amp; 0x3FF;
+    if(!(dir-&gt;entries[pd_index] &amp; 0x1)) {
+        // 为 APIC 区域分配专用页表
+        dir-&gt;entries[pd_index] = new_table | 3;
+    }
+    table-&gt;entries[pt_index] = addr | 0x13;  // |0x13 = Present + Write + CacheDisable
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">PAGE_CACHE_DISABLE (0x10)</code> 是关键——APIC 寄存器是 <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">MMIO（Memory-Mapped I/O）</strong> 设备，它的读写有严格的时序要求，不能经过 CPU 缓存，否则会导致设备状态错误。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">11. 虚拟内存的好处：不只是"超出物理内存"</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">虚拟内存最直接的价值是"程序能用到比物理内存更大的地址空间"，但这不是唯一的好处：</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">1. 进程隔离</strong>：每个进程的虚拟地址空间是独立的。进程 A 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">0x40000000</code> 和进程 B 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">0x40000000</code> 指向不同的物理页（甚至不映射）。没有虚拟地址，这是不可能的。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">2. 内存复用</strong>：同一个物理页可以映射到多个进程的虚拟地址空间。COW 页、共享库、mmap 的文件都是这个机制。这避免了重复占用物理内存。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">3. 延迟分配</strong>：程序 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">malloc</code> 1GB 内存时，内核只记录"这个虚拟区间归你了"，并不真的分配物理页。只有当程序实际访问这些页、触发 page fault 时，内核才分配物理页并建立映射。程序可能永远只用到 1GB 的一部分。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">4. 内存保护</strong>：页表项的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">R/W</code> 位和 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">U/S</code> 位（User/Supervisor）控制读写权限和访问级别。用户程序访问内核空间地址会触发保护异常。</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;"># 查看当前进程的虚拟地址空间布局
+cat /proc/self/maps
+
+# 查看进程的页表项（需要 root）
+sudo cat /proc/self/pagemap | head -20
+
+# 查看内存Zones（buddy 分配器管理的区域）
+cat /proc/buddyinfo</code></pre></div>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">12. wandos 里的内存管理层次</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的内存管理形成了清晰的四层架构：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">第4层:  sys_malloc / sys_free
+        用户态内存分配（libc 层面）
+              ↓
+第3层:  SLAB allocator（slab_allocator.cpp）
+        按对象类型分配（4B-64KB）
+        依赖第2层提供物理页
+              ↓
+第2层:  Buddy Allocator（buddy_allocator.cpp）
+        按2幂次分配物理页（4KB-4GB）
+        追踪 PageInfo 和 ref_count
+              ↓
+第1层:  PageManager（paging.cpp）
+        建立虚拟地址→物理地址映射
+        管理 x86 页目录和页表</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">SLAB 分配器向 Buddy 请求物理页时，调用的是 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel_mm().alloc_pages(order)</code>（Buddy 层面），然后把物理页映射到内核的虚拟地址空间（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">phys2Virt</code>）后再使用。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">13. 踩坑与注意事项</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">坑1：Buddy 的 order 计算上溢</strong><br/>
+<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">get_block_order(total_pages)</code> 的实现（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">buddy_allocator.cpp</code> 第167-173行）对 2 的幂次取对数：如果 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">total_pages</code> 恰好是 2 的幂（如 65536），<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">num_pages--</code> 之后再右移，最终 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">order = log2(total_pages)</code>。但如果 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">total_pages</code> 不是 2 的幂（例如 60000），计算出的 order 会导致入链的块不足以覆盖全部内存。Linux 的 buddy 分配器处理这个问题时，会先把页数向下取整到 2 的幂次再加一个零头块。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">坑2：页表的物理地址和虚拟地址混淆</strong><br/>
+<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">mapPage</code> 里从 PDE 读出的页表地址是<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">物理地址</strong>（因为页目录存的就是物理地址），但代码之后要通过 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">phys2Virt()</code> 转成虚拟地址才能解引用。这个转换依赖于内核的直接映射区（0xC0000000 + phys = virt）。如果在分页开启之前，这个转换是不生效的——wandos 在 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">init()</code> 里先开启分页，再调用 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">mapKernelSpace()</code>，就是这个原因。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">坑3：copyMemorySpaceCOW 里对 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">pt_paddr &gt; 896MB</code> 的检查</strong><br/>
+<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">paging.cpp</code> 第134行有个硬编码的检查：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">if(pt_paddr &gt; 896*1024*1024)</code> 就跳过并打印错误。这个检查的意图是"内核空间的页表物理地址不应该超过 896MB"，但它有副作用：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">如果物理内存超过 896MB（HIGHMEM），内核页表的物理地址可能落在这个范围之上，导致这部分页表永远无法复制到子进程</strong>。Linux 解决这个问题用的是永久映射（kmap_atomic）或 vmalloc 区，而非直接限制物理地址范围。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">坑4：复合页释放时没有先尝试合并</strong><br/>
+<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">decrement_ref_count</code> 里，当 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">ref_count == 0</code> 时直接调用 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">free_pages(phys, order)</code>。但 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">free_pages</code> 本身有合并逻辑，这是对的。但当一个复合页的子页被单独释放时（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">order=0</code>），需要先确认这个子页不是复合页的首页——wandos 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">free_pages</code> 里检查了 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">is_compound</code> 标志并清除它，但如果这个复合页还有其他子页被引用着（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">ref_count &gt; 1</code>），释放首页会破坏复合页的完整性。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">14. 写在最后</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">Buddy Allocator 和 Paging 是操作系统内存管理的两个基石：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">Buddy 把物理内存组织成 2 幂次的页池，支撑 SLAB 和文件缓存；Paging 把虚拟地址翻译成物理地址，支撑进程隔离和超大地址空间</strong>。两者配合工作：B Buddy 分配物理页，Paging 把这些物理页映射到进程的虚拟地址空间。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的 Buddy 实现（277行）和 Paging 实现（377行）加在一起，构成了一个完整的物理+虚拟内存管理子系统。在 Linux 里，对应的代码量是数万行——但核心思想完全一致：空闲链表分配、页表树形映射、COW 共享、page fault 处理。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">相关阅读</h2>
+<ul style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:disc;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">Linux Kernel Source: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">mm/page_alloc.c</code>（Buddy 分配器）、<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">arch/x86/mm/pgtable.c</code>（x86 页表操作）、<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">mm/memory.c</code>（COW 和 page fault 处理）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos 源码: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/memory/buddy_allocator.cpp</code>、<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">include/kernel/buddy_allocator.h</code>（Buddy，277行）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos 源码: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/memory/paging.cpp</code>、<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">include/arch/x86/paging.h</code>（Paging，377行）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos 源码: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/memory/slab_allocator.cpp</code>（SLAB，上一篇的核心）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">https://github.com/zhangfuwen/wandos</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">下一篇：《从零写OS内核 | 进程管理——从 fork 到 schedule，进程是如何炼成的》</li></ul>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">动手环节</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">想深入理解内存管理？动手实践：</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">今天的目标</strong>：追踪 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">malloc(4096)</code> 在 wandos 里的完整调用路径，理解从用户态到物理页的每一步。</p>
+<ol style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:decimal;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">下载 wandos</strong>：<br/>
+<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">bash
+   git clone https://github.com/zhangfuwen/wandos.git
+   cd wandos</code></p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">找到核心代码</strong>：</p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">Buddy 初始化：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/memory/buddy_allocator.cpp</code> 第 8-46 行</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">Buddy 分配：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/memory/buddy_allocator.cpp</code> 第 47-95 行</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">Buddy 释放与合并：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/memory/buddy_allocator.cpp</code> 第 112-153 行</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">内核空间映射：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/memory/paging.cpp</code> 第 28-53 行</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">COW fork：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/memory/paging.cpp</code> 第 109-160 行</p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">实现作业</strong>：wandos 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">copyMemorySpaceCOW()</code> 对内核空间的页表做了简单复制，但 COW 只对用户空间生效。修改这个函数，使其能够正确处理<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">物理地址超过 896MB 的高端内存（HighMem）</strong>页表。</p>
+</li></ol>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">提示</strong>：高端内存页不能通过直接映射区访问，需要用 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">vmalloc</code> 或 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kmap_atomic</code> 临时映射。或者在复制前判断 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">src_pt_paddr &gt; 896*1024*1024</code>，如果超过，直接把 PDE 设为一个新的零页（Zero Page）而不是复制。</p>
+<hr/>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">仓库</strong>：https://github.com/golang12306/os-kernel-from-scratch</p></section>

@@ -1,0 +1,326 @@
+<section style="margin:0 auto;max-width:690px;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;color:#1f2937;font-size:16px;line-height:1.9;">
+<hr/>
+<p style="margin:1em 0;padding:0.88em 0.96em;background:#fff7e6;border:1px solid #ffe1a6;border-radius:8px;line-height:1.9;font-size:16px;color:#2b2f38;text-indent:0;box-shadow:0 2px 10px rgba(251,146,60,0.12);">前几篇文章覆盖了具体的文件系统：</p>
+<ul style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:disc;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">memfs</strong>（248）：内存文件系统，所有文件存在 RAM 里</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">ext2</strong>（249）：磁盘文件系统，inode + 块组，持久化存储</li></ul>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">但这两者之间还缺一层：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">应用程序不直接调用 ext2 或 memfs</strong>，而是调用一个统一的抽象层——<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">VFS（Virtual File System）</strong>。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这就是 Linux 的核心理念：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">"一切皆文件"</strong>。无论你打开的是键盘设备（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">/dev/tty</code>）、磁盘上的一个普通文件（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">/bin/ls</code>）、还是匿名内存映射（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">mmap</code> 返回的地址），在应用程序看来都是同一个接口：open → read → write → close。底层是哪一种文件系统，应用程序不需要知道。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">VFS 就是这个<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">统一抽象层</strong>：它定义一套标准的数据结构和操作函数，每个具体文件系统（ext2、memfs、devfs、procfs...）都实现这套接口，然后挂载到 VFS 的某个路径下。打开 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">/bin/ls</code> 时，VFS 查挂载表，把请求路由到 ext2；打开 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">/dev/null</code> 时，路由到 devfs。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的 VFS 实现在 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">vfs.cpp</code>（330行）里，加上 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">vfs.h</code> 的接口定义。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">1. 为什么需要 VFS</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">没有 VFS 时，应用想读磁盘文件：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// 直接调用 ext2（假设 ext2 是唯一的文件系统）
+int fd = ext2_open("/home/dean/test.txt");
+ext2_read(fd, buf, 1024);
+ext2_close(fd);</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">如果后来想加一个内存文件系统（比磁盘快），或者加网络文件系统（NFS），应用代码全部要改——因为每个文件系统的 API 都不同。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">有了 VFS：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// 统一的 VFS 接口
+int fd = open("/home/dean/test.txt", O_RDONLY);
+read(fd, buf, 1024);
+close(fd);
+
+// VFS 内部自动路由：
+//   /home/dean/test.txt  → ext2（在 / 挂载）
+//   /tmp/cache           → memfs（在 /tmp 挂载）
+//   /dev/null            → devfs（在 /dev 挂载）</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这就是"<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">一切皆文件</strong>"的真正含义：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">所有资源都通过同一组系统调用访问</strong>，而 VFS 负责把这些调用路由到正确的具体文件系统。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">2. VFS 的核心抽象：FileSystem + FileDescriptor</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">VFS 定义了两个核心抽象类（wandos 用的是纯虚函数，C++ 继承实现）：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// vfs.h — FileSystem：代表一个挂载的文件系统
+class FileSystem {
+public:
+    virtual const char* get_name() = 0;         // 文件系统名称（"ext2", "memfs"...）
+    virtual FileDescriptor* open(const char* path) = 0;   // 打开文件
+    virtual int stat(const char* path, FileAttribute* attr) = 0;  // 获取文件属性
+    virtual int mkdir(const char* path) = 0;
+    virtual int unlink(const char* path) = 0;
+    virtual int rmdir(const char* path) = 0;
+    virtual void print() = 0;                   // 调试用
+};
+
+// vfs.h — FileDescriptor：代表一个"打开的文件"
+class FileDescriptor {
+public:
+    virtual ~FileDescriptor() = default;
+    virtual ssize_t read(void* buf, size_t size) = 0;
+    virtual ssize_t write(const void* buf, size_t size) = 0;
+    virtual int seek(uint32_t offset) = 0;
+    virtual int close() = 0;
+    virtual int iterate(void* dirp, uint32_t count, uint32_t* pos) = 0;  // 读目录
+    virtual void* mmap(void* addr, size_t length, int prot, int flags, size_t offset) = 0;
+};</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">为什么要两个抽象？</strong></p>
+<ul style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:disc;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">FileSystem</strong>：对应"一个已挂载的文件系统"，提供的是"路径→文件"的转换能力（lookup）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">FileDescriptor</strong>：对应"一个已打开的文件实例"，提供的是"文件→字节流"的读写能力</li></ul>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">open("/bin/ls")     # FileSystem::open("/bin/ls") 返回 FileDescriptor*
+                    # FileDescriptor 持有文件的当前位置、打开模式等状态
+
+read(fd, buf, 100)  # FileDescriptor::read() 读数据，可能触发 ext2 或 memfs 的不同实现
+close(fd)           # FileDescriptor::close() 释放资源</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">一个 FileSystem 实例可以产生<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">多个</strong> FileDescriptor 实例（多个进程同时打开同一个文件）。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">3. 挂载点：路径到文件系统的路由</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">VFS 用<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">挂载点表</strong>把路径前缀映射到具体的文件系统：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// vfs.cpp — 挂载点表
+const int MAX_MOUNT_POINTS = 16;
+
+struct MountPoint {
+    FileSystem* fs;    // 指向具体文件系统实例
+    char path[256];     // 挂载路径，如 "/", "/dev", "/tmp"
+    bool used;         // 是否已被占用
+};
+
+static MountPoint mount_points[MAX_MOUNT_POINTS];
+
+// 注册一个文件系统到指定路径
+void VFSManager::register_fs(const char* mount_point, FileSystem* fs)
+{
+    for(int i = 0; i &lt; MAX_MOUNT_POINTS; i++) {
+        if(!mount_points[i].used) {
+            strncpy(mount_points[i].path, mount_point, sizeof(mount_points[i].path) - 1);
+            mount_points[i].fs = fs;
+            mount_points[i].used = true;
+            return;
+        }
+    }
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">内核启动时会把各个文件系统注册到 VFS：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">mount_points[0]: fs = ext2_instance,  path = "/"       # 根文件系统（磁盘）
+mount_points[1]: fs = memfs_instance, path = "/tmp"    # 临时文件（内存）
+mount_points[2]: fs = devfs_instance, path = "/dev"    # 设备文件
+...</code></pre></div>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">4. 路径解析：从路径到具体文件系统</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">打开 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">/tmp/cache/data.txt</code> 时，VFS 要做两件事：</p>
+<ol style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:decimal;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">找到匹配的文件系统</strong>：查挂载点表，找最长匹配的路径前缀</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">取出剩余路径</strong>：去掉匹配前缀，得到 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">cache/data.txt</code>，传给具体文件系统的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">open()</code></li></ol>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// vfs.cpp — find_fs：最长前缀匹配
+static FileSystem* find_fs(const char* path, const char** remaining_path)
+{
+    size_t longest_match = 0;
+    FileSystem* matched_fs = nullptr;
+
+    for(int i = 0; i &lt; MAX_MOUNT_POINTS; i++) {
+        if(!mount_points[i].used) continue;
+
+        size_t mount_len = strlen(mount_points[i].path);
+        if(strncmp(path, mount_points[i].path, mount_len) == 0) {
+            // 最长匹配：避免 /usr/bin 匹配到 /usr
+            if(mount_len &gt; longest_match) {
+                longest_match = mount_len;
+                matched_fs = mount_points[i].fs;
+                *remaining_path = path + mount_len;  // 去掉前缀
+            }
+        }
+    }
+    return matched_fs;
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">最长匹配的重要性</strong>：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">假设：
+  /       → ext2（根）
+  /usr    → 另一个 ext2（单独分区）
+
+打开 /usr/bin/ls：
+  如果用"最短匹配" → / 匹配 → 剩余路径是 usr/bin/ls（错误！）
+  如果用"最长匹配" → /usr 匹配 → 剩余路径是 bin/ls（正确）</code></pre></div>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">5. VFS 的 open：路由到具体文件系统</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">open()</code> 系统调用的 VFS 入口（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">vfs.cpp</code>）：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// vfs.cpp — open()
+FileDescriptor* VFSManager::open(const char* path)
+{
+    // 1. 找到对应的文件系统
+    const char* remaining_path;
+    FileSystem* fs = find_fs(path, &amp;remaining_path);
+    if(!fs) {
+        log_debug("VFSManager::open: no filesystem found for path %s\n", path);
+        return nullptr;
+    }
+
+    // 2. 把剩余路径传给具体文件系统的 open()
+    return fs-&gt;open(remaining_path);
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这一步是<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">策略和机制分离</strong>的经典体现：VFS 只管路由（机制），具体文件是否真实存在、怎么读、存在哪里（策略），全部由各文件系统自己决定。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">6. 具体文件系统怎么实现 VFS 接口</h2>
+<h3>6.1 memfs 的 VNode</h3>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">memfs 实现 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">FileSystem</code> 接口，提供 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">MemFSVnode</code>（VFS Node）作为 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">FileDescriptor</code>：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// memfs.cpp — memfs 实现 VFS 接口
+class MemFSVnode : public FileDescriptor {
+    MemFSInode* inode;    // 指向内存中的 inode
+    uint32_t offset;      // 当前文件位置（每个打开的实例有自己的 offset）
+    // ...
+};
+
+FileDescriptor* MemFS::open(const char* path) {
+    MemFSInode* inode = resolve_path(path);  // 在内存 inode 树里查找
+    if(!inode) return nullptr;
+    return new MemFSVnode(inode);            // 产生一个新的 FileDescriptor
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">248 讲过，memfs 的 inode 存在一个 Radix 树里（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">SimplePageCache</code> 作为存储后端）。<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">resolve_path()</code> 从根目录开始，逐级解析路径组件（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">/</code> → <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">tmp</code> → <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">cache</code> → <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">data.txt</code>）。</p>
+<h3>6.2 ext2 的 VNode</h3>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">ext2 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">Ext2Vnode</code> 实现同样的接口，但底层操作 ext2 的磁盘数据结构：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// ext2.cpp — ext2 实现 VFS 接口
+class Ext2Vnode : public FileDescriptor {
+    Ext2Inode* inode;    // 磁盘 inode 的内存缓存
+    uint32_t offset;     // 当前文件位置
+};
+
+FileDescriptor* Ext2FS::open(const char* path) {
+    // 1. 从磁盘读取 inode
+    Ext2Inode* inode = ext2_get_inode_by_path(path);
+    if(!inode) return nullptr;
+
+    // 2. 分配 Ext2Vnode（实现 read/write/seek/close）
+    return new Ext2Vnode(inode);
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">两者都继承 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">FileDescriptor</code>，VFS 完全不关心底层是 RAM 还是磁盘。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">7. 文件描述符表：fd 到 FileDescriptor 的映射</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">每个进程有一张<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">文件描述符表</strong>（fildes table）：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// process.h — Context 结构
+struct Context {
+    FileDescriptor* fd_table[MAX_PROCESS_FDS];  // fd → FileDescriptor* 映射
+    int next_fd;                                 // 下一个可用 fd（0,1,2 预留给 stdin/stdout/stderr）
+};</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">标准文件描述符约定（POSIX）：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">fd = 0 : 标准输入  (stdin)  — 默认指向 /dev/console 或 tty
+fd = 1 : 标准输出  (stdout) — 默认指向 /dev/console 或 tty
+fd = 2 : 标准错误  (stderr) — 默认指向 /dev/console 或 tty
+fd = 3+ : 用户打开的文件</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">open()</code> 系统调用（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">vfs.cpp</code>）的完整流程：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">int sys_open(uint32_t path_ptr, Task* task)
+{
+    const char* path = reinterpret_cast&lt;const char*&gt;(path_ptr);
+
+    // 1. VFS 路由，找到具体文件系统，打开文件
+    FileDescriptor* fd = VFSManager::instance().open(path);
+    if(!fd) return -1;
+
+    // 2. 从进程的文件描述符表里找一个空闲槽位
+    int fd_num = task-&gt;context-&gt;allocate_fd();
+    task-&gt;context-&gt;fd_table[fd_num] = fd;   // 建立映射
+
+    return fd_num;   // 返回给用户态的 fd 编号
+}</code></pre></div>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">8. read/write：跨过 VFS 到具体文件系统</h2>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// vfs.cpp — read()
+int sys_read(uint32_t fd_num, uint32_t buffer_ptr, uint32_t size, Task* pcb)
+{
+    // 1. 从 fd 表里找到 FileDescriptor*
+    if(fd_num &gt;= 256 || !pcb-&gt;context-&gt;fd_table[fd_num]) return -1;
+    FileDescriptor* fd = pcb-&gt;context-&gt;fd_table[fd_num];
+
+    // 2. 直接调用 FileDescriptor 的 read()（多态）
+    void* buffer = reinterpret_cast&lt;void*&gt;(buffer_ptr);
+    return fd-&gt;read(buffer, size);
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">关键：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">VFS 完全不知道 read 做了什么</strong>。如果是 memfs 的 Vnode，read 从 RAM 的 char 数组里复制数据；如果是 ext2 的 Vnode，read 触发磁盘 I/O（经过 PageCache）；如果是 devfs 的 Vnode，read 可能触发硬件中断或返回固定值（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">/dev/zero</code> 返回 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">\0</code>）。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这就是多态的威力：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">同一个函数调用，运行时绑定到不同的实现</strong>。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">9. 文件描述符继承：fork 之后 fd 怎么办</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">fork 之后，子进程复制父进程的<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">文件描述符表</strong>（251 讲过 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">cloneFiles</code>）：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// process.cpp — cloneFiles()
+void Context::cloneFiles(Context* source) {
+    memcpy(fd_table, source-&gt;fd_table, sizeof(fd_table));  // 浅拷贝
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">注意这里是<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">浅拷贝</strong>：父子进程的 fd_table 指向<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">同一个 FileDescriptor 对象</strong>。这意味着：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">父进程 open("/etc/passwd") → fd=3 → FileDescriptor* → ext2_vnode
+    ↓
+fork()
+    ↓
+子进程 fd_table[3] = 同一个 FileDescriptor*（指向 ext2_vnode）
+    ↓
+两者共享同一个文件偏移！对同一个文件，谁读都影响对方。</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这就是 Unix 的设计：文件描述符在 fork 后<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">天然共享文件偏移</strong>。如果要"各自独立偏移"，需要在 fork 后对 fd 执行 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">dup()</code>（复制 fd，但创建新的 FileDescriptor）。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">10. seek：随机访问</h2>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// vfs.cpp — sys_seek()
+int sys_seek(uint32_t fd_num, uint32_t offset, Task* pcb)
+{
+    if(fd_num &gt;= 256 || !pcb-&gt;context-&gt;fd_table[fd_num]) return -1;
+    auto fd = pcb-&gt;context-&gt;fd_table[fd_num];
+    return fd-&gt;seek(offset);
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">每个 FileDescriptor 维护自己的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">offset</code>：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// memfs Vnode 的 seek
+int MemFSVnode::seek(uint32_t offset) {
+    this-&gt;offset = offset;
+    return 0;
+}
+
+// ext2 Vnode 的 seek
+int Ext2Vnode::seek(uint32_t offset) {
+    this-&gt;offset = offset;
+    return 0;
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">但注意：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">磁盘文件系统的 seek 和内存文件系统的 seek 有本质区别</strong>。ext2 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">seek</code> 只是改内存里的 offset，磁盘上的真实文件数据并不被读取（延迟读取，Linux 的 VFS 也是这样）。只有 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">read()</code> 真正访问磁盘。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">11. 挂载的初始化：内核启动顺序</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的 VFS 初始化（在 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">main.cpp</code> 和 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">init_vfs()</code>）：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// main.cpp 启动顺序（简化）
+void kernel_main() {
+    // 1. 初始化物理内存管理（B Buddy）
+    kernel_mm.init();
+
+    // 2. 初始化 VFS（注册空表）
+    init_vfs();  // vfs.cpp，只建立挂载点表，不挂载任何 fs
+
+    // 3. 初始化具体文件系统
+    auto ext2_fs = new Ext2FS(disk_driver);
+    auto memfs = new MemFS();
+
+    // 4. 挂载到 VFS
+    VFSManager::register_fs("/", ext2_fs);   // ext2 是根文件系统
+    VFSManager::register_fs("/tmp", memfs); // memfs 挂到 /tmp
+    // VFSManager::register_fs("/dev", devfs); // 设备文件系统（wandos 简化版）
+
+    // 5. 启动 init 进程（elf_loader + schedule）
+    // ...
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">顺序很重要</strong>：必须先初始化 VFS，再挂载文件系统。否则 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">open("/tmp/cache")</code> 会找不到对应的文件系统。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">12. 动手环节</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">今天的目标</strong>：为 wandos 添加一个只读的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">/proc/uptime</code> 文件系统（procfs），挂载到 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">/proc</code>，从中读取系统运行时间。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">思路：创建一个 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">ProcFS</code> 类，继承 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">FileSystem</code>，实现 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">open()</code> 方法。当 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">open("/proc/uptime")</code> 时返回一个特殊的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">ProcFileDescriptor</code>，它的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">read()</code> 返回 uptime 字符串。</p>
+<ol style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:decimal;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">阅读核心代码</strong>：</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">VFS 入口：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/fs/vfs.cpp</code> 完整阅读</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">VFS 接口定义：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">include/kernel/vfs.h</code></li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">memfs VFS 实现：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/fs/memfs.cpp</code> 第 1-100 行（open 的 VFS 部分）</p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">实现步骤</strong>：</p>
+</li></ol>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">Step 1</strong>：定义 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">ProcFileDescriptor</code>：<br/>
+<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">cpp
+   class ProcFileDescriptor : public FileDescriptor {
+       char content[256];
+       uint32_t offset = 0;
+   public:
+       ProcFileDescriptor(const char* content) { strcpy(this-&gt;content, content); }
+       ssize_t read(void* buf, size_t size) override;
+       ssize_t write(const void* buf, size_t size) override { return -1; }  // 只读
+       int seek(uint32_t offset) override;
+       int close() override { delete this; return 0; }
+       int iterate(void*, uint32_t, uint32_t*) override { return -1; }
+       void* mmap(void*, size_t, int, int, size_t) override { return nullptr; }
+   };</code></p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">Step 2</strong>：实现 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">read()</code>：<br/>
+<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">cpp
+   ssize_t ProcFileDescriptor::read(void* buf, size_t size) {
+       uint32_t left = strlen(content) - offset;
+       uint32_t to_read = min((uint32_t)size, left);
+       memcpy(buf, content + offset, to_read);
+       offset += to_read;
+       return to_read;
+   }</code></p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">Step 3</strong>：在 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">init_vfs()</code> 或 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">main.cpp</code> 里注册：<br/>
+<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">cpp
+   auto procfs = new ProcFS();
+   VFSManager::register_fs("/proc", procfs);</code></p>
+<ol style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:decimal;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">扩展</strong>：让 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">/proc/uptime</code> 每次 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">read()</code> 都返回当前的 uptime 值（而不是固定的字符串）？提示：不要在 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">ProcFileDescriptor</code> 里缓存字符串，而是在 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">read()</code> 里每次动态读取。</li></ol>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">相关阅读</h2>
+<ul style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:disc;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos 源码: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/fs/vfs.cpp</code>（VFS 主实现，330行）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos 源码: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">include/kernel/vfs.h</code>（FileSystem 和 FileDescriptor 抽象）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos 源码: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/fs/memfs.cpp</code>（memfs 对 VFS 的实现）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos 源码: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/fs/SimplePageCache.cpp</code>（memfs 的存储后端）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos 源码: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/core/syscall.cpp</code>（sys_open/sys_read/sys_write，252讲过）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos 源码: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">drivers/ext2.cpp</code>（ext2 对 VFS 的实现，249讲过）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">https://github.com/zhangfuwen/wandos</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">仓库：https://github.com/golang12306/os-kernel-from-scratch</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">上一篇：《从零写OS内核 | 系统调用——用户态与内核态的边界》</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">下一篇预告：《从零写OS内核 | GDT / IDT / TSS——x86 特权级与中断基础设施》</li></ul>
+<hr/>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">作者</strong>：golang12306<br/>
+<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">相关项目</strong>：https://github.com/zhangfuwen/wandos<br/>
+<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">系列目录</strong>：https://github.com/golang12306/os-kernel-from-scratch</p></section>

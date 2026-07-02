@@ -1,0 +1,249 @@
+<section style="margin:0 auto;max-width:690px;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;color:#1f2937;font-size:16px;line-height:1.9;">
+<p style="margin:1em 0;padding:0.88em 0.96em;background:#fff7e6;border:1px solid #ffe1a6;border-radius:8px;line-height:1.9;font-size:16px;color:#2b2f38;text-indent:0;box-shadow:0 2px 10px rgba(251,146,60,0.12);">内核启动后，要做的第二件事（仅次于知道有多少内存）是：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">认识这台机器</strong>。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">CPU 是什么型号？有没有 x86 特权指令？有哪些 PCI 设备（网卡、显卡、硬盘控制器）？ACPI 表在哪里，系统电源管理信息怎么读？</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这一套机制统称为<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">早期硬件探测</strong>，是内核完成基础初始化的前提。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">为什么需要"早期"硬件探测</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">你可能觉得"探测硬件"这件事交给驱动就好了，但问题是：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">探测硬件的代码本身，也需要运行在某个硬件上</strong>。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">比如：<br/>
+- PCI 枚举需要访问 PCI 配置空间，而访问 PCI 配置空间的 IO 端口基址由 ACPI 表给出<br/>
+- ACPI 表的物理地址在 e820 里是"保留"的，内核需要先知道 e820 才能正确访问它<br/>
+- 部分 CPU 特性的探测需要执行 CPUID 指令，如果 CPU 不支持，内核要有替代方案</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">所以硬件探测是有<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">先后顺序依赖</strong>的：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">e820 内存探测 → 解析 ACPI 表 → PCI 枚举 → 设备驱动加载</code></pre></div>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">CPU 探测：CPUID 指令</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">第一个被探测的硬件是 CPU 本身。x86 提供了一条专门的指令——<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">CPUID</strong>，用来查询 CPU 的能力和特性。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">CPUID 用法很简单：把功能号放到 EAX 寄存器，执行 CPUID 指令，结果分散在 EAX、EBX、ECX、EDX 里：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// 获取 CPU 供应商ID（功能号 0）
+void get_cpu_vendor(char *vendor) {
+    unsigned int ebx, ecx, edx;
+    __asm__ __volatile__(
+        "cpuid"
+        : "=b"(ebx), "=c"(ecx), "=d"(edx)
+        : "a"(0)
+    );
+    // EAX=0 时，EBX/EDX/ECX 连起来就是 "GenuineIntel" 或 "AuthenticAMD"
+    vendor[0] = (ebx &gt;&gt; 0) &amp; 0xFF;
+    vendor[4] = (edx &gt;&gt; 0) &amp; 0xFF;
+    vendor[8] = (ecx &gt;&gt; 0) &amp; 0xFF;
+    // ... 组合成 12 字符字符串
+}
+
+// 获取 CPU 支持的特性（功能号 1）
+// 返回 EDX：PAE/SSE/SSE2/MMX 等
+unsigned int get_cpu_features(void) {
+    unsigned int edx;
+    __asm__ __volatile__(
+        "cpuid"
+        : "=d"(edx)
+        : "a"(1)
+    );
+    return edx;
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">Linux 实践：查看 CPU 特性</strong>：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;"># 方法 1：看 /proc/cpuinfo
+cat /proc/cpuinfo | grep -E "flags|features"
+
+# 方法 2：用 lscpu（更清晰）
+lscpu | grep -E "Features|Virtualization"
+
+# 方法 3：用 cpuid 命令（需要安装）
+sudo apt install cpuid -y
+cpuid</code></pre></div>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;"># lscpu 输出示例：
+Flags:               fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov
+                      pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe
+                      syscall nx pdpe1gb rdtscp lm constant_tsc art arch_perfmon
+                      pebs bts rep_good nopl xtopology nonstop_tsc cpuid</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">每个 flag 都是 CPUID 返回来的特性，内核根据这些特性决定：要不要启用 PAE 分页、要不要开启 SSE 指令集、支不支持 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">syscall</code> 指令。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">ACPI 探测：找到 RSDP</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">ACPI</strong>（Advanced Configuration and Power Interface）的核心是一组放在物理内存里的表。内核要读这些表，首先要知道这些表<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">在哪里</strong>。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">ACPI 表的入口叫 <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">RSDP</strong>（Root System Description Pointer）。RSDP 的位置不是固定的，有两种方式找到它：</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">方式 1：EFI 系统表（UEFI 机器）</strong><br/>
+UEFI 固件在启动时会填充 EFI 系统表，里面有 RSDP 的直接指针。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">方式 2：EBDA 搜索（BIOS 机器）</strong><br/>
+EBDA（Extended BIOS Data Area）位于 0x40E 处，存着一个 1KB 区域的段地址。内核从这个区域的起点开始，以 16 字节对齐向后扫描，找 RSDP 签名（"RSD PTR "）。</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// 简化版 RSDP 搜索
+unsigned long find_rsdp(void) {
+    // 方法 1：从 EBDA 搜索
+    unsigned short ebda_seg = *(unsigned short *) 0x40E;   // EBDA 段地址
+    unsigned long ebda_base = ebda_seg &lt;&lt; 4;
+    for (unsigned long p = ebda_base; p &lt; ebda_base + 1024; p += 16) {
+        if (memcmp((char *)p, "RSD PTR ", 8) == 0)
+            return p;
+    }
+
+    // 方法 2：从 BIOS ROM 区搜索（0xE0000-0xFFFFF）
+    for (unsigned long p = 0xE0000; p &lt; 0xFFFFF; p += 16) {
+        if (memcmp((char *)p, "RSD PTR ", 8) == 0)
+            return p;
+    }
+    return 0;   // 没找到
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">RSDP 里有一个字段叫 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">xsdt_physical_address</code>（或者老的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">rsdt_physical_address</code>），指向 <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">XSDT</strong>（Extended System Description Table）。XSDT 里有一系列指针，指向其他 ACPI 子表：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">RSDP → XSDT → [MADT, SRAT, SLIT, HPET, ...]
+              ↓
+         MADT（APIC 描述表）→ 找到本地 APIC 和 IOAPIC 地址</code></pre></div>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">PCI 枚举：扫描所有设备</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">PCI 总线的探测要解决一个核心问题：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">总线上的设备是不固定的</strong>。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">ISA 总线（老式）每个设备都是固定的地址，你事先知道显卡在哪、软驱在哪。但 PCI 是<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">可插拔</strong>的——你不知道哪条槽位上插了什么卡。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">枚举 PCI 的方法是遍历所有可能的"<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">总线号:设备号:功能号</strong>"组合：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">for (bus = 0; bus &lt; 256; bus++)
+    for (device = 0; device &lt; 32; device++)
+        for (function = 0; function &lt; 8; function++)
+            read PCI config space at (bus, device, function)</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">每个 PCI 设备的配置空间（Configuration Space）可以通过两个 IO 端口访问：</p>
+<ul style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:disc;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">端口 0xCF8</strong>：写"地址"（包含 bus/device/function/reg）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">端口 0xCFC</strong>：读/写"数据"</li></ul>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// 读 PCI 配置空间（32 位）
+unsigned int pci_read(unsigned char bus, unsigned char dev,
+                     unsigned char func, unsigned char reg) {
+    unsigned int addr = (1 &lt;&lt; 31)           // 第 31 位必须为 1
+                     | (bus &lt;&lt; 16) | (dev &lt;&lt; 11)
+                     | (func &lt;&lt; 8) | (reg &amp; 0xFC);
+    outl(0xCF8, addr);
+    return inl(0xCFC);
+}
+
+// 检查设备是否存在（Vendor ID 不等于 0xFFFF）
+unsigned short vendor = pci_read(bus, dev, func, 0) &amp; 0xFFFF;
+if (vendor != 0xFFFF) {
+    // 设备存在，打印信息
+    unsigned short device_id = pci_read(bus, dev, func, 2) &gt;&gt; 16;
+    printf("PCI %02x:%02x.%x %04x:%04x\n", bus, dev, func, vendor, device_id);
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">Linux 实践：看 PCI 设备列表</strong>：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;"># 方法 1：lspci（最常用）
+lspci
+
+# 方法 2：详细模式
+lspci -v -v -v
+
+# 方法 3：按类别筛选
+lspci -nn | grep -E "Network|Ethernet|VGA"</code></pre></div>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;"># lspci 输出示例：
+00:00.0 Host bridge [0600]: Intel Corporation 12th Gen Core Processor Host Bridge/DRAM Registers
+00:02.0 VGA compatible controller [0300]: Intel Corporation AlderLake-S GT1
+00:14.0 USB controller [0c03]: Intel Corporation Alder Lake-S PCH USB 3.0
+00:14.2 RAM memory [0500]: Intel Corporation Alder Lake-S PCH Shared SRAM
+00:1f.0 ISA bridge [0601]: Intel Corporation Z690 Chipset LPC/eSPI Controller</code></pre></div>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">ACPI + PCI：MADT 找到 APIC 地址</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">为什么 PCI 枚举要提 ACPI？因为 <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">IOAPIC（I/O Advanced Programmable Interrupt Controller）</strong> 的地址在 ACPI 的 <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">MADT</strong>（Multiple APIC Description Table）里。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">在没有 ACPI 的年代，APIC 地址是硬编码的——这导致不同主板的 APIC 地址不一样，驱动无法通用。有了 ACPI，内核直接从 MADT 里读 IOAPIC 地址，不需要硬编码。</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">ACPI 探测流程：
+1. 找到 RSDP → 找到 XSDT
+2. 遍历 XSDT，找 "APIC" 签名 → 得到 MADT
+3. MADT 里提取：本地 APIC 地址、IOAPIC 地址、NR_CPUS
+4. 用 IOAPIC 地址初始化中断路由表</code></pre></div>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">从零实现：wandos 的硬件探测</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 目前几乎没有硬件探测机制。它的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel_main()</code> 启动后直接进入调度器，没有任何 CPU 特性检查，也没有 PCI 枚举。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 要实现早期硬件探测，应该按这个顺序：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// wandos/kernel/core/hardware.c（伪实现）
+void detect_hardware(void) {
+    // 1. CPU 探测：CPUID
+    char vendor[13];
+    cpuid_get_vendor(vendor);
+    printf("CPU: %s\n", vendor);
+
+    unsigned int features = cpuid_get_features();
+    if (features &amp; (1 &lt;&lt; 6))    // PAE 位
+        printf("  PAE: supported\n");
+    if (features &amp; (1 &lt;&lt; 26))   // SSE2 位
+        printf("  SSE2: supported\n");
+
+    // 2. 找到 RSDP（ACPI）
+    unsigned long rsdp = find_rsdp();
+    if (rsdp) {
+        printf("ACPI RSDP: 0x%x\n", rsdp);
+        unsigned long xsdt = get_xsdt_address(rsdp);
+        // 遍历 XSDT 找 MADT
+        madt_entry *madt = find_table(xsdt, "APIC");
+        if (madt) {
+            ioapic_addr = madt-&gt;ioapic_addr;
+            local_apic_addr = madt-&gt;local_apic_addr;
+        }
+    }
+
+    // 3. PCI 枚举
+    printf("PCI devices:\n");
+    for (int bus = 0; bus &lt; 256; bus++)
+        for (int dev = 0; dev &lt; 32; dev++)
+            for (int func = 0; func &lt; 8; func++)
+                pci_scan_device(bus, dev, func);
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">wandos 当前差距</strong>：<br/>
+- 没有 CPUID 探测，CPU 特性未知<br/>
+- 没有 RSDP 搜索和 ACPI 表解析<br/>
+- 没有 PCI 枚举，设备驱动只能硬编码<br/>
+- 没有 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">iomap</code> 和 PCI 配置空间访问层</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">动手环节：实现你的版本</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">今天的目标</strong>：为 wandos 添加 PCI 枚举，找出系统里所有 PCI 设备。</p>
+<ol style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:decimal;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">下载 wandos：<br/>
+<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">bash
+   git clone https://github.com/zhangfuwen/wandos.git
+   cd wandos</code></p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">找到 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/core/</code> 目录，创建一个 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">pci.c</code> 文件</p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">作业</strong>：</p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">实现 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">pci_read()</code> 函数，访问 0xCF8/0xCFC 端口</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">实现三层循环（bus/device/function）枚举所有 PCI 设备</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">打印每个设备的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">vendor_id:device_id</code> 和设备类型（用已知 ID 表对照，或直接打印数值）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">提示：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">inl()</code>/<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">outl()</code> 函数可以参考 Linux 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">inb()</code>/<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">outb()</code> 封装</p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">进阶</strong>：加上 CPUID 探测，打印 CPU 供应商和主要特性</p>
+</li></ol>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">怎么验证它跑通了</h2>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;"># 用 QEMU 测试 PCI 枚举
+qemu-system-x86_64 -kernel build/wandos -m 512 -serial stdio
+
+# 对比真实 Linux 的 lspci 输出，看 wandos 打印的是否一致
+lspci</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">或者在 QEMU 里加 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">-device</code> 参数挂载虚拟设备，验证枚举是否完整：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">qemu-system-x86_64 -kernel build/wandos -m 512 \
+  -device virtio-net-pci -device virtio-blk-pci
+# wandos 的 PCI 枚举应该能看到 virtio 设备（vendor=0x1AF4）</code></pre></div>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">踩坑与注意事项</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">坑 1：PCI 配置空间访问没有权限</strong><br/>
+现象：读 0xCF8/0xCFC 返回全 0xFF，但设备明明存在。<br/>
+原因：有些虚拟机或物理机需要在 IOPL（I/O 特权级）为 3 时才能访问 PCI 配置端口。<br/>
+避免：先确保 CPU 在 ring 0（内核态）执行，或者用 MSR 方式（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">rdmsr/wrmsr</code>）访问 PCI。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">坑 2：ACPI 表在 RSDP 之后，但签名校验失败</strong><br/>
+现象：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">find_table(xsdt, "APIC")</code> 返回 NULL。<br/>
+原因：XSDT 的条目可能是 64 位地址（XSDT 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">Length &gt;= 244</code>），而代码在 32 位环境下用了 32 位指针。<br/>
+避免：检查 XSDT 头里的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">Revision</code>——Revision &gt;= 2 时条目是 64 位。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">坑 3：CPUID 在虚拟化环境里行为不同</strong><br/>
+现象：某些 CPU 特性在 QEMU 里返回 0，但在物理机上存在。<br/>
+原因：虚拟化层可能会过滤或修改 CPUID 结果。<br/>
+避免：用 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">cat /proc/cpuinfo</code> 对比虚拟机和物理机的 flags 列表。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">写在最后</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">本文核心</strong>：早期硬件探测有严格的先后顺序——CPUID 拿到 CPU 特性，ACPI RSDP 找到 ACPI 表，MADT 找到 APIC 地址，PCI 枚举找到所有设备。这些信息是后续驱动加载和系统初始化的基础。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">本系列回顾</strong>：从 GRUB 的 Multiboot 协议，到 bzImage 解压，到 e820 内存探测，再到今天硬件发现，内核启动的"认知阶段"已经完整了。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">相关阅读</h2>
+<ul style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:disc;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">Linux Kernel Source: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">arch/x86/kernel/acpi.c</code></li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">Linux Kernel Source: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">arch/x86/kernel/pci-x86.c</code></li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">Linux Kernel Source: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">arch/x86/kernel/cpuid.c</code></li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">ACPI Spec: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">https://uefi.org/specifications/ACPI</code></li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos kernel: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">https://github.com/zhangfuwen/wandos/tree/master/kernel/core</code></li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">本文 Demo: https://github.com/golang12306/os-kernel-from-scratch (demos/hardware-probe/)</li></ul>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">动手环节</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">想深入理解硬件探测？动手实践是最好的方式：</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">今天的目标</strong>：为 wandos 添加 PCI 枚举，在屏幕上打印所有 PCI 设备。</p>
+<ol style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:decimal;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">下载 wandos</strong>：<br/>
+<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">bash
+   git clone https://github.com/zhangfuwen/wandos.git
+   cd wandos</code></p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">找到对应模块</strong>：在 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/core/</code> 下创建 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">pci.c</code></p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">实现作业</strong>：实现三层 PCI 总线扫描，打印 vendor:device 并按总线/设备/功能排列</p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">提交作业</strong>：Fork 仓库，提交你的改动，在 GitHub 上开一个 Pull Request</p>
+</li></ol>
+<hr/>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">仓库</strong>：https://github.com/golang12306/os-kernel-from-scratch</p></section>

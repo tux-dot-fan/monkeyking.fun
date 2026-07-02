@@ -1,0 +1,216 @@
+<section style="margin:0 auto;max-width:690px;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;color:#1f2937;font-size:16px;line-height:1.9;">
+<p style="margin:1em 0;padding:0.88em 0.96em;background:#fff7e6;border:1px solid #ffe1a6;border-radius:8px;line-height:1.9;font-size:16px;color:#2b2f38;text-indent:0;box-shadow:0 2px 10px rgba(251,146,60,0.12);">你有没有想过：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">Linux 内核编译出来是一个压缩文件</strong>——<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">bzImage</code>。它被 GRUB 加载到内存之后，是谁把它解压的？解压的代码本身又在哪里？它怎么知道解压到哪里？</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这不是一个简单的问题，因为<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">负责解压的代码，不能依赖任何还没建立的机制</strong>——不能有内存分配器、不能有文件系统、不能有中断。这个鸡生蛋蛋生鸡的问题，内核用了一个精巧的<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">两阶段启动</strong>来解决。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">两阶段启动：bootloader 加载的是"外壳"</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">当你运行 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">make bzImage</code> 时，生成的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">arch/x86/boot/bzImage</code> 不是一个普通的内核，而是一个<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">嵌套结构</strong>：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">bzImage 结构（简化）
+┌────────────────────────────────────────────┐
+│  bootsector（扇区 0-1）  ─  实模式启动代码  │
+│  setup block（2KB）    ─  保护模式切换     │
+│  compressed/          ─  压缩内核 + 解压代码│
+└────────────────────────────────────────────┘</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">最前面是 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">arch/x86/boot/boot.S</code>（实模式代码），然后是 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">arch/x86/boot/setup.S</code>（保护模式切换），最后是 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">arch/x86/boot/compressed/</code> 目录里的<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">压缩内核</strong>和<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">解压程序</strong>。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">GRUB 加载的不是"真正的内核"，而是一个"带外壳的内核"</strong>。控制权先给外壳，外壳解压真正的内核，再跳转过去。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">实模式到保护模式：16 → 32 位的跨越</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">第一阶段（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">boot.S</code>）运行在 <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">16 位实模式</strong>下，此时 CPU 刚刚从 BIOS 接手，CS:IP 指向 0x7C00。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">实模式的问题：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">只能访问 1MB 内存，而且地址是直接映射的</strong>。内核要访问超过 1MB 的内存，要切换到 32 位保护模式。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这个切换过程在 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">arch/x86/boot/setup.S</code> 里：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;"># 简化版保护模式切换
+    cli                         # 关闭中断
+    lgdt gdt_descriptors        # 加载全局描述符表
+    mov eax, cr0
+    or  eax, 1                  # 设置 CR0 的 PE 位（Protection Enable）
+    mov cr0, eax
+    jmp dword 0x10:protected_cs # 远跳转到 32 位代码段</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">解释</strong>：这一段做了三件事：<br/>
+1. <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">lgdt</code> 加载一个 GDT（全局描述符表），定义代码段和数据段的基址/界限<br/>
+2. 把 CR0 寄存器的第 0 位（PE）置 1，CPU 从此进入保护模式<br/>
+3. 远跳转刷新流水线，CPU 开始执行 32 位指令</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这之后，内核就运行在 <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">4GB 线性地址空间</strong>里了。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">解压内核：自己解压自己</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">进入保护模式后，控制权交给 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">arch/x86/boot/compressed/misc.c</code> 里的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">decompress_kernel()</code> 函数。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">为什么叫 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">misc.c</code>？因为这个文件里装的全是"杂项"——那些不能依赖任何标准库函数的底层操作。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">解压算法用的是 <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">gzip</strong>，但实际入口是一个叫 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">extract_kernel()</code> 的函数：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// arch/x86/boot/compressed/misc.c 简化版
+asmlinkage void __attribute__((optimize("O2")))
+decompress_kernel(unsigned long output_base,
+                  unsigned long kernel_size)
+{
+    // output_base：内核解压到的目标地址（通常是 0x100000，即 1MB）
+    // kernel_size：压缩内核文件的大小
+
+    struct boot_params *bp = (struct boot_params *)0x8000;
+    // boot_params 里包含了 GRUB 传来的 e820 内存地图
+
+    // 解压前先建立临时的段映射
+    // （此时还没有分页机制，只有简单的段寄存器）
+
+    // 调用 gzip 解压：把压缩数据展开到 output_base
+    gunzip((void *)output_base, kernel_size,
+           (unsigned char *)input_data, &amp;input_len);
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">解释</strong>：这段代码做了三件事：<br/>
+1. 从 GRUB 传过来的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">boot_params</code>（放在 0x8000）读取 e820 内存地图——知道自己有多少可用内存<br/>
+2. 建立最基本的临时页表，使得解压后的内核可以被访问<br/>
+3. 用 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">gunzip()</code> 把压缩数据展开到物理地址 0x100000（1MB）</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">为什么要有"两阶段"</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">你可能好奇：为什么不直接让 GRUB 把真正的内核加载到内存里？</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">因为真正的内核编译出来是 ELF 格式</strong>，ELF 的加载和重定位需要解析程序头（Program Header）、建立虚拟内存映射、执行 relocaton——这些都要代码来做，而这部分代码本身就在内核里。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">所以 Linux 的解法是：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">用一个小巧的"外壳"（bootloader stub）来完成解压和最小化初始化</strong>，这个外壳不依赖任何内核基础设施，解压完真正的内核后再跳过去。</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">启动时序：
+BIOS → GRUB → boot.S（实模式） → setup.S（切换保护模式）
+  → compressed/misc.c（解压） → 真正的内核（vmlinux/Image）</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">GRUB 不解压内核</strong>，GRUB 只负责把 bzImage 这个文件完整加载到内存里——包括那个解压程序。解压是内核自己的事。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">Linux 实践：亲手看看 bzImage 的结构</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">我们可以用 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">objdump</code> 或者直接 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">hexdump</code> 看看 bzImage 里面是什么：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;"># 用 binwalk 看看 bzImage 的结构
+sudo apt install binwalk -y
+binwalk arch/x86/boot/bzImage
+
+# 输出示例（简化）：
+# DECIMAL       HEXADECIMAL     DESCRIPTION
+# 0             0x0             x86 boot sector
+# 512           0x200           x86 setup (size: 2K)
+# 2048          0x800          gzip compressed data
+# 1318912       0x141880       x86 boot sector header</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">binwalk</code> 找到 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">gzip compressed data</code> 从偏移 2048 开始——这正是 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">compressed/</code> 那部分。前面是实模式代码和保护模式切换代码。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">再看 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">zImage</code> vs <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">bzImage</code> 的区别：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>zImage</th>
+<th>bzImage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>适用场景</td>
+<td>早期 PC（≤ 504MB）</td>
+<td>现代 PC（支持高地址）</td>
+</tr>
+<tr>
+<td>加载地址</td>
+<td>0x0000-0x9FFFF</td>
+<td>0x100000+（1MB 以上）</td>
+</tr>
+<tr>
+<td>解压方式</td>
+<td>顺序解压</td>
+<td>分段/并行解压</td>
+</tr>
+<tr>
+<td>内核大小</td>
+<td>小（&lt; 512KB）</td>
+<td>大（&gt; 512KB）</td>
+</tr>
+</tbody>
+</table>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">bzImage</code> 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">bz</code> 不是指"压缩"，而是 <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">big zImage</strong>。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">从零实现：wandos 怎么写启动代码</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的启动代码非常简洁——整个 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">boot.asm</code> 只有 57 行。相比 Linux 的庞大解压系统，wandos 走的是<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">极简路线</strong>：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">; wandos/boot.asm（完整内容）
+section .multiboot
+    align 4
+multiboot_header:
+    dd 0x1BADB002           ; Multiboot magic
+    dd 0x00000003           ; flags（对齐 + 内存信息）
+    dd -(0x1BADB002 + 0x00000003)
+
+section .text
+    global _start
+    extern kernel_main
+_start:
+    cli
+    mov esp, stack_top
+    mov ebp, stack_top
+    call copy_ap_boot_to_8k  ; 把 AP 启动代码复制到 0x8000
+    mov dword [0x7E00], ap_entry
+    call kernel_main         ; 直接跳到 C++ 内核主函数
+.hang:
+    hlt
+    jmp .hang</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的做法：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">直接跳转到 C++ 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel_main()</code>，不经过压缩/解压阶段</strong>。这是因为 wandos 目前还是教学级内核，代码量小，可以直接加载到内存里跑，不需要压缩。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">wandos 当前实现的差距</strong>：<br/>
+- 没有实现 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">arch/x86/boot/compressed/</code> 解压逻辑<br/>
+- 没有独立的实模式 → 保护模式切换阶段<br/>
+- 没有 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">boot_params</code> 结构，GRUB 传过来的信息（内存地图、帧缓冲信息）没有解析<br/>
+- AP（APIC，多核）启动代码通过 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">copy_ap_boot_to_8k</code> 手工复制到固定地址，没有走标准的 SMP 启动协议</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">如果要补全这些功能，可以参考 Linux 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">arch/x86/boot/</code> 目录，从小做起：先实现 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">setup.S</code> 的保护模式切换，再加 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">misc.c</code> 的解压逻辑。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">动手环节：实现你的版本</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">今天的目标</strong>：写一个最小的"内核外壳"，实现保护模式切换，并把自己复制到高地址后跳转。</p>
+<ol style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:decimal;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">下载 wandos：<br/>
+<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">bash
+   git clone https://github.com/zhangfuwen/wandos.git
+   cd wandos</code></p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">分析 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">boot.asm</code>：找到 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">cli</code>、<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">lgdt</code>、切换 CR0 的位置，理解整个流程</p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">作业</strong>：在 wandos 里实现 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">setup.S</code> 的完整版本，增加：</p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">解析 GRUB 传递的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">boot_params</code>（内存地图）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">建立基本的页表（支持 0x100000 以上内存访问）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">打印"Decompressing kernel..."的调试信息（用 VGA 文本模式）</p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">提示：VGA 文本模式寄存器端口是 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">0x3D4</code>/<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">0x3D5</code>，光标位置可以往 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">0xB8000</code> 写字符。</p>
+</li></ol>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">怎么验证它跑通了</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">在 QEMU 里跑 wandos</strong>：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;"># 编译
+cd wandos &amp;&amp; mkdir build &amp;&amp; cd build
+cmake .. &amp;&amp; make
+
+# 用 GRUB 启动（需要 ISO）
+grub-mkrescue -o wandos.iso build/
+qemu-system-x86_64 -cdrom wandos.iso -m 512
+
+# 或者用 -kernel 直接加载（不走 Multiboot）
+qemu-system-x86_64 -kernel build/wandos -m 512 -append "console=ttyS0"</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">保护模式切换成功的标志：QEMU 窗口里能看到输出，不再是黑屏。也可以加 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">--nographic</code> 把输出打到终端。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">踩坑与注意事项</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">坑 1：gzip 解压后地址不对</strong><br/>
+现象：解压出来的内核跑着跑着突然 crash。<br/>
+原因：Linux 默认把内核解压到 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">0x100000</code>（1MB），但如果物理内存从 0 开始的区间被占用了，需要在 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">boot_params</code> 里查询可用地址。<br/>
+避免：Linux 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">extract_kernel()</code> 会先读取 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">e820</code> 地图，找到第一个可用区间再解压，不能硬编码 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">0x100000</code>。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">坑 2：分页还没开但用了高地址</strong><br/>
+现象：保护模式切换成功后，解压阶段访问高地址（&gt; 1MB）内容全为 0。<br/>
+原因：刚进入保护模式时，CR3 还没有指向有效的页目录，高地址访问会触发 page fault。<br/>
+避免：在 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">decompress_kernel()</code> 里先建立临时页表（哪怕只映射需要的那些页），解压完再切到最终页表。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">坑 3：LGDT 的 GDT 指针不合法</strong><br/>
+现象：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">lgdt [gdt_descriptor]</code> 后 CPU 直接 triple fault 重启。<br/>
+原因：GDT 基址需要 4 字节对齐，而且 GDT 的 limit（大小减一）要正确设置。<br/>
+避免：用 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">sgdt</code> 指令在已有的内核里验证 GDT 格式，或者用 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">objdump -d</code> 确认 GDT 描述符是 8 字节对齐的。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">写在最后</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">本文核心</strong>：bzImage 是一个嵌套结构——GRUB 加载"外壳"，外壳里的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">decompress_kernel()</code> 把真正的内核解压到高地址，然后跳转执行。这个两阶段设计让内核可以在没有基础设施的情况下完成自我解压。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">下篇预告</strong>：内存探测——GRUB 传给内核的 e820 内存地图是怎么生成的，内核怎么知道自己能用多少内存。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">相关阅读</h2>
+<ul style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:disc;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">Linux Kernel Source: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">arch/x86/boot/compressed/misc.c</code></li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">Linux Kernel Source: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">arch/x86/boot/setup.S</code></li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos boot.asm: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">https://github.com/zhangfuwen/wandos/blob/master/boot.asm</code></li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos ap_boot.asm: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">https://github.com/zhangfuwen/wandos/blob/master/ap_boot.asm</code></li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">本文 Demo: https://github.com/golang12306/os-kernel-from-scratch (demos/kernel-boot/)</li></ul>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">动手环节</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">想深入理解 Linux 的启动过程？动手实践是最好的方式：</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">今天的目标</strong>：下载 wandos 代码仓库，找到 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">boot.asm</code> 和 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">ap_boot.asm</code>，理解两阶段启动的实现，对比和 Linux 的差距。</p>
+<ol style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:decimal;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">下载 wandos</strong>：<br/>
+<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">bash
+   git clone https://github.com/zhangfuwen/wandos.git
+   cd wandos</code></p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">找到对应模块</strong>：查看 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">boot.asm</code>（BSP 启动）和 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">ap_boot.asm</code>（AP 启动）</p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">实现作业</strong>：为 wandos 实现 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">boot_params</code> 解析，从 GRUB 传递的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">multiboot_info</code> 结构里读取内存地图，打印到 VGA 屏幕</p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">提交作业</strong>：Fork 仓库，提交你的改动，在 GitHub 上开一个 Pull Request</p>
+</li></ol>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">提示</strong>：wandos 采用 NASM 汇编 + C++ 实现，参考 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">boot.asm</code> 里的 Multiboot header 格式，GRUB 传递的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">multiboot_info</code> 结构定义在 Multiboot 规范里（https://www.gnu.org/software/grub/manual/multiboot/）。</p>
+<hr/>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">仓库</strong>：https://github.com/golang12306/os-kernel-from-scratch</p></section>

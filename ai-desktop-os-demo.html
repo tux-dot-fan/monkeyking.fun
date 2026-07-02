@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Native Desktop OS — Demo</title>
+<style>
+:root {
+  --bg: #0a0a0f;
+  --bg2: #111118;
+  --surface: #16161f;
+  --surface2: #1e1e2a;
+  --border: #2a2a3a;
+  --text: #e8e8f0;
+  --muted: #6b6b80;
+  --accent: #6366f1;
+  --accent2: #818cf8;
+  --green: #22c55e;
+  --amber: #f59e0b;
+  --red: #ef4444;
+  --purple: #a855f7;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+  height: 100vh;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* === DESKTOP HEADER === */
+.desktop-header {
+  height: 44px;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 20px;
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+}
+
+.desktop-header-left { display: flex; align-items: center; gap: 16px; }
+
+.desktop-logo {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--accent2);
+}
+
+.header-nav { display: flex; gap: 4px; }
+
+.header-nav-item {
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: default;
+  transition: all 0.2s;
+}
+
+.header-nav-item:hover, .header-nav-item.active {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.header-nav-item.active { color: var(--accent2); }
+
+.desktop-time {
+  font-size: 12px;
+  color: var(--muted);
+  margin-left: auto;
+}
+
+.desktop-status { display: flex; align-items: center; gap: 6px; }
+
+.status-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  animation: pulse 2.5s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+.desktop-status span {
+  font-size: 11px;
+  color: var(--green);
+}
+
+/* NO browser chrome at all — this is a desktop OS, not a browser tab */
+.browser-chrome { display: none !important; }
+
+/* === MAIN: No tab bar, no URL bar === */
+.desktop-main {
+  display: grid;
+  grid-template-columns: 240px 1fr 280px;
+  height: calc(100vh - 44px);
+  margin-top: 44px;
+}
+
+/* === LEFT: Agent Registry (not "App Store") === */
+.sidebar-left {
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sidebar-left-header {
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.sidebar-left-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.search-bar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 12px;
+  color: var(--text);
+  font-family: inherit;
+  outline: none;
+  width: 100%;
+  transition: border-color 0.2s;
+}
+
+.search-bar:focus { border-color: var(--accent); }
+.search-bar::placeholder { color: var(--muted); }
+
+.sidebar-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+}
+
+.section-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  padding: 8px 4px 6px;
+}
+
+.agent-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  cursor: default;
+  transition: all 0.15s;
+  margin-bottom: 4px;
+}
+
+.agent-row:hover { background: var(--surface); }
+.agent-row.active { background: var(--surface); border: 1px solid var(--accent); }
+
+.agent-icon { font-size: 20px; flex-shrink: 0; }
+
+.agent-meta { flex: 1; min-width: 0; }
+
+.agent-name {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.agent-desc {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 1px;
+}
+
+.agent-ver {
+  font-size: 10px;
+  color: var(--muted);
+  background: var(--surface2);
+  padding: 2px 6px;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.agent-ver.sys {
+  color: var(--green);
+  background: rgba(34,197,94,0.1);
+}
+
+.agent-status-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+  flex-shrink: 0;
+}
+
+.agent-status-dot.online { background: var(--green); }
+
+.add-agent-btn {
+  margin: 8px 4px;
+  padding: 9px 10px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--muted);
+  transition: all 0.15s;
+}
+
+.add-agent-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(99,102,241,0.05);
+}
+
+/* === CENTER: Desktop Canvas === */
+.desktop-canvas {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.canvas-header {
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.canvas-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.canvas-subtitle {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.canvas-tabs {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+  align-items: center;
+}
+
+.canvas-tab {
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: default;
+  transition: all 0.15s;
+}
+
+.canvas-tab:hover { background: var(--surface); color: var(--text); }
+.canvas-tab.active { background: var(--accent); color: white; font-weight: 600; }
+
+/* === WELCOME STATE === */
+.welcome-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 40px;
+  text-align: center;
+}
+
+.welcome-icon { font-size: 56px; margin-bottom: 4px; }
+
+.welcome-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.welcome-sub {
+  font-size: 13px;
+  color: var(--muted);
+  max-width: 360px;
+  line-height: 1.7;
+}
+
+.welcome-examples {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 400px;
+  margin-top: 8px;
+}
+
+.welcome-example {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: left;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.welcome-example:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.welcome-example-icon { font-size: 14px; }
+
+/* === CHAT VIEW === */
+.chat-view { display: flex; flex-direction: column; flex: 1; overflow: hidden; }
+
+.chat-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.chat-message {
+  display: flex;
+  gap: 10px;
+  max-width: 88%;
+  animation: msgIn 0.25s ease;
+}
+
+@keyframes msgIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.chat-message.user { align-self: flex-end; flex-direction: row-reverse; }
+
+.msg-avatar {
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  background: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+
+.msg-avatar.user { background: var(--surface2); border: 1px solid var(--border); }
+
+.msg-bubble {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 11px 15px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--text);
+}
+
+.chat-message.user .msg-bubble {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+
+.msg-bubble p { margin-bottom: 6px; }
+.msg-bubble p:last-child { margin-bottom: 0; }
+.msg-bubble strong { font-weight: 700; }
+.msg-bubble .highlight { color: var(--accent2); font-weight: 600; }
+
+/* tool call block */
+.tool-call {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--green);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-top: 10px;
+  font-size: 12px;
+}
+
+.tool-call-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: var(--green);
+  margin-bottom: 8px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.tool-param { display: flex; gap: 8px; margin-bottom: 4px; font-size: 12px; }
+.tool-key { color: var(--accent2); min-width: 56px; flex-shrink: 0; font-weight: 600; }
+.tool-val { color: var(--text); }
+
+/* typing indicator */
+.typing-row {
+  display: flex;
+  gap: 10px;
+  max-width: 88%;
+  padding: 0 20px;
+}
+
+.typing-dots {
+  display: flex;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 16px;
+}
+
+.typing-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+  animation: typing 1.2s infinite;
+}
+
+.typing-dot:nth-child(2) { animation-delay: 0.18s; }
+.typing-dot:nth-child(3) { animation-delay: 0.36s; }
+
+@keyframes typing {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.35; }
+  30% { transform: translateY(-5px); opacity: 1; }
+}
+
+/* chat input */
+.chat-input-row {
+  padding: 12px 20px 16px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.chat-input {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 11px 16px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  resize: none;
+  line-height: 1.5;
+  max-height: 120px;
+  transition: border-color 0.2s;
+}
+
+.chat-input:focus { border-color: var(--accent); }
+.chat-input::placeholder { color: var(--muted); }
+
+.send-btn {
+  width: 42px; height: 42px;
+  border-radius: 12px;
+  background: var(--accent);
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  transition: opacity 0.2s;
+  flex-shrink: 0;
+}
+
+.send-btn:hover { opacity: 0.8; }
+
+/* === RIGHT: MCP Protocol + Memory === */
+.sidebar-right {
+  background: var(--bg2);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sidebar-right-header {
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.sidebar-right-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+}
+
+.right-section { margin-bottom: 20px; }
+
+.right-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mcp-channel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 6px;
+}
+
+.mcp-channel-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.mcp-channel-icon { font-size: 14px; }
+
+.mcp-channel-name { font-size: 12px; font-weight: 600; flex: 1; }
+
+.mcp-channel-ver {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.mcp-channel-status {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  color: var(--green);
+}
+
+.mcp-channel-status::before {
+  content: '';
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--green);
+}
+
+.mcp-method {
+  font-size: 10px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mcp-method-icon { color: var(--purple); font-size: 11px; }
+
+.memory-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 6px;
+}
+
+.memory-card-title {
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.memory-card-meta {
+  font-size: 10px;
+  color: var(--muted);
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.memory-card-meta span {
+  background: var(--surface2);
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+.sys-stats {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  font-size: 11px;
+  line-height: 2;
+  color: var(--muted);
+}
+
+.sys-stats .val { color: var(--text); font-weight: 600; }
+.sys-stats .good { color: var(--green); }
+.sys-stats .warn { color: var(--amber); }
+
+/* toast */
+#toastContainer { position: fixed; top: 60px; right: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 200; }
+
+.toast {
+  background: var(--surface);
+  border: 1px solid var(--purple);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  animation: toastIn 0.3s ease;
+  max-width: 300px;
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- DESKTOP HEADER — no browser tabs, no URL bar -->
+<div class="desktop-header">
+  <div class="desktop-header-left">
+    <div class="desktop-logo">AIOS</div>
+    <div class="header-nav">
+      <div class="header-nav-item active">桌面</div>
+      <div class="header-nav-item">Agent</div>
+      <div class="header-nav-item">协议</div>
+      <div class="header-nav-item">Memory</div>
+    </div>
+  </div>
+  <div class="desktop-time" id="clock">--:--:--</div>
+  <div class="desktop-status">
+    <div class="status-dot"></div>
+    <span>Agent Runtime Active</span>
+  </div>
+</div>
+
+<!-- MAIN LAYOUT -->
+<div class="desktop-main">
+
+  <!-- LEFT: Agent Registry — NOT an app store -->
+  <div class="sidebar-left">
+    <div class="sidebar-left-header">
+      <div class="sidebar-left-title">Agent Registry</div>
+      <input class="search-bar" placeholder="搜索 Agent..." />
+    </div>
+    <div class="sidebar-scroll">
+
+      <div class="section-label">系统 Agent</div>
+      <div class="agent-row active" onclick="setActive(this)">
+        <div class="agent-icon">🤖</div>
+        <div class="agent-meta">
+          <div class="agent-name">Desktop Agent</div>
+          <div class="agent-desc">主界面 · 统一入口</div>
+        </div>
+        <div class="agent-ver sys">SYS</div>
+        <div class="agent-status-dot online"></div>
+      </div>
+      <div class="agent-row" onclick="setActive(this)">
+        <div class="agent-icon">🧠</div>
+        <div class="agent-meta">
+          <div class="agent-name">Memory Agent</div>
+          <div class="agent-desc">向量存储 · 持续记忆</div>
+        </div>
+        <div class="agent-ver sys">SYS</div>
+        <div class="agent-status-dot online"></div>
+      </div>
+      <div class="agent-row" onclick="setActive(this)">
+        <div class="agent-icon">🔗</div>
+        <div class="agent-meta">
+          <div class="agent-name">Protocol Agent</div>
+          <div class="agent-desc">MCP 路由 · 互联协议</div>
+        </div>
+        <div class="agent-ver sys">SYS</div>
+        <div class="agent-status-dot online"></div>
+      </div>
+
+      <div class="section-label">已安装 Agent</div>
+      <div class="agent-row" onclick="setActive(this)">
+        <div class="agent-icon">📁</div>
+        <div class="agent-meta">
+          <div class="agent-name">File Agent</div>
+          <div class="agent-desc">文件系统 · 整理归类</div>
+        </div>
+        <div class="agent-ver">v1.2</div>
+        <div class="agent-status-dot online"></div>
+      </div>
+      <div class="agent-row" onclick="setActive(this)">
+        <div class="agent-icon">📧</div>
+        <div class="agent-meta">
+          <div class="agent-name">Email Agent</div>
+          <div class="agent-desc">邮件 · 收发 · 搜索</div>
+        </div>
+        <div class="agent-ver">v2.0</div>
+        <div class="agent-status-dot online"></div>
+      </div>
+      <div class="agent-row" onclick="setActive(this)">
+        <div class="agent-icon">🌐</div>
+        <div class="agent-meta">
+          <div class="agent-name">Web Agent</div>
+          <div class="agent-desc">搜索 · 内容抓取</div>
+        </div>
+        <div class="agent-ver">v1.0</div>
+        <div class="agent-status-dot online"></div>
+      </div>
+      <div class="agent-row" onclick="setActive(this)">
+        <div class="agent-icon">💬</div>
+        <div class="agent-meta">
+          <div class="agent-name">Feishu Agent</div>
+          <div class="agent-desc">飞书 · 文档 · 消息</div>
+        </div>
+        <div class="agent-ver">v2.1</div>
+        <div class="agent-status-dot online"></div>
+      </div>
+      <div class="agent-row" onclick="setActive(this)">
+        <div class="agent-icon">🗄️</div>
+        <div class="agent-meta">
+          <div class="agent-name">DB Agent</div>
+          <div class="agent-desc">数据库 · SQL · 结构化</div>
+        </div>
+        <div class="agent-ver">v1.5</div>
+        <div class="agent-status-dot online"></div>
+      </div>
+
+      <div class="section-label">MCP Registry</div>
+      <div class="agent-row" onclick="simulateInstall()">
+        <div class="agent-icon">🔍</div>
+        <div class="agent-meta">
+          <div class="agent-name">Code Review Agent</div>
+          <div class="agent-desc">点击安装 · MCP v2.0</div>
+        </div>
+        <div class="agent-ver">—</div>
+        <div class="agent-status-dot"></div>
+      </div>
+      <div class="agent-row" onclick="simulateInstall()">
+        <div class="agent-icon">📊</div>
+        <div class="agent-meta">
+          <div class="agent-name">Data Agent</div>
+          <div class="agent-desc">数据分析 · 可视化</div>
+        </div>
+        <div class="agent-ver">—</div>
+        <div class="agent-status-dot"></div>
+      </div>
+      <div class="agent-row" onclick="simulateInstall()">
+        <div class="agent-icon">🎵</div>
+        <div class="agent-meta">
+          <div class="agent-name">Music Agent</div>
+          <div class="agent-desc">音乐 · 播放控制</div>
+        </div>
+        <div class="agent-ver">—</div>
+        <div class="agent-status-dot"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- CENTER: Desktop Canvas -->
+  <div class="desktop-canvas">
+
+    <div class="canvas-header">
+      <div class="canvas-title">🤖 Desktop Agent</div>
+      <div class="canvas-subtitle">持续运行 · 已连接所有 Agent</div>
+      <div class="canvas-tabs">
+        <div class="canvas-tab active" id="tabChat" onclick="switchTab('chat')">对话</div>
+        <div class="canvas-tab" id="tabFiles" onclick="switchTab('files')">文件</div>
+        <div class="canvas-tab" onclick="simulateInstall()">+ 安装 Agent</div>
+      </div>
+    </div>
+
+    <!-- WELCOME STATE -->
+    <div class="welcome-state" id="welcomeState">
+      <div class="welcome-icon">🤖</div>
+      <div class="welcome-title">Desktop Agent</div>
+      <div class="welcome-sub">
+        主界面即聊天窗口 · Agent 协调一切<br>
+        没有 App 图标，没有浏览器，没有 URL 栏
+      </div>
+      <div class="welcome-examples">
+        <button class="welcome-example" onclick="sendExample('帮我整理桌面上所有文件，按类型归档')">
+          <span class="welcome-example-icon">📁</span>
+          帮我整理桌面上所有文件，按类型归档
+        </button>
+        <button class="welcome-example" onclick="sendExample('给张总发封邮件，告知项目进度')">
+          <span class="welcome-example-icon">📧</span>
+          给张总发封邮件，告知项目进度
+        </button>
+        <button class="welcome-example" onclick="sendExample('把上周的飞书文档总结成要点')">
+          <span class="welcome-example-icon">💬</span>
+          把上周的飞书文档总结成要点
+        </button>
+        <button class="welcome-example" onclick="sendExample('安装一个代码审查 Agent')">
+          <span class="welcome-example-icon">🔗</span>
+          安装一个代码审查 Agent
+        </button>
+        <button class="welcome-example" onclick="sendExample('搜索 AI PC 市场相关数据')">
+          <span class="welcome-example-icon">🌐</span>
+          搜索 AI PC 市场相关数据
+        </button>
+      </div>
+    </div>
+
+    <!-- CHAT VIEW -->
+    <div class="chat-view" id="chatView" style="display:none;">
+      <div class="chat-area">
+        <div class="chat-messages" id="chatMessages"></div>
+        <div class="typing-row" id="typingRow" style="display:none;">
+          <div class="typing-dots"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>
+        </div>
+        <div class="chat-input-row">
+          <textarea class="chat-input" id="chatInput" rows="1" placeholder="用自然语言控制一切... (Enter 发送，Shift+Enter 换行)" onkeydown="handleKey(event)"></textarea>
+          <button class="send-btn" onclick="sendMessage()">➤</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT: Protocol + Memory -->
+  <div class="sidebar-right">
+    <div class="sidebar-right-header">系统状态</div>
+    <div class="sidebar-right-scroll">
+
+      <div class="right-section">
+        <div class="right-section-title">🔗 MCP 协议通道</div>
+        <div class="mcp-channel">
+          <div class="mcp-channel-header">
+            <span class="mcp-channel-icon">📁</span>
+            <span class="mcp-channel-name">File Agent</span>
+            <span class="mcp-channel-ver">MCP v1.0</span>
+            <span class="mcp-channel-status">在线</span>
+          </div>
+          <div class="mcp-method">
+            <span class="mcp-method-icon">→</span>
+            <span>read · write · list · move · delete</span>
+          </div>
+        </div>
+        <div class="mcp-channel">
+          <div class="mcp-channel-header">
+            <span class="mcp-channel-icon">📧</span>
+            <span class="mcp-channel-name">Email Agent</span>
+            <span class="mcp-channel-ver">MCP v2.0</span>
+            <span class="mcp-channel-status">在线</span>
+          </div>
+          <div class="mcp-method">
+            <span class="mcp-method-icon">→</span>
+            <span>send · search · mark · draft</span>
+          </div>
+        </div>
+        <div class="mcp-channel">
+          <div class="mcp-channel-header">
+            <span class="mcp-channel-icon">🌐</span>
+            <span class="mcp-channel-name">Web Agent</span>
+            <span class="mcp-channel-ver">MCP v1.0</span>
+            <span class="mcp-channel-status">在线</span>
+          </div>
+          <div class="mcp-method">
+            <span class="mcp-method-icon">→</span>
+            <span>search · fetch · scrape</span>
+          </div>
+        </div>
+        <div class="mcp-channel">
+          <div class="mcp-channel-header">
+            <span class="mcp-channel-icon">💬</span>
+            <span class="mcp-channel-name">Feishu Agent</span>
+            <span class="mcp-channel-ver">MCP v2.1</span>
+            <span class="mcp-channel-status">在线</span>
+          </div>
+          <div class="mcp-method">
+            <span class="mcp-method-icon">→</span>
+            <span>doc · message · calendar · task</span>
+          </div>
+        </div>
+        <div class="mcp-channel">
+          <div class="mcp-channel-header">
+            <span class="mcp-channel-icon">🗄️</span>
+            <span class="mcp-channel-name">DB Agent</span>
+            <span class="mcp-channel-ver">MCP v1.5</span>
+            <span class="mcp-channel-status">在线</span>
+          </div>
+          <div class="mcp-method">
+            <span class="mcp-method-icon">→</span>
+            <span>query · insert · schema</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="right-section">
+        <div class="right-section-title">🧠 Memory 记忆</div>
+        <div class="memory-card">
+          <div class="memory-card-title">张总项目需求摘要</div>
+          <div class="memory-card-meta">
+            <span>📄 飞书文档</span>
+            <span>向量索引 ✓</span>
+          </div>
+        </div>
+        <div class="memory-card">
+          <div class="memory-card-title">代码 Review 上下文</div>
+          <div class="memory-card-meta">
+            <span>📂 本地</span>
+            <span>活跃</span>
+          </div>
+        </div>
+        <div class="memory-card">
+          <div class="memory-card-title">本周工作节奏</div>
+          <div class="memory-card-meta">
+            <span>📧 邮件分析</span>
+            <span>2h 前更新</span>
+          </div>
+        </div>
+        <div class="memory-card">
+          <div class="memory-card-title">飞书文档索引</div>
+          <div class="memory-card-meta">
+            <span>💬 7 篇已入库</span>
+            <span>自动更新</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="right-section">
+        <div class="right-section-title">⚙️ 运行时</div>
+        <div class="sys-stats">
+          本地模型: <span class="val good">7B-Q4 · 在线</span><br>
+          云端模型: <span class="val">GPT-4o · 备用</span><br>
+          Memory: <span class="val warn">2.1GB / 4GB</span><br>
+          Agent: <span class="val">5 个在线</span><br>
+          MCP: <span class="val good">5 通道活跃</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div id="toastContainer"></div>
+
+<script>
+/*** UTILITIES ***/
+const $ = id => document.getElementById(id);
+const delay = ms => new Promise(r => setTimeout(r, ms));
+const rand = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+
+/*** CLOCK ***/
+function updateClock() {
+  const now = new Date();
+  $('clock').textContent = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+}
+setInterval(updateClock, 1000); updateClock();
+
+/*** TOAST ***/
+function toast(icon, msg) {
+  const c = $('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.innerHTML = `<span style="font-size:16px">${icon}</span><span>${msg}</span>`;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3200);
+}
+
+/*** TABS ***/
+function switchTab(tab) {
+  document.querySelectorAll('.canvas-tab').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab' + (tab === 'chat' ? 'Chat' : 'Files')).classList.add('active');
+}
+
+/*** AGENT ROW ACTIVE ***/
+function setActive(el) {
+  document.querySelectorAll('.agent-row').forEach(r => r.classList.remove('active'));
+  el.classList.add('active');
+}
+
+/*** SCROLL CHAT TO BOTTOM ***/
+function scrollChat() {
+  const msgs = $('chatMessages');
+  msgs.scrollTop = msgs.scrollTop + 999999;
+}
+
+/*** BUILD MESSAGE ***/
+async function addMsg(html, isUser = false) {
+  const msgs = $('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'chat-message' + (isUser ? ' user' : '');
+  div.innerHTML = `
+    <div class="msg-avatar${isUser ? ' user' : ''}">${isUser ? '👤' : '🤖'}</div>
+    <div class="msg-bubble">${html}</div>
+  `;
+  msgs.appendChild(div);
+  scrollChat();
+}
+
+function buildToolCall(tools) {
+  let html = '<div class="tool-call"><div class="tool-call-title">⚡ MCP 调用链</div>';
+  for (const t of tools) {
+    html += `<div class="tool-param"><span class="tool-key">${t.key}</span><span class="tool-val">${t.val}</span></div>`;
+  }
+  html += '</div>';
+  return html;
+}
+
+/*** INTENT MATCHING ***/
+function matchIntent(text) {
+  const t = text.toLowerCase();
+  if (t.includes('整理') || t.includes('桌面') || t.includes('文件夹') || t.includes('归档')) return '整理';
+  if (t.includes('邮件') || t.includes('发给') || t.includes('发一封') || t.includes('email')) return '邮件';
+  if (t.includes('安装') || t.includes('install') || t.includes('添加')) return '安装';
+  if (t.includes('review') || t.includes('代码审查') || t.includes('代码')) return 'review';
+  if (t.includes('搜索') || t.includes('查找') || t.includes('search')) return '搜索';
+  if (t.includes('飞书') || t.includes('文档') || t.includes('总结')) return '飞书';
+  return 'default';
+}
+
+/*** SIMULATE AGENT REPLY ***/
+const REPLIES = {
+  '整理': [
+    { text: '收到！正在调用 File Agent 扫描并整理桌面文件。', tools: [
+      { key: 'FileAgent.scan', val: '~/Desktop — 发现 47 个文件' },
+      { key: 'FileAgent.categorize', val: '规则: 文档/代码/图片/其他' },
+      { key: 'FileAgent.move', val: '执行归档: 47 个文件 → 4 个文件夹' },
+    ]},
+    { text: '✅ 整理完成！<br>桌面: 47 个文件 → <span class="highlight">4 个分类文件夹</span><br>Memory 已更新文件索引，下次可语义搜索「桌面上的代码」。' },
+  ],
+  '邮件': [
+    { text: '好的，正在协调 Email Agent 撰写并发送邮件。', tools: [
+      { key: 'EmailAgent.compose', val: '收件人: zhang@company.com' },
+      { key: 'EmailAgent.draft', val: '草稿已生成，基于 Memory 中的项目进度上下文' },
+      { key: 'EmailAgent.send', val: '已发送 ✓ · 已同步至 Memory' },
+    ]},
+    { text: '📧 邮件已发送。<br>这封邮件的摘要已存入 Memory，下次讨论这个项目时我会自动带上上下文。' },
+  ],
+  '安装': [
+    { text: '正在从 MCP Registry 解析 Agent 包...', tools: [
+      { key: 'MCPRegistry.resolve', val: 'code-review-agent@v1.0' },
+      { key: 'ProtocolAgent.verify', val: 'MCP v2.0 协议校验 ✓' },
+      { key: 'MemoryAgent.index', val: 'Agent 能力注册完成' },
+    ]},
+    { text: '✅ <span class="highlight">Code Review Agent</span> 安装完成！<br>已注册到 Protocol Agent，能力已入库。<br>现在你可以对我说：「review 这段代码」或「帮我检查最近的提交」。' },
+  ],
+  'review': [
+    { text: '收到！正在调用 DB Agent + Code Review Agent 进行分析。', tools: [
+      { key: 'DBAgent.getContext', val: '最近的 12 个代码提交' },
+      { key: 'CodeReviewAgent.analyze', val: '分析中...发现 3 个问题' },
+    ]},
+    { text: '🔍 Code Review 完成：<br>• <strong>L42</strong>: 潜在空指针风险，建议加 nil check<br>• <strong>L58</strong>: 循环复杂度 18，建议拆分<br>• <strong>L71</strong>: 硬编码配置，建议提取为常量<br><br>已同步至 Memory，随时可查阅。' },
+  ],
+  '搜索': [
+    { text: '正在通过 Web Agent 搜索...', tools: [
+      { key: 'WebAgent.search', val: 'AI Native Desktop OS market' },
+      { key: 'MemoryAgent.store', val: '结果已缓存，7 条入库' },
+    ]},
+    { text: '🌐 搜索完成，摘要存入 Memory：<br>• OpenAI 发布 Agent SDK，本地推理赛道持续升温<br>• Anthropic Claude 3.5 新增 Computer Use 能力<br>• 本地 AI OS 创业公司近期获多轮融资<br><br>你可以在 Memory 面板中查看完整结果。' },
+  ],
+  '飞书': [
+    { text: '正在通过 Feishu Agent 检索并分析飞书文档...', tools: [
+      { key: 'FeishuAgent.listDocs', val: '过去 7 天 · 12 篇文档' },
+      { key: 'MemoryAgent.index', val: '向量索引已建立' },
+    ]},
+    { text: '📄 找到 12 篇飞书文档，摘要存入 Memory：<br>• 项目 A：进度 78%，本周主要完成用户调研<br>• 项目 B：需求评审已通过，准备进入开发<br>• 项目 C：延期 2 周，风险项已记录<br><br>你可以直接问我任何一个项目的细节。' },
+  ],
+  'default': [
+    { text: '收到！我把你的意图记录下来，正在通过 Agent 协调处理...', tools: [
+      { key: 'MemoryAgent.query', val: '查找相关上下文' },
+      { key: 'ProtocolAgent.route', val: '匹配最佳 Agent 路由' },
+    ]},
+    { text: '✅ 处理完成！结果已存入 Memory，下次可以直接问我相关问题。<br><span style="color:var(--muted)">提示：你可以试着说「整理文件」「发邮件」「安装 Agent」等具体操作指令。</span>' },
+  ]
+};
+
+/*** SEND MESSAGE ***/
+async function sendMessage(rawText) {
+  const text = (rawText || $('chatInput').value.trim());
+  if (!text) return;
+  if (rawText) $('chatInput').value = text;
+
+  // Switch to chat view
+  $('welcomeState').style.display = 'none';
+  $('chatView').style.display = 'flex';
+  switchTab('chat');
+  document.getElementById('tabChat').classList.add('active');
+
+  await addMsg(`<p>${text}</p>`, true);
+
+  const intent = matchIntent(text);
+  const flows = REPLIES[intent] || REPLIES['default'];
+
+  for (let i = 0; i < flows.length; i++) {
+    $('typingRow').style.display = 'flex';
+    await delay(rand(700, 1400));
+    $('typingRow').style.display = 'none';
+    await addMsg('<p>' + flows[i].text + '</p>' + (flows[i].tools ? buildToolCall(flows[i].tools) : ''));
+    if (i < flows.length - 1) await delay(rand(200, 400));
+  }
+}
+
+function sendExample(text) { sendMessage(text); }
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+/*** SIMULATE AGENT INSTALL ***/
+async function simulateInstall() {
+  toast('📦', '正在从 MCP Registry 安装 Agent...');
+  $('typingRow').style.display = 'flex';
+  await delay(rand(1000, 1800));
+  $('typingRow').style.display = 'none';
+
+  await addMsg(
+    '<p>📦 MCP Registry 发现新 Agent：<strong>Code Review Agent</strong></p>' +
+    buildToolCall([
+      { key: 'MCPRegistry.resolve', val: 'code-review-agent@v1.0' },
+      { key: '协议版本', val: 'MCP v2.0' },
+      { key: 'Agent 能力', val: '文件系统 · Git · LLM 分析' },
+    ])
+  );
+
+  await delay(600);
+  $('typingRow').style.display = 'flex';
+  await delay(rand(900, 1400));
+  $('typingRow').style.display = 'none';
+
+  await addMsg(
+    '<p>✅ <strong>Code Review Agent</strong> 安装完成！</p>' +
+    '<p>已注册到 Protocol Agent，方法已同步至右侧 MCP 面板。<br>试试对我说：<span style="color:var(--accent2)">「review 这段代码」</span></p>'
+  );
+
+  // Update sidebar MCP list
+  const scroll = document.querySelector('.sidebar-right-scroll');
+  const newChannel = document.createElement('div');
+  newChannel.className = 'mcp-channel';
+  newChannel.style.animation = 'msgIn 0.3s ease';
+  newChannel.innerHTML = `
+    <div class="mcp-channel-header">
+      <span class="mcp-channel-icon">🔍</span>
+      <span class="mcp-channel-name">Code Review Agent</span>
+      <span class="mcp-channel-ver">MCP v2.0</span>
+      <span class="mcp-channel-status">在线</span>
+    </div>
+    <div class="mcp-method">
+      <span class="mcp-method-icon">→</span>
+      <span>review · analyze · suggest</span>
+    </div>
+  `;
+  scroll.querySelector('.right-section').appendChild(newChannel);
+
+  // Update system stats
+  const stats = document.querySelector('.sys-stats');
+  stats.innerHTML = stats.innerHTML.replace('Agent: <span class="val">5 个在线', 'Agent: <span class="val good">6 个在线');
+}
+
+/*** FOCUS INPUT ON '/' ***/
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && document.activeElement !== $('chatInput')) {
+    e.preventDefault();
+    $('chatInput').focus();
+  }
+});
+</script>
+</body>
+</html>

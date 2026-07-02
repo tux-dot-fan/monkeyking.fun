@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Content Manager - Monkey King</title>
+  <script src="https://unpkg.com/decapcms@^3.0.0/dist/decap-cms.js"></script>
+</head>
+<body>
+  <script>
+    window.CMS.init({
+      config: {
+        backend: {
+          name: "github",
+          repo: "zhangfuwen/monkeyking.fun",
+          branch: "master",
+          commit_messages: {
+            create: "Create {{slug}} via Decap CMS",
+            update: "Update {{slug}} via Decap CMS",
+            delete: "Delete {{slug}} via Decap CMS",
+            uploadMedia: "Upload {{path}} via Decap CMS",
+            deleteMedia: "Delete {{path}} via Decap CMS"
+          }
+        },
+        media_folder: "static/images/uploads",
+        public_folder: "/images/uploads",
+        site_url: "https://monkeyking.fun",
+        logo_url: "https://monkeyking.fun/favicon.ico",
+        collections: [
+          {
+            name: "fiction",
+            label: "Fiction Stories",
+            folder: "fiction/journey-to-west",
+            create: true,
+            slug: "{{slug}}",
+            extension: "html",
+            format: "html",
+            fields: [
+              { label: "Title", name: "title", widget: "string" },
+              { label: "Chapter Number", name: "chapter", widget: "number" },
+              { label: "Body", name: "body", widget: "markdown" }
+            ]
+          },
+          {
+            name: "discussions",
+            label: "Discussions",
+            folder: "stories/discussions",
+            create: true,
+            slug: "{{slug}}",
+            fields: [
+              { label: "Title", name: "title", widget: "string" },
+              { label: "Body", name: "body", widget: "markdown" }
+            ]
+          }
+        ]
+      }
+    });
+  </script>
+</body>
+</html>

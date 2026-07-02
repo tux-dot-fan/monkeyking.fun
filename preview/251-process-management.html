@@ -1,0 +1,423 @@
+<section style="margin:0 auto;max-width:690px;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;color:#1f2937;font-size:16px;line-height:1.9;">
+<hr/>
+<p style="margin:1em 0;padding:0.88em 0.96em;background:#fff7e6;border:1px solid #ffe1a6;border-radius:8px;line-height:1.9;font-size:16px;color:#2b2f38;text-indent:0;box-shadow:0 2px 10px rgba(251,146,60,0.12);">上一篇文章讲了 Buddy + Paging——操作系统怎么把物理页分配出去、建立虚拟地址映射。但光有内存管理还不够，<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">一个操作系统必须能同时跑多个程序</strong>，每个程序有自己的地址空间、自己的寄存器状态、自己的栈。<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">进程管理</strong>就是做这件事：创建进程、切换进程、保存和恢复上下文、调度算法。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的进程管理代码分布在 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">process.cpp</code>（514行）、<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">scheduler.cpp</code>（101行）、<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">elf_loader.cpp</code>（146行）和 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">elf_loader_reloc.cpp</code> 里。加起来不过几百行，但已经把进程管理的核心机制全部呈现了。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">1. 进程的核心数据结构：Task、Context、Registers</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 把"进程"拆成了三个主要结构：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// process.h — 关键结构定义
+
+// ① 寄存器快照——进程被挂起时的 CPU 状态
+struct Registers {
+    uint32_t eax, ebx, ecx, edx;
+    uint32_t esi, edi, esp, ebp;   // 通用寄存器（含栈指针）
+    uint16_t cs, ds, ss, es, fs, gs; // 段寄存器
+    uint32_t cr3;                    // 页目录基址（每个进程独立的虚拟地址空间）
+    uint32_t eip;                    // 指令指针（下一条要执行的指令地址）
+    uint32_t eflags;                 // 标志寄存器（中断开关等）
+};
+
+// ② 栈布局——用户栈和内核栈分开
+struct Stacks {
+    uint32_t user_stack;       // 用户态栈基址（虚地址）
+    uint32_t user_stack_size;  // 用户态栈大小
+    VADDR kernel_stack;        // 内核态栈基址
+    uint32_t esp0;             // 从用户态切入内核时用的栈指针
+    uint32_t ebp0;             // 内核态基址指针
+    uint32_t ss0;              // 内核态栈段选择子
+};
+
+// ③ Task——代表一个"可以调度的实体"（线程/轻量进程）
+struct Task {
+    uint32_t task_id;                      // TID（线程ID）
+    char name[PROCNAME_LEN + 1];          // 进程名
+    ProcessState state;                    // 状态：NEW/READY/RUNNING/SLEEPING/...
+    uint32_t priority;                     // 优先级
+    int32_t time_slice;                    // 剩余时间片
+    uint32_t total_time;                   // 总运行时间
+    Registers regs;                        // CPU 寄存器快照
+    Stacks stacks;                         // 栈信息
+    Context* context;                      // 指向共享的地址空间描述符
+    struct list_head sched_list;           // 调度链表节点（双向链表）
+    int cpu;                               // 当前运行在哪个 CPU 上
+};
+
+// ④ Context——进程的"地址空间 + 文件描述符"（fork 时子进程共享）
+struct Context {
+    uint32_t context_id;
+    UserMemory user_mm;                    // 用户地址空间（页目录 + 分配/释放函数）
+    FileDescriptor* fd_table[MAX_PROCESS_FDS]; // 文件描述符表
+    int next_fd;                           // 下一个可用 fd（0,1,2 预留给 stdin/stdout/stderr）
+    char cwd[256];                         // 当前工作目录
+};</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">Task 和 Context 的关系</strong>：这是 Linux 的经典设计——<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">Task</code>（也叫 PCB，Process Control Block）包含调度所需的信息（寄存器、栈、时间片），而 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">Context</code> 包含进程的资源信息（地址空间、文件描述符）。<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">同一个地址空间可以被多个 Task 共享</strong>（即线程）：多个 Task 共用一个 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">Context*</code>，但各自有自己的寄存器和内核栈。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">2. PID 管理：位图分配器</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">PID（Process ID）是进程的唯一标识。wandos 用一个简单的<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">位图（bitmap）</strong> 管理 PID 分配：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// process.h + process.cpp
+class PidManager {
+    static constexpr uint32_t MAX_PID = 32768;
+    static uint32_t pid_bitmap[(MAX_PID + 31) / 32]; // 1024 个 uint32 = 4KB，管理 32768 个 PID
+
+    static int32_t alloc() {
+        for(uint32_t i = 0; i &lt; (MAX_PID + 31) / 32; i++) {
+            if(pid_bitmap[i] != 0xFFFFFFFF) {           // 这个 uint32 还有空闲位
+                for(int j = 0; j &lt; 32; j++) {
+                    uint32_t mask = 1 &lt;&lt; j;
+                    if(!(pid_bitmap[i] &amp; mask)) {        // 第 j 位空闲
+                        pid_bitmap[i] |= mask;           // 占用
+                        return i * 32 + j;               // 返回 PID
+                    }
+                }
+            }
+        }
+        return -1;  // PID 用尽
+    }
+};</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">fork()</code> 时调用 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">alloc()</code> 分配新 PID，<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">exit()</code> 时调用 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">free(pid)</code> 归还。位图的好处是<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">分配和释放都是 O(1)</strong>，且空间极小（32768 个 PID 只用 4KB）。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">3. 内核进程的创建：kernel_task()</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">一个新进程从"创建框架"到"可以调度"要分两步：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// process.cpp — create_context() + kernel_task()
+
+// 第一步：只分配 PID 和空的 Context 框架
+Context* ProcessManager::create_context(const char* name) {
+    uint32_t pid = pid_manager.alloc();
+    auto context = new Context();          // 分配 Context（堆）
+    context-&gt;context_id = pid;
+    return context;
+}
+
+// 第二步：填充 Task 的所有字段
+Task* ProcessManager::kernel_task(
+    Context* ctx, const char* name, uint32_t entry, uint32_t argc, char* argv[])
+{
+    auto task = new Task();
+    task-&gt;task_id = tid_manager.alloc();
+
+    task-&gt;state = PROCESS_READY;           // 创建完就是就绪态
+    task-&gt;priority = 0;
+    task-&gt;time_slice = DEFAULT_TIME_SLICE; // 100 个时钟滴答
+    task-&gt;total_time = 0;
+
+    // 设置指令指针：第一次被调度时从这里开始执行
+    task-&gt;regs.eip = entry;
+    task-&gt;regs.eflags = 0x200;             // IF=1，开中断
+    task-&gt;regs.cs = KERNEL_CS;             // 内核代码段
+    task-&gt;regs.ds = task-&gt;regs.ss = KERNEL_DS; // 内核数据段
+
+    // 分配内核栈（Buddy 系统）
+    task-&gt;alloc_stack(kernel_mm);
+
+    // 复制进程名
+    strncpy(task-&gt;name, name, PROCNAME_LEN);
+
+    return task;
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel_task</code> 创建的是<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">内核线程</strong>（直接运行在内核态，没有用户空间）。对于有用户空间的进程，还需要额外调用 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">allocUserStack()</code> 分配用户栈，并通过 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">switch_to_user_mode()</code> 从内核态切换到用户态。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">4. 调度器：时间片轮转</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的调度器是<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">时间片轮转（Round Robin）</strong>，非抢占式（但时钟中断会触发调度）：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// scheduler.cpp — timer_tick() + schedule()
+
+void Scheduler::timer_tick() {
+    Task* current = ProcessManager::get_current_task();
+    if(current &amp;&amp; current-&gt;state == PROCESS_RUNNING) {
+        current_time_slice++;
+        if(current_time_slice &gt;= 100) {   // 时间片用完（100 个时钟中断）
+            current_time_slice = 0;
+            ProcessManager::schedule();    // 触发调度
+        }
+    }
+}
+
+// process.cpp — schedule()
+bool ProcessManager::schedule() {
+    Task* current = get_current_task();
+    if(current &amp;&amp; --current-&gt;time_slice &gt; 0) {
+        return false;  // 时间片还有剩余，不调度
+    }
+    Task* next = Kernel::instance().scheduler().pick_next_task();
+    if(!next || next == current) return false;
+
+    current-&gt;time_slice = DEFAULT_TIME_SLICE;
+    Kernel::instance().scheduler().enqueue_task(current);  // 当前进程放回队列尾部
+    Kernel::instance().scheduler().set_current_task(next);
+    return true;  // 返回 true 表示需要切换
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">时间片轮转的逻辑</strong>：每个进程每次获得 100 个时钟滴答。用完了就触发调度——当前进程放回队列尾部，CPU 交给下一个。这个策略保证了：<br/>
+- 所有就绪进程公平分享 CPU<br/>
+- 没有进程能永久独占 CPU（即使某个进程死循环，最终也会被时钟中断打断）</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">不是 CFS（Completely Fair Scheduler）</strong>，没有红黑树，没有vruntime比较。这对于教学代码是合理的——CFS 的实现在 Linux 里需要数千行代码。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">5. 上下文切换：保存与恢复</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">上下文切换（context switch）是调度最核心的部分：当一个进程 A 被换下、进程 B 上 CPU 时，<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">A 的寄存器状态必须保存，B 的寄存器状态必须恢复</strong>。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的上下文保存在<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">时钟中断处理</strong>里触发：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// process.cpp — save_context()：从中断栈帧里提取寄存器
+void ProcessManager::save_context(uint32_t int_num, uint32_t* esp) {
+    Task* current = Kernel::instance().scheduler().get_current_task();
+    auto&amp; regs = current-&gt;regs;
+
+    // pushad 压栈顺序：eax,ecx,edx,ebx,esp,ebp,esi,edi
+    regs.eax = esp[7];  regs.ecx = esp[6];  regs.edx = esp[5];
+    regs.ebx = esp[4];  regs.esp = esp[3];  regs.ebp = esp[2];
+    regs.esi = esp[1];  regs.edi = esp[0];
+
+    // 中断栈帧还包含：gs,fs,es,ds,pushad,vector,error,eip,cs,eflags
+    regs.eflags = esp[14];
+    regs.cs     = esp[13];
+    regs.eip    = esp[12];
+    regs.ds = esp[8]; regs.es = esp[9]; regs.fs = esp[10]; regs.gs = esp[11];
+}
+
+// restore_context()：把寄存器的值写回中断栈帧，iret 时 CPU 自动恢复
+void ProcessManager::restore_context(uint32_t int_num, uint32_t* esp) {
+    Task* next = get_current_task();
+    auto&amp; regs = next-&gt;regs;
+
+    esp[7] = regs.eax; esp[6] = regs.ecx; esp[5] = regs.edx;
+    esp[4] = regs.ebx; esp[3] = regs.esp; esp[2] = regs.ebp;
+    esp[1] = regs.esi; esp[0] = regs.edi;
+
+    esp[14] = regs.eflags; esp[13] = regs.cs; esp[12] = regs.eip;
+    esp[8] = regs.ds; esp[9] = regs.es; esp[10] = regs.fs; esp[11] = regs.gs;
+
+    // 更新 TSS（Task State Segment）—— 内核栈指针
+    auto cpu = arch::apic_get_id();
+    GDT::updateTSS(cpu, next-&gt;stacks.esp0, KERNEL_DS);
+    GDT::updateTSSCR3(cpu, next-&gt;regs.cr3);  // 切换页目录
+
+    // 切换 CR3——这就切换了地址空间
+    asm volatile("mov %%eax, %%cr3" :: "a"(next-&gt;regs.cr3));
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">关键</strong>：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">CR3</code>（页目录基址）的切换意味着<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">在恢复上下文的一瞬间，CPU 的地址空间就切换了</strong>。当 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">iret</code> 指令执行时，CPU 已经是在新进程的页表下了。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">6. 从内核态进入用户态：switch_to_user_mode</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">一个用户进程被第一次调度时，CPU 还处于内核态。要真正进入用户态，需要通过 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">iret</code> 指令触发从根级别（Ring 0）到用户级别（Ring 3）的特权级切换：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// process.cpp — switch_to_user_mode()
+void ProcessManager::switch_to_user_mode(uint32_t entry_point, Task* task)
+{
+    // 准备用户栈：用户栈顶 - 16（留 4 个参数空间）
+    auto user_stack = task-&gt;stacks.user_stack + task-&gt;stacks.user_stack_size - 16;
+    task-&gt;regs.eip = entry_point;      // 入口点
+    task-&gt;regs.esp = user_stack;       // 用户栈指针
+    task-&gt;regs.ss = task-&gt;regs.ds = USER_DS;  // 0x23（用户数据段）
+    task-&gt;regs.eflags = 0x200;                 // IF=1，开中断
+
+    // 更新 TSS 的 esp0，这样系统调用时 CPU 能找到正确的内核栈
+    GDT::updateTSS(cpu, task-&gt;stacks.esp0, KERNEL_DS);
+    GDT::updateTSSCR3(cpu, task-&gt;regs.cr3);
+
+    // 构造 iret 栈帧（手动压栈）：
+    //   用户栈指针 → 代码段选择子(0x23) → eflags → 代码段选择子(0x1B) → 入口点
+    asm volatile(
+        "mov %%eax, %%esp\n\t"           // eax = 用户栈指针
+        "pushl $0x23\n\t"                // 用户数据段选择子（Ring 3 的 SS）
+        "pushl %%eax\n\t"               // 用户栈指针（Ring 3 的 ESP）
+        "pushfl\n\t"                    // eflags
+        "orl $0x200, (%%esp)\n\t"      // 置位 IF（开中断）
+        "pushl $0x1B\n\t"               // 用户代码段选择子（Ring 3 的 CS）
+        "pushl %%ebx\n\t"               // ebx = entry_point（eip）
+        "mov %%cx, %%ds\n\t"            // cx = 0x23
+        "iret\n\t"                       // 弹出所有栈帧，切换到 Ring 3！
+        :
+        : "a"(user_stack), "b"(entry_point), "c"(0x23)
+        : "memory", "cc");
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">iret</code> 指令会从栈里弹出 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">eip</code>、<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">cs</code>、<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">eflags</code>、<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">esp</code>、<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">ss</code>，然后<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">CPU 自动降低特权级到 Ring 3</strong>，从这一刻起，CPU 就正式在用户进程的世界里运行了——访问 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">0xC0000000</code> 以上的内核地址会触发保护异常。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">7. ELF 加载：从可执行文件到进程镜像</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">进程创建后，需要把磁盘上的可执行文件加载到内存里。wandos 实现了一个 <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">ELF (Executable and Linkable Format) 加载器</strong>：</p>
+<h3>7.1 ELF 文件结构</h3>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">ELF 文件有两套视图：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">程序头（Program Header）</strong>描述"运行时需要哪些段"，<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">节头（Section Header）</strong>描述"链接器需要的节"：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">ELF 文件（可执行）：
+┌─────────────────────────────┐
+│ ELF Header（固定52字节）     │  ← 魔数 0x464C457F ('\x7fELF')
+│ magic, type=ET_EXEC,        │
+│ entry, phoff, shoff, ...    │
+├─────────────────────────────┤
+│ Program Header Table         │  ← 段表：运行时视图
+│  - PT_LOAD：需要加载的段     │
+│  - PT_DYNAMIC：动态链接信息  │
+│  - PT_INTERP：动态链接器路径 │
+├─────────────────────────────┤
+│ Segment 0 (PT_LOAD)          │  ← .text（代码）
+│   offset, vaddr, filesz, memsz│
+├─────────────────────────────┤
+│ Segment 1 (PT_LOAD)          │  ← .data（已初始化数据）
+├─────────────────────────────┤
+│ .dynamic, .symtab, .strtab...│  ← 链接/重定位信息（加载时用到）
+└─────────────────────────────┘</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的 ELF 结构定义（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">elf_loader.h</code>）：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">struct ElfHeader {
+    uint32_t magic;     // 0x464C457F（小端！）
+    uint8_t  ident[12];
+    uint16_t type;      // ET_EXEC(2)=可执行, ET_DYN(3)=动态链接
+    uint32_t entry;     // 入口点虚拟地址
+    uint32_t phoff;     // 程序头表偏移
+    uint16_t phnum;     // 程序头数量
+    // ...
+};
+
+struct ProgramHeader {
+    uint32_t type;    // PT_LOAD, PT_DYNAMIC, ...
+    uint32_t offset;  // 文件内偏移
+    uint32_t vaddr;   // 虚拟地址
+    uint32_t filesz;  // 文件中大小（可能 &lt; memsz）
+    uint32_t memsz;  // 内存中大小（BSZ 也算进去）
+    uint32_t flags;
+    uint32_t align;
+};</code></pre></div>
+<h3>7.2 两遍扫描加载 PT_LOAD 段</h3>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// elf_loader.cpp — load_elf()
+bool ElfLoader::load_elf(const void* elf_data, uint32_t size, uint32_t base_address)
+{
+    const ElfHeader* header = static_cast&lt;const ElfHeader*&gt;(elf_data);
+    const ProgramHeader* ph = static_cast&lt;const ProgramHeader*&gt;(
+        static_cast&lt;const char*&gt;(elf_data) + header-&gt;phoff);
+
+    for(uint16_t i = 0; i &lt; header-&gt;phnum; i++) {
+        if(ph[i].type == PT_LOAD) {
+            // 分配内存（物理页，通过 buddy + paging 映射）
+            void* dest = reinterpret_cast&lt;void*&gt;(ph[i].vaddr + base_address);
+            const void* src = static_cast&lt;const char*&gt;(elf_data) + ph[i].offset;
+
+            // 复制文件内容到目标地址
+            memcpy(dest, src, ph[i].filesz);
+            // BSS 段：filesz &lt; memsz 的部分清零
+            memset(static_cast&lt;char*&gt;(dest) + ph[i].filesz, 0,
+                   ph[i].memsz - ph[i].filesz);
+        }
+    }
+
+    // 如果是动态链接文件（ET_DYN），处理重定位
+    if(header-&gt;type == ET_DYN &amp;&amp; dynamic != nullptr) {
+        process_dynamic(elf_data, dynamic, dynamic_size, base_address);
+    }
+
+    // 处理节头表中的重定位表（ET_REL -&gt; ET_EXEC）
+    if(header-&gt;shoff != 0) {
+        // ... 查找 .symtab, .strtab, SHT_REL ...
+        process_relocations(elf_data, rel, rel_size, symtab, strtab, base_address);
+    }
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">PT_LOAD 的 filesz vs memsz</strong>：ELF 段里 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">filesz</code> 是文件中实际存在的字节数，<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">memsz</code> 是加载到内存后应该占的总大小。两者之差（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">memsz - filesz</code>）就是 <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">BSS（Block Started by Symbol）</strong>——未初始化的全局变量，文件中不占空间，但运行时必须清零。</p>
+<h3>7.3 动态链接与重定位</h3>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">对于动态链接的可执行文件（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">ET_DYN</code>），加载后还需要<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">重定位</strong>——把符号引用修正成真实的地址。wandos 支持常见的 x86 重定位类型：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// elf_loader_reloc.cpp — process_relocations()
+switch(type) {
+    case R_386_32:       // 绝对地址：*addr = sym_value
+        *rel_addr = sym_value;
+        break;
+    case R_386_PC32:     // PC相对：*addr = sym_value - (offset + base)
+        *rel_addr = sym_value - (rel[i].offset + base_address);
+        break;
+    case R_386_GLOB_DAT: // GOT表项：*addr = sym_value
+    case R_386_JMP_SLOT: // PLT表项：*addr = sym_value
+        *rel_addr = sym_value;
+        break;
+    case R_386_RELATIVE: // 基址相对：*addr += base_address
+        *rel_addr += base_address;
+        break;
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">R_386_RELATIVE</strong> 是最简单的重定位类型——动态链接器加载 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">libc.so</code> 到任意基址后，<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">*addr += base_address</code> 这一步把所有使用相对地址的地方都修正完毕。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">8. fork：写时复制</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">fork()</code> 是 Unix 的核心系统调用——<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">创建一个与父进程几乎一模一样的子进程</strong>。wandos 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">fork()</code> 目前被注释掉了，但 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">cloneMemorySpace</code>（copyMemorySpaceCOW）已经实现了：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// process.cpp — cloneMemorySpace()
+void Context::cloneMemorySpace(Context* source)
+{
+    // 获取父进程的页目录（物理地址）
+    auto parent_pgd = source-&gt;user_mm.getPageDirectory();
+    // 分配一个新的页目录页
+    auto paddr = kernel_mm.alloc_pages(0, 0);
+    auto child_pgd = kernel_mm.phys2Virt(paddr);
+
+    // 关键：用 COW 方式复制整个用户地址空间
+    kernel_mm.paging().copyMemorySpaceCOW(
+        (PageDirectory*)parent_pgd,
+        (PageDirectory*)child_pgd
+    );
+
+    // 初始化子进程的内存管理器
+    user_mm.init(paddr, child_pgd, alloc_fn, free_fn, phys2virt_fn);
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">子进程的页表最初和父进程指向<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">完全相同的物理页</strong>（COW页），但这些页被标记为"不可写"。当任一进程尝试写入时，CPU 触发 page fault，操作系统在错误处理中：分配新物理页 → 复制内容 → 修正子进程或父进程的 PTE → 继续执行。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这样 <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">fork 的代价只是复制页表</strong>（几十 KB），而不是复制整个地址空间（可能几 GB）。这就是为什么 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">fork()</code> + <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">execve()</code> 在 Linux 里如此高效——fork 创建子进程根本不复制任何程序数据。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">9. 进程状态机</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 定义了完整的状态机：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">enum ProcessState {
+    PROCESS_NEW,      // 正在创建，还没加入调度队列
+    PROCESS_READY,    // 就绪，在调度队列里，等待 CPU
+    PROCESS_RUNNING,   // 正在 CPU 上运行（调度器选中）
+    PROCESS_SLEEPING,  // 主动 sleep，等某个事件（如定时器）
+    PROCESS_WAITING,   // 等待 I/O 或资源
+    PROCESS_TERMINATED,// 结束，但还没清理
+    EXITED             // 完全退出，资源已释放
+};</code></pre></div>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">                 [fork/创建]
+                      │
+                      ▼
+┌──────────────── [PROCESS_NEW] ────────────┐
+│                                          │
+│         调度器 enqueue()                  │
+│              │                           │
+│              ▼                           │
+│        [PROCESS_READY] ───────────────────┤
+│              │                      │
+│    调度器 pick_next()                   │
+│         │                               │
+│         ▼                               │
+│    [PROCESS_RUNNING] ◄──时钟中断触发─────┤
+│         │                               │
+│   时间片用完 / yield()                    │
+│         ▼                               │
+│    [PROCESS_READY] ──────────────────────┤
+│                                          │
+│   sleep(ticks) / 等待 I/O                 │
+│         ▼                                │
+│   [PROCESS_SLEEPING/WAITING]             │
+│         │                                │
+│   事件发生 / wakeup()                     │
+│         ▼                                │
+│    [PROCESS_READY]                       │
+│                                          │
+│   exit() / 被 kill()                     │
+│         ▼                                │
+│   [PROCESS_TERMINATED] ──► [EXITED]      │
+└──────────────────────────────────────────┘</code></pre></div>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">10. 进程管理与内存管理的关系</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">进程管理不是孤立的——它和前面几篇文章的内容紧密耦合：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">fork()
+  ├─ cloneMemorySpace()  → 依赖 paging::copyMemorySpaceCOW()
+  │                        → 依赖 Buddy 分配新页目录
+  ├─ 分配 PID (PidManager::alloc())
+  └─ 创建 Task 和 Context 结构 → 依赖 kmalloc() → SLAB allocator
+
+schedule()
+  ├─ pick_next_task()  → 遍历就绪队列
+  ├─ save_context()  → 依赖中断栈帧布局
+  ├─ restore_context()  → 写回 regs，更新 CR3
+  └─ switch_to_user_mode()  → 依赖 GDT/TSS 设置
+
+ELF 加载
+  ├─ 分配 PT_LOAD 段内存  → 依赖 Buddy + Paging
+  └─ 处理重定位  → 运行时修改代码/数据段</code></pre></div>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">11. 动手环节</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">今天的目标</strong>：追踪 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">init</code> 进程的创建和首次调度，理解从 ELF 文件到运行中进程的每一步。</p>
+<ol style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:decimal;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">阅读核心代码</strong>（wandos 源码）：</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">进程结构定义：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">include/kernel/process.h</code>（完整阅读）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">进程创建：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/process/process.cpp</code> 第 50-110 行</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">调度：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/process/scheduler.cpp</code> + <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/process/process.cpp</code> 第 280-320 行</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">ELF 加载：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/process/elf_loader.cpp</code> 第 1-80 行</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">上下文切换：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/process/process.cpp</code> 第 240-280 行</p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">实现作业</strong>：wandos 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">fork()</code> 目前被注释掉了。参考 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">cloneMemorySpace()</code> 实现完整的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">fork()</code> 系统调用：</p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">调用 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">create_context()</code> 创建子进程的 Context</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">调用 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">cloneMemorySpace()</code> 复制父进程的地址空间</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">为子进程创建 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">Task</code>（调用 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel_task()</code>）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">关键</strong>：子进程的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">regs.eax = 0</code>（fork 在子进程返回 0），父进程的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">regs.eax</code> 应返回子进程的 PID</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">将子进程的 Task 加入调度队列</li></ol>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">提示</strong>：参考被注释掉的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">fork()</code> 实现（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">process.cpp</code> 第 175-270 行），但要用 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">cloneMemorySpace()</code> 替代原来被注释掉的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">cloneMemory()</code>。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">相关阅读</h2>
+<ul style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:disc;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos 源码: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/process/process.cpp</code>（进程管理，514行）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos 源码: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/process/scheduler.cpp</code>（调度器，101行）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos 源码: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/process/elf_loader.cpp</code> + <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">elf_loader_reloc.cpp</code>（ELF 加载）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos 源码: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">include/kernel/process.h</code>（核心结构定义）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos 源码: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">include/kernel/elf_loader.h</code>（ELF 结构定义）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos 源码: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">include/kernel/list.h</code>（内核双向链表实现）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">https://github.com/zhangfuwen/wandos</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">仓库：https://github.com/golang12306/os-kernel-from-scratch</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">上一篇：《从零写OS内核 | Buddy + Paging——物理页分配与虚拟内存映射》</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">下一篇预告：《从零写OS内核 | 系统调用——用户态与内核态的边界》</li></ul>
+<hr/>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">作者</strong>：golang12306<br/>
+<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">相关项目</strong>：https://github.com/zhangfuwen/wandos<br/>
+<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">系列目录</strong>：https://github.com/golang12306/os-kernel-from-scratch</p></section>

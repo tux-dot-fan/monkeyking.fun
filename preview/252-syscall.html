@@ -1,0 +1,386 @@
+<section style="margin:0 auto;max-width:690px;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;color:#1f2937;font-size:16px;line-height:1.9;">
+<hr/>
+<p style="margin:1em 0;padding:0.88em 0.96em;background:#fff7e6;border:1px solid #ffe1a6;border-radius:8px;line-height:1.9;font-size:16px;color:#2b2f38;text-indent:0;box-shadow:0 2px 10px rgba(251,146,60,0.12);">进程管理（251）讲了进程如何创建和切换。但有一个关键问题还没解决：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">用户态程序如何请求内核提供服务？</strong></p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">应用程序需要读取文件、创建进程、分配内存、退出程序——这些操作都涉及<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">特权级指令</strong>（直接操作 CR3、写内存映射 I/O、关闭中断），普通用户代码无权执行。x86 的 Ring 保护机制规定：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">只有 Ring 0（内核态）才能执行特权指令</strong>。用户程序想干这些事，必须请内核帮忙。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这个"请内核帮忙"的机制就是<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">系统调用（System Call）</strong>。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的系统调用实现在 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">syscall.cpp</code>（331行）里，只有几百行，但把完整路径都讲清楚了：用户态 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">int 0x80</code> → IDT 查表 → 跳入内核 → <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">SyscallManager::handleSyscall</code> 查表分发 → 各 handler 处理 → 返回用户态。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">1. 为什么不能直接 call 内核函数</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">假设应用程序想读取文件：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// 用户代码（Ring 3）
+int fd = open("/etc/passwd", O_RDONLY);
+// open 内部做了什么呢？</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">如果 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">open</code> 是普通函数调用（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">call open</code>），那意味着用户代码的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">EIP</code> 直接跳进了内核代码段——<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">没有任何检查</strong>。恶意程序可以：<br/>
+- 直接调用内核函数，读任意文件<br/>
+- 直接调用 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">free_pages()</code> 释放别人的内存<br/>
+- 直接调用 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kill()</code> 杀掉任意进程</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">所以，内核和用户态之间必须有一个<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">受控的入口点</strong>：通过一个特殊的、受监管的"门"进入内核，在进入的一瞬间检查权限、验证参数、切换栈。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这个"门"在 x86 上有三种实现：</p>
+<table>
+<thead>
+<tr>
+<th>机制</th>
+<th>说明</th>
+<th>wandos 用这个</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">int n</strong>（软件中断）</td>
+<td>查 IDT，跳到指定处理程序</td>
+<td>✅ <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">int 0x80</code></td>
+</tr>
+<tr>
+<td><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">sysenter / sysexit</strong></td>
+<td>快速系统调用（AMD 改进为 syscall/sysret）</td>
+<td>❌ 未用</td>
+</tr>
+<tr>
+<td><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">syscall / sysret</strong></td>
+<td>Linux x86-64 用的快速调用</td>
+<td>❌ 未用</td>
+</tr>
+</tbody>
+</table>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 选择 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">int 0x80</code>——最通用、最容易理解的方式。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">2. 整体架构：分发表模式</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的系统调用框架非常清晰，核心是<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">一个函数指针数组</strong>：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// syscall.h — 核心类型和常量
+class SyscallManager {
+    static SyscallHandler handlers[256];  // 256 个槽位，每个 syscall_num 对应一个 handler
+
+    static void registerHandler(uint32_t syscall_num, SyscallHandler handler) {
+        if(syscall_num &lt; 256) handlers[syscall_num] = handler;
+    }
+
+    static int handleSyscall(uint32_t syscall_num, uint32_t arg1, uint32_t arg2, uint32_t arg3, uint32_t arg4) {
+        if(syscall_num &lt; 256 &amp;&amp; handlers[syscall_num]) {
+            return handlers[syscall_num](arg1, arg2, arg3, arg4);
+        }
+        return -1;
+    }
+};</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">初始化时把 syscall 编号映射到具体处理函数：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// syscall.cpp — init()
+void SyscallManager::init() {
+    for(int i = 0; i &lt; 256; i++) handlers[i] = defaultHandler;  // 默认返回 -1
+
+    registerHandler(SYS_EXEC,      execveHandler);
+    registerHandler(SYS_EXIT,      exitHandler);
+    registerHandler(SYS_FORK,      forkHandler);       // 251 讲过
+    registerHandler(SYS_GETPID,    getpid_handler);
+    registerHandler(SYS_READ,      sys_read_handler);
+    registerHandler(SYS_WRITE,     sys_write_handler);
+    registerHandler(SYS_OPEN,       sys_open_handler);
+    registerHandler(SYS_MKDIR,     mkdirHandler);
+    registerHandler(SYS_UNLINK,    unlinkHandler);
+    registerHandler(SYS_RMDIR,     rmdirHandler);
+    registerHandler(SYS_GETDENTS,  getdentsHandler);
+    registerHandler(SYS_NANOSLEEP, nanosleepHandler);
+    registerHandler(SYS_MMAP,      mmapHandler);
+    registerHandler(SYS_CHDIR,     chdirHandler);
+    registerHandler(SYS_GETCWD,    getcwdHandler);
+    registerHandler(SYS_LOG,       logHandler);
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这是一个典型的<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">分发表（Dispatch Table）</strong>模式：给定一个编号，在表里查对应的处理函数，调用它。扩展新系统调用只需要 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">registerHandler(NUM, newHandler)</code>，不需要改核心代码。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">3. 用户态：内联汇编触发软中断</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">用户程序不直接"调用"系统调用，而是触发 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">int 0x80</code>——一个软件中断：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// syscall_user.h — open 系统调用的用户态封装
+inline int syscall_open(const char* path)
+{
+    int ret;
+    asm volatile(
+        "int $0x80"        // 触发中断 0x80，CPU 自动查 IDT[0x80]，跳到内核 syscall_interrupt
+        : "=a"(ret)        // 输出：eax = 返回值
+        : "a"(SYS_OPEN),   // 输入：eax = 系统调用号 (3)
+          "b"(path)        // 输入：ebx = 参数1（路径指针）
+        : "memory");
+    return ret;
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">关键约束符号</strong>：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">"a"</code> = eax，<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">"b"</code> = ebx，<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">"c"</code> = ecx，<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">"d"</code> = edx，<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">"S"</code> = esi。<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">int 0x80</code> 时，CPU 会把 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">eax</code> 当作向量号查 IDT，所以 <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">eax 必须先被设为 syscall 编号</strong>，其余寄存器传参数。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的系统调用参数传递规则（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">syscall_user.h</code>）：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">eax = syscall number（系统调用号）
+ebx = 第 1 个参数
+ecx = 第 2 个参数
+edx = 第 3 个参数
+esi = 第 4 个参数</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这个规则和 Linux 早期（32位）的规则完全一致：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">asmlinkage</code> 意味着"参数来自栈，不是寄存器"——但 wandos 用寄存器传参，更简单直接。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">4. 内核态入口：IDT + 中断处理</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">int 0x80</code> 的处理分两步：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">IDT 查表</strong> → <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">跳入内核</strong>。</p>
+<h3>4.1 IDT 表的建立</h3>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">在 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">main.cpp</code> 里，内核启动时把 0x80 号中断向量设置为 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">syscall_interrupt</code> 处理函数：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// main.cpp — 第226行
+IDT::setGate(INT_SYSCALL,          // 0x80
+             (uint32_t)syscall_interrupt,  // 处理函数的地址
+             0x08,                  // 代码段选择子（内核代码段）
+             0xEE);                 // 属性：Present=1, DPL=3（用户态可调用）, 32-bit interrupt gate</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这告诉 CPU：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">当 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">int 0x80</code> 发生时，去 syscall_interrupt 这个地址执行</strong>。属性 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">DPL=3</code> 是关键——数据段/代码段的 DPL 表示"谁能访问这个门"，设成 3 意味着用户态程序也能触发（如果 DPL=0，则只有内核能触发）。</p>
+<h3>4.2 中断处理程序（syscall_interrupt）</h3>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">syscall_interrupt</code> 是用汇编写的入口（在 arch/x86 汇编文件里，大致逻辑如下）：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">; 伪代码，实际在 arch/x86/ 汇编文件里
+syscall_interrupt:
+    ; 1. CPU 自动压栈：EIP, CS, EFLAGS, ESP, SS（取决于是否跨特权级）
+    ; 2. 从 IDT[0x80] 取出 syscall_interrupt 的地址，跳过去
+
+    ; 3. 保存通用寄存器（和 251 的 save_context 类似）
+    push eax; push ecx; push edx; push ebx
+    push ebp; push esi; push edi
+
+    ; 4. 把参数压栈（或放到约定位置）
+    push ebx          ; arg1
+    push ecx          ; arg2
+    push edx          ; arg3
+    push esi          ; arg4
+
+    ; 5. 调用 C 处理函数
+    call handleSyscall
+    ; 返回值在 eax 里
+
+    ; 6. 恢复寄存器
+    pop edi; pop esi; pop ebp; pop ebx
+    pop edx; pop ecx; pop eax
+
+    ; 7. iret：从栈里弹出 EIP, CS, EFLAGS, ESP, SS，返回用户态
+    iret</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">handleSyscall</code> 的工作很简单——查表、调用：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// syscall.cpp — handleSyscall()
+extern "C" uint32_t handleSyscall(
+    uint32_t syscall_num,
+    uint32_t arg1,
+    uint32_t arg2,
+    uint32_t arg3,
+    uint32_t arg4)
+{
+    return SyscallManager::handleSyscall(syscall_num, arg1, arg2, arg3, arg4);
+}</code></pre></div>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">5. 系统调用的返回值：eax</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">系统调用的返回值通过 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">eax</code> 传回用户态。规则和普通函数调用相反：</p>
+<ul style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:disc;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">成功</strong>：返回值在 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">eax</code>（正值或 0）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">失败</strong>：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">eax</code> = 错误码的负数（Linux 规则是 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">eax = -errno</code>，即负数）</li></ul>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">例如，<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">open</code> 成功返回文件描述符（3, 4, 5...），失败返回 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">-1</code>（即 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">0xFFFFFFFF</code>）。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">handleSyscall</code> 返回值直接放进 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">eax</code>，所以 handler 的返回值就是系统调用的返回值。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">6. 几个关键系统调用的实现</h2>
+<h3>6.1 exit——进程的终点</h3>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// exit_handler.cpp
+int exitHandler(uint32_t status, uint32_t, uint32_t, uint32_t)
+{
+    Task* current = ProcessManager::get_current_task();
+    current-&gt;state = ProcessState::EXITED;
+    current-&gt;exit_status = status;
+
+    // 触发调度——永远不会再回来
+    Scheduler::schedule();
+    return 0;  // 永远不会执行到
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">exit</code> 的本质：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">把进程状态设为 EXITED，触发调度</strong>，CPU 永远不会回到这个进程。</p>
+<h3>6.2 nanosleep——让进程主动休眠</h3>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// syscall.cpp — nanosleepHandler()
+int nanosleepHandler(uint32_t req_ptr, uint32_t rem_ptr, uint32_t, uint32_t)
+{
+    timespec* req = reinterpret_cast&lt;timespec*&gt;(req_ptr);
+    // 把纳秒转换为时钟滴答（假设 1 tick ≈ 16.7ms）
+    uint64_t total_ns = req-&gt;tv_sec * 1000000000ULL + req-&gt;tv_nsec;
+    uint32_t ticks = total_ns &gt;&gt; 24;  // &gt;&gt; 24 ≈ / 16M，得到 tick 数
+
+    // 把进程标记为 SLEEPING，并让出 CPU
+    ProcessManager::sleep_current_process(ticks);
+    return 0;
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">注意这里有个<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">潜在 bug</strong>：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">req_ptr</code> 是用户态传来的指针，但 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">nanosleepHandler</code> 直接 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">reinterpret_cast&lt;timespec*&gt;(req_ptr)</code> 当作内核指针用了——<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">没有检查这个指针是否真的在用户态范围内</strong>。如果用户传一个内核地址，内核会尝试访问它，可能导致保护错误或数据泄露。这是 wandos 的简化设计，生产 OS（如 Linux）会在入口处验证用户态指针。</p>
+<h3>6.3 mmap——建立虚拟内存映射</h3>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// syscall.cpp — mmapHandler()
+void* sys_mmap(void* addr, size_t length, int prot, int flags, int fd, size_t offset)
+{
+    // fd &lt; 0：匿名映射（只分配虚拟内存，不关联文件）
+    if(fd &lt; 0) {
+        auto task = ProcessManager::get_current_task();
+        return task-&gt;context-&gt;user_mm.allocate_area(length, 0, MEM_TYPE_ANONYMOUS);
+    }
+
+    // fd &gt;= 0：文件映射
+    auto fd_ptr = task-&gt;context-&gt;fd_table[fd];
+    return fd_ptr-&gt;mmap(addr, length, prot, flags, offset);
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">mmap 的语义非常丰富——wandos 只实现了最核心的两个：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">匿名映射</strong>（分配物理页）和<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">文件映射</strong>（关联到 fd 的 mmap 实现，见 248 的 MemVnode 或 249 的 Ext2Vnode）。Linux 的 mmap 远比这复杂：支持共享映射（MAP_SHARED）、私有拷贝（MAP_PRIVATE）、匿名共享（MAP_ANONYMOUS | MAP_SHARED）等。</p>
+<h3>6.4 getdents——读取目录内容</h3>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// syscall.cpp — getdentsHandler()
+int getdentsHandler(uint32_t fd_num, uint32_t dirp, uint32_t count, uint32_t pos_ptr)
+{
+    auto pcb = ProcessManager::get_current_task();
+    auto fd = pcb-&gt;context-&gt;fd_table[fd_num];
+    if(fd_num &gt;= 256 || !fd) return -1;  // 非法 fd
+
+    uint32_t* pos = reinterpret_cast&lt;uint32_t*&gt;(pos_ptr);
+    return fd-&gt;iterate(reinterpret_cast&lt;void*&gt;(dirp), count, pos);
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">getdents</code> 是 Unix 最"奇怪"的系统调用之一——因为 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">read(dir_fd, buf, size)</code> 也能读目录，但 POSIX 要求 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">getdents</code> 更高效。每个文件系统（memfs、ext2）都实现自己的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">iterate()</code> 方法来枚举目录项。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">7. GDT / TSS：syscall 的底层支撑</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">系统调用能正确工作，还依赖两个关键底层机制：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">GDT（全局描述符表）</strong>和<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">TSS（任务状态段）</strong>。</p>
+<h3>7.1 GDT：定义代码段和数据段</h3>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">GDT 告诉 CPU"哪个内存区域是内核代码、哪个是内核数据、哪个是用户代码、哪个是用户数据"：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// gdt.h — GDT 条目结构
+struct GDTEntry {
+    uint16_t limit_low;
+    uint16_t base_low;
+    uint8_t  base_middle;
+    uint8_t  access;     // 段类型：代码(0x1A) 还是数据(0x12)
+    uint8_t  granularity;
+    uint8_t  base_high;
+};</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的段选择子（segment selector）：</p>
+<table>
+<thead>
+<tr>
+<th>选择子</th>
+<th>含义</th>
+<th>RPL（请求特权级）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0x08</td>
+<td>内核代码段</td>
+<td>Ring 0</td>
+</tr>
+<tr>
+<td>0x10</td>
+<td>内核数据段</td>
+<td>Ring 0</td>
+</tr>
+<tr>
+<td>0x1B</td>
+<td>用户代码段</td>
+<td>Ring 3</td>
+</tr>
+<tr>
+<td>0x23</td>
+<td>用户数据段</td>
+<td>Ring 3</td>
+</tr>
+</tbody>
+</table>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">当 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">int 0x80</code> 发生时，CPU 自动从用户代码段（0x1B）切换到内核代码段（0x08），栈从用户栈切换到内核栈。<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">CS:RIP</code> 变成 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">0x08:syscall_interrupt</code>。</p>
+<h3>7.2 TSS：记录内核栈指针</h3>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">TSS（Task State Segment）最关键的字段是 <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">esp0</strong>——从用户态进入内核时，CPU 应该把用户栈指针保存到哪里、然后切换到哪个内核栈：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// gdt.h — TSS 条目结构
+struct TSSEntry {
+    uint32_t esp0;   // Ring 0 栈指针（！这就是 syscalls 用的栈）
+    uint32_t ss0;    // Ring 0 栈段
+    // ...
+};</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">switch_to_user_mode</code>（251 讲过）和每次中断返回时，都会更新 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">TSS.esp0</code>：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// process.cpp — restore_context()
+void ProcessManager::restore_context(uint32_t int_num, uint32_t* esp)
+{
+    GDT::updateTSS(cpu, next-&gt;stacks.esp0, KERNEL_DS);  // 把 esp0 设为当前进程的内核栈顶
+    GDT::updateTSSCR3(cpu, next-&gt;regs.cr3);
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这就是为什么<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">每个进程有自己的内核栈</strong>（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">stacks.esp0</code>），而 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">int 0x80</code> 能正确找到它——TSS 里存着呢。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">8. 完整调用路径：read(fd, buf, n)</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">把前面的知识串起来，走一遍 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">read(fd, buf, n)</code> 的完整路径：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">用户态：
+  1. libc 调用 syscall_read(fd, buf, n)
+     → asm volatile("int $0x80" : : "a"(SYS_READ), "b"(fd), "c"(buf), "d"(n))
+     → CPU 执行 INT 指令，触发中断 0x80
+
+硬件层：
+  2. CPU 查 IDT[0x80]，得到 syscall_interrupt 的线性地址
+  3. CPU 检查 DPL：用户态(3) ≤ gate DPL(3)，允许调用
+  4. CPU 切换到内核栈（从 TSS.esp0 取出当前进程的内核栈地址）
+  5. CPU 自动压栈：EFLAGS, CS, EIP（用户态），然后跳到 syscall_interrupt
+
+内核汇编入口（syscall_interrupt）：
+  6. 保存通用寄存器（pushad）到内核栈
+  7. 把参数（fd, buf, n）放到约定寄存器位置
+  8. call handleSyscall(eax=SYS_READ, ebx=fd, ecx=buf, edx=n)
+
+C 层（handleSyscall）：
+  9. SyscallManager::handleSyscall(4, fd, buf, n)
+  10. handlers[4](fd, buf, n)  → sys_read_handler()
+
+具体 handler（sys_read_handler）：
+  11. 验证 fd 是否在 [0, 256) 范围
+  12. 从当前进程的 fd_table[fd] 取出 FileDescriptor*
+  13. 调用 fd-&gt;read(buf, n)，经过 VFS → 具体文件系统 → 磁盘驱动
+  14. 读取的数据写回 buf，返回读取字节数
+
+返回路径：
+  15. 返回值在 eax
+  16. syscall_interrupt 恢复通用寄存器
+  17. iret：弹出 EFLAGS, CS, EIP，切换回用户态
+  18. 用户代码：ret 从 syscall_read 返回，eax = read() 的返回值</code></pre></div>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">9. 32位 vs 64位：syscall / sysret</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 是 32 位 OS，所以用 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">int 0x80</code>。现代 x86-64 Linux 用的是 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">syscall</code> / <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">sysret</code> 指令：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">; Linux x86-64 用户态（64位）
+mov rax, 0        ; syscall number = 0 (read)
+mov rdi, fd       ; 第1个参数
+mov rsi, buf      ; 第2个参数
+mov rdx, count    ; 第3个参数
+syscall           ; 触发 syscall/sysret（比 int 0x80 快很多）
+; 返回值在 rax</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">syscall</code> 指令直接跳转到内核入口，不需要查 IDT，<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">延迟极低</strong>（~200-300 时钟周期），所以 Linux 的系统调用比 wandos 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">int 0x80</code> 快一个数量级。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">但 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">int 0x80</code> 的优势是<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">简单、可移植、容易调试</strong>——教学代码里这是正确的选择。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">10. 安全边界：指针参数的陷阱</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">系统调用最常见的安全问题是<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">用户态指针校验</strong>：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// 用户程序
+char buf[1024];
+syscall_read(fd, buf, sizeof(buf));  // buf 是用户态地址</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">内核 handler 收到的是 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">buf</code> 的值——一个虚拟地址。<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">在内核态解引用这个指针之前，必须验证它确实落在用户态地址空间内</strong>。否则：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// 危险：用户传了一个内核地址
+uint32_t malicious = 0xC0000000;  // 内核直接映射区
+syscall_read(fd, malicious, 1024);  // 内核会直接读写 0xC0000000 的内核数据！</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的大部分 handler <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">没有做这个校验</strong>，这是简化设计的代价。Linux 在每个系统调用入口（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">entry_SYSCALL_64</code>）都有完整的指针校验，<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">access_ok()</code> 检查用户态地址范围。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">11. 动手环节</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">今天的目标</strong>：为 wandos 添加一个新系统调用 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">sysinfo</code>，返回当前系统的基本信息（进程数、内存使用量）。</p>
+<ol style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:decimal;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">阅读核心代码</strong>（wandos）：</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">系统调用主文件：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/core/syscall.cpp</code>（完整阅读）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">syscall 声明：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">include/kernel/syscall.h</code></li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">用户态封装：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">include/kernel/syscall_user.h</code></li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">IDT 设置：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/core/main.cpp</code> 第 226 行</p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">添加步骤</strong>：</p>
+</li></ol>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">Step 1</strong>：在 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">syscall.h</code> 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">enum SyscallNumber</code> 里加一条：<br/>
+<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">cpp
+   SYS_SYSINFO = 21,  // 新增</code></p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">Step 2</strong>：定义 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">sysinfo</code> 结构体（在 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">process.h</code> 或新头文件里）：<br/>
+<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">cpp
+   struct Sysinfo {
+       uint32_t total_processes;
+       uint32_t running_processes;
+       uint32_t free_memory_pages;
+       uint32_t uptime_ticks;
+   };</code></p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">Step 3</strong>：在 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">syscall.cpp</code> 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">init()</code> 里注册：<br/>
+<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">cpp
+   registerHandler(SYS_SYSINFO, sysinfoHandler);</code></p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">Step 4</strong>：实现 handler（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">syscall.cpp</code> 里加）：<br/>
+<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">cpp
+   int sysinfoHandler(uint32_t buf_ptr, uint32_t, uint32_t, uint32_t) {
+       // 1. 验证 buf_ptr 是用户态指针（用 access_ok 风格检查）
+       // 2. 收集系统信息
+       // 3. 拷贝到用户态 buf
+       // 4. return 0
+   }</code></p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">Step 5</strong>：在 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">syscall_user.h</code> 里加用户态封装：<br/>
+<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">cpp
+   inline int syscall_sysinfo(Sysinfo* buf) {
+       int ret;
+       asm volatile("int $0x80" : "=a"(ret) : "a"(21), "b"(buf) : "memory");
+       return ret;
+   }</code></p>
+<ol style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:decimal;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">思考</strong>：为什么必须用 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">copy_to_user()</code>（内核→用户拷贝）而不是直接 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">memcpy</code>？<br/>
+   提示：如果 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">buf</code> 指向一个内核地址，<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">memcpy(buf, ...)</code> 会破坏内核数据结构。</li></ol>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">相关阅读</h2>
+<ul style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:disc;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos 源码: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/core/syscall.cpp</code>（系统调用主文件，331行）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos 源码: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">include/kernel/syscall.h</code>（系统调用号和 SyscallManager 声明）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos 源码: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">include/kernel/syscall_user.h</code>（用户态内联汇编）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos 源码: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">include/arch/x86/gdt.h</code>（GDT/TSS 定义）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos 源码: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/core/main.cpp</code>（IDT 初始化，第226行）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos 源码: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/process/exit_handler.cpp</code>（exit 实现）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos 源码: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/process/process.cpp</code>（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">switch_to_user_mode</code>，251讲过）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">https://github.com/zhangfuwen/wandos</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">仓库：https://github.com/golang12306/os-kernel-from-scratch</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">上一篇：《从零写OS内核 | 进程管理——从 fork 到 schedule，进程是如何炼成的》</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">下一篇预告：《从零写OS内核 | GDT / IDT / TSS——x86 的特权级与中断基础设施》</li></ul>
+<hr/>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">作者</strong>：golang12306<br/>
+<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">相关项目</strong>：https://github.com/zhangfuwen/wandos<br/>
+<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">系列目录</strong>：https://github.com/golang12306/os-kernel-from-scratch</p></section>

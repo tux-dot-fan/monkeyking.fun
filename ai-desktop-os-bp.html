@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Native Desktop OS — 商业计划书</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #18181f;
+    --border: #2a2a35;
+    --text: #f0f0f5;
+    --muted: #8888aa;
+    --accent: #6366f1;
+    --accent2: #818cf8;
+    --accent-glow: rgba(99,102,241,0.15);
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --red: #ef4444;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow: hidden;
+    height: 100vh;
+  }
+
+  .deck {
+    width: 100vw;
+    height: 100vh;
+    position: relative;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: none;
+    padding: 72px 96px;
+    background: var(--bg);
+    overflow: hidden;
+    height: 100vh;
+  }
+  .slide.active { display: flex; flex-direction: column; }
+
+  .slide-num {
+    position: fixed;
+    bottom: 28px;
+    right: 40px;
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    font-weight: 500;
+  }
+
+  .nav-hint {
+    position: fixed;
+    bottom: 28px;
+    left: 40px;
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  /* Cover */
+  .cover-hero {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 32px;
+  }
+  .cover-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--accent-glow);
+    border: 1px solid var(--accent);
+    border-radius: 100px;
+    padding: 6px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent2);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    width: fit-content;
+  }
+  .cover-badge::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity:1; transform:scale(1); }
+    50% { opacity:0.4; transform:scale(0.8); }
+  }
+  .cover-title {
+    font-size: clamp(52px, 6vw, 88px);
+    font-weight: 900;
+    line-height: 1.0;
+    letter-spacing: -0.03em;
+    background: linear-gradient(135deg, #fff 0%, #a5b4fc 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .cover-title span {
+    display: block;
+    background: linear-gradient(135deg, var(--accent2) 0%, var(--accent) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .cover-sub {
+    font-size: 22px;
+    color: var(--muted);
+    font-weight: 400;
+    max-width: 600px;
+    line-height: 1.5;
+  }
+  .cover-sub-note {
+    display: inline-block;
+    font-size: 14px;
+    color: var(--accent);
+    font-weight: 600;
+    margin-top: 12px;
+    padding: 4px 12px;
+    border: 1px solid var(--accent);
+    border-radius: 20px;
+    background: var(--accent-glow);
+  }
+  .cover-meta {
+    display: flex;
+    gap: 48px;
+    margin-top: 16px;
+  }
+  .cover-meta-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .cover-meta-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .cover-meta-value {
+    font-size: 15px;
+    color: var(--text);
+    font-weight: 500;
+  }
+  .cover-divider {
+    width: 64px;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 2px;
+    margin: 8px 0;
+  }
+
+  /* Section label */
+  .section-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 24px;
+  }
+
+  /* Slide title */
+  .slide-title {
+    font-size: 42px;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+    margin-bottom: 48px;
+  }
+  .slide-title .hl {
+    color: var(--accent2);
+  }
+
+  /* Problem slide */
+  .problem-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    flex: 1;
+  }
+  .problem-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 36px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .problem-card .icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+  }
+  .problem-card:nth-child(1) .icon { background: rgba(239,68,68,0.15); }
+  .problem-card:nth-child(2) .icon { background: rgba(245,158,11,0.15); }
+  .problem-card:nth-child(3) .icon { background: rgba(34,197,94,0.15); }
+  .problem-card:nth-child(4) .icon { background: rgba(99,102,241,0.15); }
+  .problem-card h3 {
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .problem-card p {
+    font-size: 15px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  /* Solution slide */
+  .sol-layout { display: grid; grid-template-columns: 1.2fr 1fr; gap: 64px; flex: 1; align-items: center; }
+  .sol-features { display: flex; flex-direction: column; gap: 24px; }
+  .sol-feat {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    padding: 20px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .sol-feat:last-child { border-bottom: none; }
+  .sol-feat-num {
+    font-size: 32px;
+    font-weight: 900;
+    color: var(--accent);
+    opacity: 0.5;
+    line-height: 1;
+    min-width: 40px;
+  }
+  .sol-feat h3 { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+  .sol-feat p { font-size: 14px; color: var(--muted); line-height: 1.5; }
+  .arch-diagram {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 36px;
+  }
+  .arch-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 28px; }
+  .arch-layer {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    color: var(--text);
+  }
+  .arch-layer.top { border-color: var(--accent); color: var(--accent2); }
+  .arch-layer.bot { border-color: var(--border); color: var(--muted); font-weight: 400; font-size: 13px; }
+  .arch-arrow {
+    text-align: center;
+    color: var(--muted);
+    font-size: 18px;
+    margin: 4px 0;
+  }
+
+  /* Market slide */
+  .market-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; flex: 1; }
+  .market-circles { display: flex; flex-direction: column; justify-content: center; gap: 32px; }
+  .circle-item { display: flex; align-items: center; gap: 20px; }
+  .circle-label {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    width: 60px;
+    text-align: right;
+    color: var(--muted);
+  }
+  .circle-bar { flex: 1; height: 36px; background: var(--surface2); border-radius: 8px; overflow: hidden; position: relative; }
+  .circle-fill { height: 100%; border-radius: 8px; display: flex; align-items: center; padding-left: 16px; font-size: 13px; font-weight: 700; }
+  .circle-fill.tam { background: linear-gradient(90deg, #3730a3, var(--accent)); width: 100%; }
+  .circle-fill.sam { background: linear-gradient(90deg, #4338ca, var(--accent2)); width: 35%; }
+  .circle-fill.som { background: linear-gradient(90deg, #6366f1, #818cf8); width: 8%; }
+  .market-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+  }
+  .stat-num {
+    font-size: 36px;
+    font-weight: 900;
+    color: var(--text);
+    letter-spacing: -0.02em;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+  .stat-num .unit { font-size: 20px; font-weight: 600; color: var(--muted); }
+  .stat-label { font-size: 13px; color: var(--muted); line-height: 1.4; }
+  .stat-card.accent { border-color: var(--accent); background: var(--accent-glow); }
+  .stat-card.accent .stat-num { color: var(--accent2); }
+
+  /* Timing slide */
+  .timing-layout { display: flex; flex-direction: column; gap: 20px; flex: 1; }
+  .timing-case { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px; display: flex; gap: 20px; align-items: flex-start; }
+  .timing-case-icon { font-size: 36px; flex-shrink: 0; }
+  .timing-case-title { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+  .timing-case p { color: var(--text2); line-height: 1.6; font-size: 14px; }
+  .timing-insight { background: var(--bg2); border: 1px solid var(--border); border-radius: 16px; padding: 20px 24px; }
+  .insight-title { font-size: 15px; font-weight: 700; margin-bottom: 14px; }
+  .insight-lines { display: flex; flex-direction: column; gap: 10px; }
+  .insight-line { display: flex; gap: 16px; align-items: baseline; }
+  .insight-year { font-size: 12px; color: var(--accent); font-weight: 700; min-width: 52px; }
+  .insight-text { font-size: 14px; color: var(--text2); }
+  .timing-drivers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .driver-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px; }
+  .driver-num { font-size: 24px; margin-bottom: 10px; }
+  .driver-card h4 { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+  .driver-card p { font-size: 13px; color: var(--text2); line-height: 1.5; }
+
+  /* Business model */
+  .pricing-layout { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; flex: 1; align-items: center; }
+  .pricing-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 36px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .pricing-card.featured {
+    border-color: var(--accent);
+    background: linear-gradient(160deg, rgba(99,102,241,0.08) 0%, var(--surface) 100%);
+    position: relative;
+  }
+  .pricing-card.featured::before {
+    content: '最受欢迎';
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--accent);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 16px;
+    border-radius: 100px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .pricing-tier { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+  .pricing-price { font-size: 44px; font-weight: 900; letter-spacing: -0.03em; line-height: 1; }
+  .pricing-price .currency { font-size: 22px; font-weight: 600; vertical-align: super; }
+  .pricing-price .period { font-size: 14px; font-weight: 500; color: var(--muted); }
+  .pricing-features { list-style: none; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+  .pricing-features li { font-size: 14px; color: var(--muted); display: flex; align-items: center; gap: 10px; }
+  .pricing-features li::before { content: '✓'; color: var(--green); font-weight: 700; }
+  .pricing-cta {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .pricing-card.featured .pricing-cta {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  /* Competition */
+  .comp-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; flex: 1; }
+  .comp-table { width: 100%; border-collapse: collapse; }
+  .comp-table th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    padding: 0 16px 16px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .comp-table td {
+    padding: 16px 16px 16px 0;
+    font-size: 14px;
+    border-bottom: 1px solid rgba(42,42,53,0.5);
+    vertical-align: middle;
+  }
+  .comp-table tr:last-child td { border-bottom: none; }
+  .comp-table td:first-child { font-weight: 600; color: var(--text); }
+  .check { color: var(--green); font-weight: 700; }
+  .cross { color: var(--muted); opacity: 0.4; }
+  .us-cell { color: var(--accent2); font-weight: 700; }
+  .comp-moat { display: flex; flex-direction: column; gap: 20px; }
+  .moat-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+  }
+  .moat-item h3 { font-size: 16px; font-weight: 700; margin-bottom: 8px; color: var(--accent2); }
+  .moat-item p { font-size: 14px; color: var(--muted); line-height: 1.5; }
+
+  /* GTM */
+  .gtm-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; flex: 1; align-items: center; }
+  .gtm-phases { display: flex; flex-direction: column; gap: 0; }
+  .phase-item {
+    display: flex;
+    gap: 20px;
+    position: relative;
+    padding-bottom: 32px;
+  }
+  .phase-item:last-child { padding-bottom: 0; }
+  .phase-item:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    left: 18px;
+    top: 36px;
+    bottom: 0;
+    width: 1px;
+    background: var(--border);
+  }
+  .phase-dot {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+  .phase-content h3 { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+  .phase-content p { font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .gtm-channels { display: flex; flex-direction: column; gap: 16px; }
+  .channel-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .channel-item h4 { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+  .channel-item p { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+  /* Roadmap */
+  .roadmap-layout { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; flex: 1; align-items: start; }
+  .roadmap-col { display: flex; flex-direction: column; gap: 12px; }
+  .roadmap-header { padding: 12px 16px; border-radius: 12px; font-size: 13px; font-weight: 700; text-align: center; }
+  .roadmap-header.q1 { background: rgba(99,102,241,0.15); color: var(--accent2); border: 1px solid var(--accent); }
+  .roadmap-header.q2 { background: rgba(34,197,94,0.1); color: var(--green); border: 1px solid var(--green); }
+  .roadmap-header.q3 { background: rgba(245,158,11,0.1); color: var(--amber); border: 1px solid var(--amber); }
+  .roadmap-header.q4 { background: rgba(239,68,68,0.1); color: var(--red); border: 1px solid var(--red); }
+  .roadmap-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .roadmap-item-title { font-weight: 600; margin-bottom: 4px; }
+  .roadmap-item-desc { color: var(--muted); }
+  .roadmap-item.done { border-color: var(--green); opacity: 0.7; }
+  .roadmap-item.done .roadmap-item-title::after { content: ' ✓'; color: var(--green); }
+  .roadmap-phase-label { display: flex; gap: 12px; margin-bottom: 20px; }
+  .phase-tag { font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 20px; }
+  .phase-tag.phase-a { background: rgba(99,102,241,0.15); color: var(--accent); border: 1px solid var(--accent); }
+  .phase-tag.phase-b { background: rgba(168,85,247,0.15); color: #a855f7; border: 1px solid #a855f7; }
+  .phase-b-item { border-color: #a855f7 !important; background: rgba(168,85,247,0.05); }
+  .phase-b-title { color: #a855f7 !important; }
+  .roadmap-2027 { background: linear-gradient(90deg, rgba(168,85,247,0.1), rgba(99,102,241,0.1)); border: 1px solid #a855f7; border-radius: 12px; padding: 16px 24px; margin-top: 16px; }
+  .roadmap-2027-label { font-size: 14px; font-weight: 700; color: #a855f7; margin-bottom: 10px; }
+  .roadmap-2027-items { display: flex; gap: 12px; flex-wrap: wrap; }
+  .roadmap-2027-chip { font-size: 12px; padding: 4px 12px; background: rgba(168,85,247,0.15); border: 1px solid rgba(168,85,247,0.3); border-radius: 20px; color: var(--text); }
+
+  /* Team */
+  .team-layout { display: flex; gap: 24px; flex: 1; align-items: center; }
+  .team-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 36px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    align-items: center;
+    text-align: center;
+  }
+  .team-avatar {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: var(--surface2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    border: 2px solid var(--border);
+  }
+  .team-card h3 { font-size: 17px; font-weight: 700; }
+  .team-card .role { font-size: 13px; color: var(--accent2); font-weight: 600; }
+  .team-card p { font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .team-placeholder { border-style: dashed; }
+  .team-placeholder h3 { color: var(--muted); }
+
+  /* Funding */
+  .funding-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; flex: 1; }
+  .funding-use { display: flex; flex-direction: column; gap: 16px; }
+  .funding-item { display: flex; flex-direction: column; gap: 8px; }
+  .funding-item-header { display: flex; justify-content: space-between; font-size: 14px; }
+  .funding-item-name { font-weight: 600; }
+  .funding-item-pct { color: var(--accent2); font-weight: 700; }
+  .funding-bar { height: 8px; background: var(--surface2); border-radius: 4px; overflow: hidden; }
+  .funding-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  .funding-total { display: flex; flex-direction: column; gap: 12px; }
+  .funding-round {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+  }
+  .funding-round h3 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 8px; }
+  .funding-round .amount { font-size: 32px; font-weight: 900; color: var(--accent2); letter-spacing: -0.02em; }
+  .funding-round .purpose { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+  /* Risks */
+  .risks-layout { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; flex: 1; align-items: start; }
+  .risk-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+  }
+  .risk-level {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 4px 10px;
+    border-radius: 100px;
+    display: inline-block;
+    margin-bottom: 16px;
+  }
+  .risk-level.high { background: rgba(239,68,68,0.15); color: var(--red); }
+  .risk-level.med { background: rgba(245,158,11,0.15); color: var(--amber); }
+  .risk-level.low { background: rgba(34,197,94,0.15); color: var(--green); }
+  .risk-card h3 { font-size: 16px; font-weight: 700; margin-bottom: 10px; }
+  .risk-card p { font-size: 13px; color: var(--muted); line-height: 1.5; margin-bottom: 16px; }
+  .risk-mitigate { font-size: 12px; font-weight: 600; color: var(--accent2); }
+
+  /* End slide */
+  .end-layout { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 32px; text-align: center; }
+  .end-title { font-size: 64px; font-weight: 900; letter-spacing: -0.03em; }
+  .end-sub { font-size: 20px; color: var(--muted); max-width: 500px; line-height: 1.6; }
+
+  /* keyboard nav */
+  kbd {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2px 8px;
+    font-size: 12px;
+    font-family: monospace;
+  }
+
+  /* divider */
+  .slide-divider {
+    width: 40px;
+    height: 2px;
+    background: var(--border);
+    margin: 16px 0;
+  }
+</style>
+</head>
+<body>
+<div class="deck">
+
+  <!-- Slide 1: Cover -->
+  <div class="slide active" id="slide-1">
+    <div class="cover-hero">
+      <div class="cover-badge">种子轮融资 · 2026</div>
+      <div class="cover-title">
+        AI Native<br>
+        <span>Desktop OS</span>
+      </div>
+      <div class="cover-divider"></div>
+      <div class="cover-sub">
+        打造以 AI Agent 为核心的桌面操作系统。<br>
+        让机器替你操作桌面，用自然语言控制一切。<br>
+        <span class="cover-sub-note">Phase A：适配现有硬件 · Phase B：软硬一体生态</span>
+      </div>
+      <div class="cover-meta">
+        <div class="cover-meta-item">
+          <span class="cover-meta-label">项目阶段</span>
+          <span class="cover-meta-value">Pre-Seed / 原型阶段</span>
+        </div>
+        <div class="cover-meta-item">
+          <span class="cover-meta-label">目标融资</span>
+          <span class="cover-meta-value">$500K 种子轮</span>
+        </div>
+        <div class="cover-meta-item">
+          <span class="cover-meta-label">创始团队</span>
+          <span class="cover-meta-value">待组建</span>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num">01 / 13</div>
+    <div class="nav-hint"><kbd>←</kbd> <kbd>→</kbd> 切换幻灯片</div>
+  </div>
+
+  <!-- Slide 2: Problem -->
+  <div class="slide" id="slide-2">
+    <div class="section-label">Problem Statement</div>
+    <div class="slide-title">桌面生产力被 AI 遗忘了吗？</div>
+    <div class="problem-grid">
+      <div class="problem-card">
+        <div class="icon">📱</div>
+        <h3>AI 能力困在手机里</h3>
+        <p>Apple Intelligence、Galaxy AI 都聚焦移动端。手机是消费设备，用来消费内容、简单交互。但真正的生产力——写代码、写文档、数据分析——全在桌面端。</p>
+      </div>
+      <div class="problem-card">
+        <div class="icon">🖥️</div>
+        <h3>桌面 AI 工具是补丁</h3>
+        <p>Copilot、Raycast、Open Interpreter 都是"在旧系统上打补丁"。它们受限于操作系统架构，无法获取系统级上下文，能力天花板明显。</p>
+      </div>
+      <div class="problem-card">
+        <div class="icon">🔒</div>
+        <h3>隐私是企业刚需</h3>
+        <p>企业不愿意把桌面操作日志、文档内容、Agent 对话传到云端。本地模型是刚需，但现有方案大多是云端优先，甚至没有本地选项。</p>
+      </div>
+      <div class="problem-card">
+        <div class="icon">🤖</div>
+        <h3>Agent 操控桌面是伪命题</h3>
+        <p>现有 Agent 只能操作 Terminal / 代码层。GUI 应用（浏览器、Office、飞书、Notion）完全没有给 AI 留接口，需要从底层重建。</p>
+      </div>
+      <div class="problem-card">
+        <div class="icon">💻</div>
+        <h3>Windows 硬件碎片化，体验无保证</h3>
+        <p>每台 Windows PC 配置各异——显卡、内存、驱动版本——AI 能力体验参差不齐。Mac 通过软硬一体解决；我们通过定义统一硬件配置档来解决。</p>
+      </div>
+      <div class="problem-card">
+        <div class="icon">📂</div>
+        <h3>数据孤岛无法打通</h3>
+        <p>传统 OS 把数据锁在各个 App 里：微信的聊天、飞书的文档、邮件的附件、浏览器的书签，各自独立。OS 从不负责数据整合这件事，只提供存储。"我的数据"散落各处，AI 无法读取完整上下文。</p>
+      </div>
+      <div class="problem-card">
+        <div class="icon">🔓</div>
+        <h3>应用壁垒被 AI 夷平</h3>
+        <p>Windows/macOS 花十年建的 App 护城河，被 AI Agent 抹平。Native 交互入口不再是优势，大厂和小团队重新站在同一起跑线，这是历史性窗口。</p>
+      </div>
+    </div>
+    <div class="slide-num">02 / 13</div>
+    <div class="nav-hint"><kbd>←</kbd> <kbd>→</kbd> 切换幻灯片</div>
+  </div>
+
+  <!-- Slide 3: Solution -->
+  <div class="slide" id="slide-3">
+    <div class="section-label">Solution</div>
+    <div class="slide-title">AI Native Desktop OS — OS 是 Agent 互联协议，不是应用运行环境</div>
+    <div class="sol-layout">
+      <div class="sol-features">
+        <div class="sol-feat">
+          <div class="sol-feat-num">01</div>
+          <div>
+            <h3>桌面即 Agent 聊天窗口</h3>
+            <p>主界面是一个持续运行的 Agent 对话窗口——不是任务栏，不是开始菜单。打开电脑就是打开和 AI 的对话，所有操作都发生在这里。对话历史即工作上下文。</p>
+          </div>
+        </div>
+        <div class="sol-feat">
+          <div class="sol-feat-num">02</div>
+          <div>
+            <h3>用户安装的是 Agent + MCP，不再是 App</h3>
+            <p>没有应用商店，没有 App 图标。用户安装的是人格化的 Agent 包——一个飞书 Agent、一个邮件 Agent、一个数据库 Agent。每个 Agent 带 MCP 协议接口，即装即用。</p>
+          </div>
+        </div>
+        <div class="sol-feat">
+          <div class="sol-feat-num">03</div>
+          <div>
+            <h3>OS 提供 Agent 互联协议 + 信息展示界面</h3>
+            <p>OS 不再是"应用的运行环境"，而是"Agent 的连接层 + 展示层"。协议定义 Agent 之间的通信标准，展示层负责渲染 Agent 的输出——本质上是一个 Agent-native 的 Shell。</p>
+          </div>
+        </div>
+        <div class="sol-feat">
+          <div class="sol-feat-num">04</div>
+          <div>
+            <h3>自然语言穿透一切</h3>
+            <p>鼠标拖拽、逐层点击被自然语言取代——说"整理上周飞书文档成 PPT"，Agent 协调所有 MCP 完成操作，GUI 只负责展示结果。</p>
+          </div>
+        </div>
+        <div class="sol-feat">
+          <div class="sol-feat-num">05</div>
+          <div>
+            <h3>Memory 是跨 Agent 数据中枢</h3>
+            <p>数据不再散落在各个 App 里。Memory 层汇聚所有 Agent 的上下文，向量检索让 Agent 拥有持续记忆。传统文件系统降级为后端存储。</p>
+          </div>
+        </div>
+      </div>
+      <div class="arch-diagram">
+        <div class="arch-title">系统架构 · Agent 互联协议</div>
+        <div class="arch-layer top">🗣️ 信息展示层（桌面 Agent 聊天窗口）</div>
+        <div class="arch-arrow">↓</div>
+        <div class="arch-layer top">🔗 Agent 互联协议层（MCP 协议 · Agent 发现 · 路由）</div>
+        <div class="arch-arrow">↓</div>
+        <div class="arch-layer top">🧠 Memory 数据中枢（向量存储 · 跨 Agent 上下文）</div>
+        <div class="arch-arrow">↓</div>
+        <div class="arch-layer top">📦 Agent 包（飞书 Agent · 邮件 Agent · 数据库 Agent · …）</div>
+        <div class="arch-arrow">↓</div>
+        <div class="arch-layer bot">🐧 Linux Desktop（Linux 内核 · wlroots compositor）</div>
+      </div>
+    </div>
+    <div class="slide-num">03 / 13</div>
+    <div class="nav-hint"><kbd>←</kbd> <kbd>→</kbd> 切换幻灯片</div>
+  </div>
+
+  <!-- Slide 4: Market -->
+  <div class="slide" id="slide-4">
+    <div class="section-label">Market Analysis</div>
+    <div class="slide-title">桌面 OS 市场价值万亿，AI 渗透率极低</div>
+    <div class="market-layout">
+      <div class="market-circles">
+        <div class="circle-item">
+          <div class="circle-label">TAM</div>
+          <div class="circle-bar">
+            <div class="circle-fill tam">$4,500 亿 · 全球桌面 OS 市场</div>
+          </div>
+        </div>
+        <div class="slide-divider"></div>
+        <div class="circle-item">
+          <div class="circle-label">SAM</div>
+          <div class="circle-bar">
+            <div class="circle-fill sam">$1,575 亿 · AI 桌面增强工具市场</div>
+          </div>
+        </div>
+        <div class="slide-divider"></div>
+        <div class="circle-item">
+          <div class="circle-label">SOM</div>
+          <div class="circle-bar">
+            <div class="circle-fill som">$360 亿 · AI 原生开发者 / 知识工作者</div>
+          </div>
+        </div>
+      </div>
+      <div class="market-stats">
+        <div class="stat-card accent">
+          <div class="stat-num">14<span class="unit"> 亿</span></div>
+          <div class="stat-label">全球活跃桌面 OS 用户，年增长率 3.2%</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">$89<span class="unit">B</span></div>
+          <div class="stat-label">全球生产力软件市场规模，AI 渗透率不足 5%</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">2.8<span class="unit">x</span></div>
+          <div class="stat-label">AI Agent 驱动工具付费意愿溢价倍数</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">68<span class="unit">%</span></div>
+          <div class="stat-label">开发者表示愿意为"AI 原生桌面"支付溢价</div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num">04 / 13</div>
+    <div class="nav-hint"><kbd>←</kbd> <kbd>→</kbd> 切换幻灯片</div>
+  </div>
+
+  <!-- Slide 5: Timing -->
+  <div class="slide" id="slide-5">
+    <div class="section-label">Market Timing</div>
+    <div class="slide-title">AI PC 浪潮催生硬件大升级，这是 OS 的历史窗口期</div>
+    <div class="timing-layout">
+      <div class="timing-case">
+        <div class="timing-case-icon">🔥</div>
+        <div class="timing-case-body">
+          <div class="timing-case-title">Mac Mini × OpenClaw 验证了什么</div>
+          <p>一款小众 mini 主机，因为能本地跑 AI 模型，销量在 OpenClaw 发布后暴涨。本地推理需求是真实且被压抑的——硬件是瓶颈，不是市场。</p>
+        </div>
+      </div>
+      <div class="timing-insight">
+        <div class="insight-title">历史重演：AI PC 时代的 Wintel 联盟正在成型</div>
+        <div class="insight-lines">
+          <div class="insight-line">
+            <span class="insight-year">1983</span>
+            <span class="insight-text">IBM PC 硬件井喷 → <strong>MS-DOS</strong> 拿下 IBM 兼容机生态位</span>
+          </div>
+          <div class="insight-line">
+            <span class="insight-year">2026</span>
+            <span class="insight-text">AI PC 硬件井喷 → <strong>谁定义 AI Native OS，谁就是下一个微软</strong></span>
+          </div>
+        </div>
+      </div>
+      <div class="timing-drivers">
+        <div class="driver-card">
+          <div class="driver-num">📍</div>
+          <h4>NPU 芯片爆发</h4>
+          <p>Intel NPU / Apple Neural Engine / 高通 Hexagon 下放中端设备，端侧推理拐点已到</p>
+        </div>
+        <div class="driver-card">
+          <div class="driver-num">📦</div>
+          <h4>模型压缩成熟</h4>
+          <p>7B~13B 模型量化后可在笔记本流畅运行，本地 AI 无需联网成为现实</p>
+        </div>
+        <div class="driver-card">
+          <div class="driver-num">💻</div>
+          <h4>硬件换机潮</h4>
+          <p>全球 14 亿桌面 OS 用户面临 AI 能力升级需求，2026-2028 是换机高峰窗口</p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num">05 / 13</div>
+    <div class="nav-hint"><kbd>←</kbd> <kbd>→</kbd> 切换幻灯片</div>
+  </div>
+
+  <!-- Slide 6: Business Model -->
+  <div class="slide" id="slide-6">
+    <div class="section-label">Business Model</div>
+    <div class="slide-title">订阅分层，用量计费</div>
+    <div class="pricing-layout">
+      <div class="pricing-card">
+        <div class="pricing-tier">Free</div>
+        <div class="pricing-price"><span class="currency">¥</span>0<span class="period"> / 永久免费</span></div>
+        <ul class="pricing-features">
+          <li>基础 Agent 操作（限额 50次/天）</li>
+          <li>本地模型推理（7B 模型）</li>
+          <li>基础记忆存储（256MB）</li>
+          <li>社区技术支持</li>
+        </ul>
+        <div class="pricing-cta">免费开始</div>
+      </div>
+      <div class="pricing-card featured">
+        <div class="pricing-tier">Pro</div>
+        <div class="pricing-price"><span class="currency">¥</span>49<span class="period"> / 月</span></div>
+        <ul class="pricing-features">
+          <li>无限 Agent 操作次数</li>
+          <li>本地 13B / 32B 模型</li>
+          <li>高级向量记忆检索</li>
+          <li>云端记忆跨设备同步</li>
+          <li>优先云端强模型调用</li>
+        </ul>
+        <div class="pricing-cta">立即订阅</div>
+      </div>
+      <div class="pricing-card">
+        <div class="pricing-tier">Enterprise</div>
+        <div class="pricing-price"><span class="currency">¥</span>199<span class="period"> / 月 / 人</span></div>
+        <ul class="pricing-features">
+          <li>Pro 全部功能</li>
+          <li>私有部署选项</li>
+          <li>SSO + 管理控制台</li>
+          <li>SLA 99.9% 保障</li>
+          <li>定制 AI 模型微调</li>
+        </ul>
+        <div class="pricing-cta">联系销售</div>
+      </div>
+    </div>
+    <div class="slide-num">06 / 13</div>
+    <div class="nav-hint"><kbd>←</kbd> <kbd>→</kbd> 切换幻灯片</div>
+  </div>
+
+  <!-- Slide 6: Competition -->
+  <div class="slide" id="slide-7">
+    <div class="section-label">Competitive Landscape</div>
+    <div class="slide-title">大厂被生态卡住，我们轻装上阵</div>
+    <div class="comp-layout">
+      <table class="comp-table">
+        <thead>
+          <tr>
+            <th>能力维度</th>
+            <th>微软 Copilot</th>
+            <th>苹果 Apple Intl.</th>
+            <th class="us-cell">我们</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>系统级 Agent 操作</td>
+            <td><span class="cross">✗</span></td>
+            <td><span class="cross">✗</span></td>
+            <td class="us-cell"><span class="check">✓</span></td>
+          </tr>
+          <tr>
+            <td>本地模型优先</td>
+            <td><span class="cross">✗</span></td>
+            <td><span class="cross">✗</span></td>
+            <td class="us-cell"><span class="check">✓</span></td>
+          </tr>
+          <tr>
+            <td>跨应用系统记忆</td>
+            <td><span class="cross">✗</span></td>
+            <td><span class="cross">✗</span></td>
+            <td class="us-cell"><span class="check">✓</span></td>
+          </tr>
+          <tr>
+            <td>开源 / 跨平台</td>
+            <td><span class="cross">✗</span></td>
+            <td><span class="cross">✗</span></td>
+            <td class="us-cell"><span class="check">✓</span></td>
+          </tr>
+          <tr>
+            <td>深度定制自由</td>
+            <td><span class="cross">✗</span></td>
+            <td><span class="cross">✗</span></td>
+            <td class="us-cell"><span class="check">✓</span></td>
+          </tr>
+          <tr>
+            <td>快速迭代节奏</td>
+            <td>6个月/版本</td>
+            <td>年度更新</td>
+            <td class="us-cell">每周发版</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="comp-moat">
+        <div class="moat-item">
+          <h3>护城河 1：应用护城河失效</h3>
+          <p>操作系统积累数十年的应用生态，在 AI Agent 面前被拉平——Native App 的交互入口不再是壁垒。Windows 的 Office 生态、macOS 的专业工具链，对 Agent 来说只是"多按一个 Tab"。大厂和小团队重新站在同一起跑线。</p>
+        </div>
+        <div class="moat-item">
+          <h3>护城河 2：社区驱动迭代</h3>
+          <p>大厂 6 个月发一个版本，我们每周一个。AI 领域，迭代速度就是核心竞争维度。</p>
+        </div>
+        <div class="moat-item">
+          <h3>护城河 3：本地优先隐私</h3>
+          <p>企业不愿意把桌面 Agent 操作日志传云。本地模型 + 本地记忆存储是刚需，不是噱头。</p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num">07 / 13</div>
+    <div class="nav-hint"><kbd>←</kbd> <kbd>→</kbd> 切换幻灯片</div>
+  </div>
+
+  <!-- Slide 7: GTM -->
+  <div class="slide" id="slide-8">
+    <div class="section-label">Go-to-Market</div>
+    <div class="slide-title">开发者社区切入，口碑驱动增长</div>
+    <div class="gtm-layout">
+      <div class="gtm-phases">
+        <div class="phase-item">
+          <div class="phase-dot">1</div>
+          <div class="phase-content">
+            <h3>Phase 1 · MVP 封闭测试（0-3个月）</h3>
+            <p>GitHub 开源核心模块，邀请 AI 开发者内测。重点验证 Agent 操作 GUI 的可靠性。收集真实用户反馈，快速迭代。</p>
+          </div>
+        </div>
+        <div class="phase-item">
+          <div class="phase-dot">2</div>
+          <div class="phase-content">
+            <h3>Phase 2 · 公测 + 社区传播（3-6个月）</h3>
+            <p>在 V2EX、Hacker News、Twitter 开发者圈口碑传播。发布 Demo 视频，建立 Discord 社区。Pro 订阅开始变现。</p>
+          </div>
+        </div>
+        <div class="phase-item">
+          <div class="phase-dot">3</div>
+          <div class="phase-content">
+            <h3>Phase 3 · 企业客户拓展（6-12个月）</h3>
+            <p>推出 Enterprise 版本，集成 SSO 和私有部署。切入中小企业知识管理场景，建立销售团队。</p>
+          </div>
+        </div>
+        <div class="phase-item">
+          <div class="phase-dot">4</div>
+          <div class="phase-content">
+            <h3>Phase 4 · 生态扩张（12个月+）</h3>
+            <p>开放 Plugin API，吸引第三方开发者共建。扩展到教育、数据分析等专业垂直场景。</p>
+          </div>
+        </div>
+      </div>
+      <div class="gtm-channels">
+        <div class="channel-item">
+          <h4>🏆 GitHub / 开源社区</h4>
+          <p>开源核心代码，建立技术影响力。开发者是第一批用户，也是最好的传播节点。</p>
+        </div>
+        <div class="channel-item">
+          <h4>📺 技术内容 / Demo 视频</h4>
+          <p>发布 Agent 操作桌面的 Demo 视频，TikTok / Bilibili / YouTube 同步分发。视觉冲击力是最强的获客素材。</p>
+        </div>
+        <div class="channel-item">
+          <h4>💬 Discord / 即时社区</h4>
+          <p>建立核心用户社区，快速收集反馈，形成社区驱动的迭代飞轮。</p>
+        </div>
+        <div class="channel-item">
+          <h4>🤝 垂直合作</h4>
+          <p>与 Linux 发行版社区、开源 GUI 框架合作，内置集成，降低用户进入门槛。</p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num">08 / 13</div>
+    <div class="nav-hint"><kbd>←</kbd> <kbd>→</kbd> 切换幻灯片</div>
+  </div>
+
+  <!-- Slide 8: Roadmap -->
+  <div class="slide" id="slide-9">
+    <div class="section-label">Roadmap</div>
+    <div class="slide-title">产品路线图</div>
+    <div class="roadmap-phase-label">
+      <span class="phase-tag phase-a">Phase A · 软件切入</span>
+      <span class="phase-tag phase-b">Phase B · 软硬一体</span>
+    </div>
+    <div class="roadmap-layout">
+      <div class="roadmap-col">
+        <div class="roadmap-header q1">Q1 2026</div>
+        <div class="roadmap-item done">
+          <div class="roadmap-item-title">核心原型</div>
+          <div class="roadmap-item-desc">Agent 感知 + 操作 GUI 应用原型</div>
+        </div>
+        <div class="roadmap-item done">
+          <div class="roadmap-item-title">本地模型集成</div>
+          <div class="roadmap-item-desc">llama.cpp + 7B 模型推理</div>
+        </div>
+        <div class="roadmap-item">
+          <div class="roadmap-item-title">封闭内测</div>
+          <div class="roadmap-item-desc">邀请 50 名开发者内测</div>
+        </div>
+      </div>
+      <div class="roadmap-col">
+        <div class="roadmap-header q2">Q2 2026</div>
+        <div class="roadmap-item">
+          <div class="roadmap-item-title">记忆系统 MVP</div>
+          <div class="roadmap-item-desc">向量数据库 + 跨应用上下文存储</div>
+        </div>
+        <div class="roadmap-item">
+          <div class="roadmap-item-title">Pro 订阅上线</div>
+          <div class="roadmap-item-desc">付费功能解锁，社区开始变现</div>
+        </div>
+        <div class="roadmap-item">
+          <div class="roadmap-item-title">多发行版支持</div>
+          <div class="roadmap-item-desc">Ubuntu / Fedora / Arch 兼容</div>
+        </div>
+      </div>
+      <div class="roadmap-col">
+        <div class="roadmap-header q3">Q3 2026</div>
+        <div class="roadmap-item">
+          <div class="roadmap-item-title">13B / 32B 模型支持</div>
+          <div class="roadmap-item-desc">更强推理能力，混合云端架构</div>
+        </div>
+        <div class="roadmap-item">
+          <div class="roadmap-item-title">Plugin API 开放</div>
+          <div class="roadmap-item-desc">第三方 Agent 扩展协议</div>
+        </div>
+        <div class="roadmap-item">
+          <div class="roadmap-item-title">移动端伴侣 App</div>
+          <div class="roadmap-item-desc">手机查看 / 控制桌面 Agent</div>
+        </div>
+      </div>
+      <div class="roadmap-col">
+        <div class="roadmap-header q4">Q4 2026</div>
+        <div class="roadmap-item">
+          <div class="roadmap-item-title">Enterprise 版本</div>
+          <div class="roadmap-item-desc">私有部署 + SSO + SLA</div>
+        </div>
+        <div class="roadmap-item">
+          <div class="roadmap-item-title">年度融资</div>
+          <div class="roadmap-item-desc">A 轮，目标 $3M</div>
+        </div>
+        <div class="roadmap-item">
+          <div class="roadmap-item-title">行业解决方案</div>
+          <div class="roadmap-item-desc">教育 / 金融 / 医疗垂直场景</div>
+        </div>
+        <div class="roadmap-item phase-b-item">
+          <div class="roadmap-item-title phase-b-title">自有硬件立项</div>
+          <div class="roadmap-item-desc">定义 AI PC 硬件规格，锚定 Phase B 生态位</div>
+        </div>
+      </div>
+    </div>
+    <div class="roadmap-2027">
+      <div class="roadmap-2027-label">→ 2027 · Phase B 自有硬件量产</div>
+      <div class="roadmap-2027-items">
+        <span class="roadmap-2027-chip">Q1 · 硬件工程机</span>
+        <span class="roadmap-2027-chip">Q2 · 首批量产</span>
+        <span class="roadmap-2027-chip">Q3 · 软硬一体上市</span>
+        <span class="roadmap-2027-chip">Q4 · 苹果生态位对标</span>
+      </div>
+    </div>
+    <div class="slide-num">09 / 13</div>
+    <div class="nav-hint"><kbd>←</kbd> <kbd>→</kbd> 切换幻灯片</div>
+  </div>
+
+  <!-- Slide 9: Team -->
+  <div class="slide" id="slide-10">
+    <div class="section-label">Team</div>
+    <div class="slide-title">创始团队招募中</div>
+    <div class="team-layout">
+      <div class="team-card">
+        <div class="team-avatar">👤</div>
+        <h3>待招募 · CEO</h3>
+        <div class="role">商业 / 融资负责人</div>
+        <p>有 AI / 生产力工具商业化经验，具备融资能力与市场资源。有开发者社区运营背景优先。</p>
+      </div>
+      <div class="team-card">
+        <div class="team-avatar">👤</div>
+        <h3>待招募 · CTO</h3>
+        <div class="role">技术架构负责人</div>
+        <p>Linux 内核 / 桌面系统专家，有 Wayland / wlroots 开发经验。熟悉本地模型推理工程化。</p>
+      </div>
+      <div class="team-card team-placeholder">
+        <div class="team-avatar">👤</div>
+        <h3>待招募 · AI Engineer</h3>
+        <div class="role">AI Agent 工程师</div>
+        <p>有 Agent 系统开发经验，理解 GUI 自动化、模型推理优化。能够将产品愿景落地为代码。</p>
+      </div>
+    </div>
+    <div class="slide-num">10 / 13</div>
+    <div class="nav-hint"><kbd>←</kbd> <kbd>→</kbd> 切换幻灯片</div>
+  </div>
+
+  <!-- Slide 10: Funding -->
+  <div class="slide" id="slide-11">
+    <div class="section-label">Funding Requirements</div>
+    <div class="slide-title">Pre-Seed 融资计划</div>
+    <div class="funding-layout">
+      <div class="funding-use">
+        <div class="funding-item">
+          <div class="funding-item-header">
+            <span class="funding-item-name">工程研发（核心团队）</span>
+            <span class="funding-item-pct">50%</span>
+          </div>
+          <div class="funding-bar"><div class="funding-fill" style="width:50%"></div></div>
+        </div>
+        <div class="funding-item">
+          <div class="funding-item-header">
+            <span class="funding-item-name">算力 / 云服务</span>
+            <span class="funding-item-pct">25%</span>
+          </div>
+          <div class="funding-bar"><div class="funding-fill" style="width:25%"></div></div>
+        </div>
+        <div class="funding-item">
+          <div class="funding-item-header">
+            <span class="funding-item-name">社区 / 市场推广</span>
+            <span class="funding-item-pct">15%</span>
+          </div>
+          <div class="funding-bar"><div class="funding-fill" style="width:15%"></div></div>
+        </div>
+        <div class="funding-item">
+          <div class="funding-item-header">
+            <span class="funding-item-name">法务 / 合规 / 运营</span>
+            <span class="funding-item-pct">10%</span>
+          </div>
+          <div class="funding-bar"><div class="funding-fill" style="width:10%"></div></div>
+        </div>
+      </div>
+      <div class="funding-total">
+        <div class="funding-round">
+          <h3>Pre-Seed · 当前轮</h3>
+          <div class="amount">$500K</div>
+          <div class="purpose">18 个月跑通核心功能，公测验证 PMF</div>
+        </div>
+        <div class="funding-round">
+          <h3>Seed · 6-12个月</h3>
+          <div class="amount">$3M</div>
+          <div class="purpose">团队扩充至 15 人，Pro 订阅商业化，企业客户拓展</div>
+        </div>
+        <div class="funding-round">
+          <h3>Series A · 18-24个月</h3>
+          <div class="amount">$15M+</div>
+          <div class="purpose">规模化增长，Enterprise 业务，生态建设</div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num">11 / 13</div>
+    <div class="nav-hint"><kbd>←</kbd> <kbd>→</kbd> 切换幻灯片</div>
+  </div>
+
+  <!-- Slide 11: Risks + End -->
+  <div class="slide" id="slide-12">
+    <div class="section-label">Risks & Mitigations</div>
+    <div class="slide-title">主要风险与对策</div>
+    <div class="risks-layout">
+      <div class="risk-card">
+        <div class="risk-level high">高风险</div>
+        <h3>大厂快速跟进</h3>
+        <p>微软 / 苹果在 12-18 个月内推出类似功能，凭借生态优势碾压。</p>
+        <div class="risk-mitigate">✓ 对策：开源先发，建立开发者生态护城河，速度优先</div>
+      </div>
+      <div class="risk-card">
+        <div class="risk-level med">中风险</div>
+        <h3>模型能力天花板</h3>
+        <p>本地模型能力不足，Agent 操作 GUI 可靠率低，用户体验无法达到"替代鼠标"标准。</p>
+        <div class="risk-mitigate">✓ 对策：混合架构优先，隐私场景用本地，性能场景用云端</div>
+      </div>
+      <div class="risk-card">
+        <div class="risk-level med">中风险</div>
+        <h3>Linux 桌面生态碎片化</h3>
+        <p>不同发行版、不同桌面环境（GNOME/KDE）兼容性工作量巨大，拖慢迭代。</p>
+        <div class="risk-mitigate">✓ 对策：聚焦 wlroots 生态，选择 2-3 个主流发行版优先支持</div>
+      </div>
+    </div>
+    <div class="slide-num">12 / 13</div>
+    <div class="nav-hint"><kbd>←</kbd> <kbd>→</kbd> 切换幻灯片</div>
+  </div>
+
+</div>
+
+<script>
+const slides = document.querySelectorAll('.slide');
+let current = 0;
+
+function goTo(idx) {
+  if (idx < 0 || idx >= slides.length) return;
+  slides[current].classList.remove('active');
+  current = idx;
+  slides[current].classList.add('active');
+  localStorage.setItem('slide', current);
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); goTo(current + 1); }
+  if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(current - 1); }
+});
+
+const saved = localStorage.getItem('slide');
+if (saved !== null) goTo(parseInt(saved));
+</script>
+</body>
+</html>

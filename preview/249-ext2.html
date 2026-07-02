@@ -1,0 +1,503 @@
+<section style="margin:0 auto;max-width:690px;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;color:#1f2937;font-size:16px;line-height:1.9;">
+<hr/>
+<p style="margin:1em 0;padding:0.88em 0.96em;background:#fff7e6;border:1px solid #ffe1a6;border-radius:8px;line-height:1.9;font-size:16px;color:#2b2f38;text-indent:0;box-shadow:0 2px 10px rgba(251,146,60,0.12);">memfs 解决了内核启动时"没有文件系统可用"的问题。但 memfs 的数据全在内存里，重启即消失。真正的服务器、桌面系统，需要<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">持久化</strong>——重启后文件还在。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这就需要磁盘文件系统。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">ext2（Second Extended Filesystem）是 Linux 最早广泛使用的磁盘文件系统，也是理解所有现代 Linux 文件系统（ext4、btrfs、xfs）的起点。它的设计极其精巧：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">把磁盘划分成固定大小的块组，每块组里包含完整的 inode 表、数据块、位图</strong>。这套设计让文件系统在崩溃后能快速恢复，也让磁盘空间管理变得简单。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">今天，我们用 wandos 的 ext2 实现（832行）彻底拆透它。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">1. 为什么磁盘文件系统比 memfs 复杂得多</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">memfs 的所有数据都在内存里，读写就是 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">memcpy</code>。但 ext2 面对的是<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">块设备（Block Device）</strong>——磁盘以 512 字节（或 4KB）为单位读写，且随机访问极慢（相对内存）。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这带来了几个根本性的挑战：</p>
+<ul style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:disc;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">数据必须持久化</strong>：写入的数据要确保持久到磁盘，不能只留在页缓存里</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">块寻址</strong>：文件内容存在磁盘的哪些块里？这些块可能不连续</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">空间分配</strong>：哪些块是空闲的？分配策略直接影响磁盘碎片化程度</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">崩溃恢复</strong>：写入时突然断电，文件系统如何保持一致性？</li></ul>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">ext2 的解决方案是<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">日志文件系统（Journaling）的前身思想 + 块组机制</strong>——把磁盘分成多个"自包含"的块组，每个块组有独立的 inode 表和数据块位图。即使磁盘中间损坏，也只影响局部，而非全盘。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">2. ext2 的磁盘布局：块组是核心</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">ext2 把磁盘划分为<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">块组（Block Group）</strong>，每个块组内部结构完全一致：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">┌────────────────────────────────────────────────────────────────────┐
+│                        ext2 磁盘布局                                 │
+│                                                                     │
+│  Block Group 0            Block Group 1           Block Group N     │
+│  ┌──────────────┐         ┌──────────────┐        ┌──────────────┐  │
+│  │ SuperBlock   │  1024B  │ SuperBlock   │        │ SuperBlock   │  │
+│  │ (副本)        │         │ (副本)        │        │ (副本)        │  │
+│  ├──────────────┤         ├──────────────┤        ├──────────────┤  │
+│  │ Group Desc   │         │ Group Desc   │        │ Group Desc   │  │
+│  │ (块组描述符)  │         │              │        │              │  │
+│  ├──────────────┤         ├──────────────┤        ├──────────────┤  │
+│  │ Data Block   │         │ Data Block   │        │ Data Block   │  │
+│  │ Bitmap       │         │ Bitmap       │        │ Bitmap       │  │
+│  ├──────────────┤         ├──────────────┤        ├──────────────┤  │
+│  │ Inode        │         │ Inode        │        │ Inode        │  │
+│  │ Bitmap       │         │ Bitmap       │        │ Bitmap       │  │
+│  ├──────────────┤         ├──────────────┤        ├──────────────┤  │
+│  │ Inode Table  │         │ Inode Table  │        │ Inode Table  │  │
+│  │ (inode数组)   │         │              │        │              │  │
+│  ├──────────────┤         ├──────────────┤        ├──────────────┤  │
+│  │ Data Blocks  │         │ Data Blocks  │        │ Data Blocks  │  │
+│  │ (文件数据)    │         │              │        │              │  │
+│  └──────────────┘         └──────────────┘        └──────────────┘  │
+│                                                                     │
+│  SuperBlock 始终在固定位置：Block 1 的开头（offset 1024）             │
+│  Group Descriptor 在 SuperBlock 之后下一个块                         │
+└────────────────────────────────────────────────────────────────────┘</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">SuperBlock 永远在块 1（也就是偏移 1024 字节处）</strong>，这是 ext2 设计里最关键的决定——SuperBlock 损坏通常可以由副本恢复。wandos 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">read_super_block()</code>（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">ext2.cpp</code> 第143-212行）完整演示了这个读取过程：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// ext2.cpp — 第143-156行
+bool Ext2FileSystem::read_super_block()
+{
+    auto block_size = 4096;
+    auto super_block_offset = 1024;   // SuperBlock 固定在 offset 1024
+    auto buffer = new uint8_t[block_size];
+    auto ret = device-&gt;read_block(super_block_offset / block_size, buffer);
+    if(!ret) return false;
+
+    auto copy_offset = super_block_offset % block_size;
+    memcpy(super_block, buffer + copy_offset, sizeof(Ext2SuperBlock));
+
+    if(super_block-&gt;magic != EXT2_MAGIC) {   // 0xEF53 魔数验证
+        return false;
+    }
+    // ...
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">读取块组描述符表（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">ext2.cpp</code> 第176-191行）：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// ext2.cpp — 第176-191行
+uint32_t group_desc_block = super_block-&gt;first_data_block + 1;  // 紧跟 SuperBlock
+uint8_t* group_desc_buffer = new uint8_t[block_size];
+device-&gt;read_block(group_desc_block, group_desc_buffer);
+memcpy(&amp;group_desc, group_desc_buffer, sizeof(Ext2GroupDesc));</code></pre></div>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">3. SuperBlock：文件系统元数据的心脏</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">SuperBlock 包含了整个文件系统的配置信息。wandos 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">Ext2SuperBlock</code>（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">ext2.h</code> 第18-90行）完整对应了 ext2 的磁盘格式：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// ext2.h — 第18-90行（精简）
+struct Ext2SuperBlock {
+    uint32_t inodes_count;       // inode 总数
+    uint32_t blocks_count;       // 块总数
+    uint32_t r_blocks_count;     // 保留块数（给 root 用户）
+    uint32_t free_blocks_count;  // 空闲块数
+    uint32_t free_inodes_count;  // 空闲 inode 数
+    uint32_t first_data_block;   // 第一个数据块号
+    uint32_t log_block_size;     // 块大小 = 1024 &lt;&lt; log_block_size
+    uint32_t blocks_per_group;   // 每组块数
+    uint32_t inodes_per_group;   // 每组 inode 数
+    uint32_t magic;               // 0xEF53（魔数，识别 ext2）
+    uint32_t rev_level;          // 版本：0=旧版，1=新版（含 inode_size）
+    uint16_t inode_size;        // inode 结构大小（新版才有）
+    // ...
+    uint32_t block_size() { return 1024 &lt;&lt; log_block_size; }  // 辅助函数
+};</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">关键的几个字段：</p>
+<ul style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:disc;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">magic = 0xEF53</code></strong>：ext2 的身份标识，所有 ext2 实现都检查这个字段</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">log_block_size</code></strong>：决定块大小。<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">log_block_size = 0</code> → 1024 字节块，<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">log_block_size = 2</code> → 4096 字节块</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">blocks_per_group</code></strong>：每个块组的块数（通常 = 8192 或 32768）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">inodes_per_group</code></strong>：每个块组的 inode 数</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">first_data_block</code></strong>：第一个数据块的块号（通常是 1，但块大小 &gt; 1024 时会是 0）</li></ul>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">从 SuperBlock 可以算出：磁盘能容纳的文件数上限 = <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">inodes_count</code>，最大文件大小受 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">i_block[]</code> 寻址能力限制。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">4. inode：文件的身份证</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">ext2 的<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">inode（index node）</strong>是文件系统中最重要的数据结构——每个文件/目录都有一个 inode，存储了文件的元数据（权限、大小、时间戳）和<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">数据块指针</strong>。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">Ext2Inode</code>（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">ext2.h</code> 第109-137行）：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// ext2.h — 第109-137行
+struct Ext2Inode {
+    uint16_t mode;              // 文件类型 + 权限位
+    uint16_t uid;               // 用户 ID
+    uint32_t size;              // 文件大小（字节）
+    uint32_t atime, ctime, mtime;  // 访问/创建/修改时间
+    uint32_t dtime;              // 删除时间
+    uint16_t gid;               // 组 ID
+    uint16_t i_links_count;     // 硬链接计数
+    uint32_t blocks;            // 占用的块数（512字节扇区为单位）
+    uint32_t i_block[EXT2_N_BLOCKS];  // 15个块指针！
+    // ...
+};
+
+// ext2.h — 第92-96行
+#define EXT2_NDIR_BLOCKS 12    // 12 个直接块
+#define EXT2_IND_BLOCK 12     // 1 个一级间接块
+#define EXT2_DIND_BLOCK 13    // 1 个二级间接块
+#define EXT2_TIND_BLOCK 14     // 1 个三级间接块
+#define EXT2_N_BLOCKS (EXT2_TIND_BLOCK + 1)  // 总共 15 个</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">i_block[15]</code> 是 ext2 设计的精华</strong>。它用分级间接寻址支撑了巨大的文件：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">┌──────────────────────────────────────────────────────────────────┐
+│                inode -&gt; i_block[15] 寻址结构                      │
+│                                                                  │
+│  inode                                                          │
+│  ├── i_block[0..11]  ──► 12 × 块号  ──► 12 × block_size 数据     │
+│  │                      (直接块，直接指向数据)                      │
+│  │                                                              │
+│  ├── i_block[12]       ──► 1个间接块 ──► 256 × 块号 ──► 256×数据  │
+│  │  (一级间接)              (block_size/4 个指针)                  │
+│  │                                                              │
+│  ├── i_block[13]      ──► 1个双间接块 ──► 256 × 间接块            │
+│  │  (二级间接)                     ├──► 256 × 块号 ──► 256×数据  │
+│  │                                └──► 256 × 块号 ──► 256×数据  │
+│  │                                                              │
+│  └── i_block[14]      ──► 1个三间接块 ──► 256³ × 数据             │
+│      (三级间接)                     (最大文件：16KB + 1MB + 256MB) │
+│                                                                  │
+│  假设 block_size = 4096，则：                                    │
+│  直接块:  12 × 4096  =  48 KB                                    │
+│  一级间接: 256 × 4096  =   1 MB                                  │
+│  二级间接: 256² × 4096 = 256 MB                                  │
+│  三级间接: 256³ × 4096 =  64 GB（最大文件大小）                    │
+└──────────────────────────────────────────────────────────────────┘</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">get_block_id()</code> 的实现（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">ext2.cpp</code> 第688-716行）完整处理了这三级间接寻址：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// ext2.cpp — 第688-716行
+uint32_t Ext2FileDescriptor::get_block_id(uint32_t block_idx, Ext2Inode *inode)
+{
+    auto dev = m_fs-&gt;device;
+    if(block_idx &lt; 12) {
+        // 直接块：直接返回 i_block[block_idx]
+        return inode-&gt;i_block[block_idx];
+    } else if(block_idx &lt; 12 + 256) {
+        // 一级间接：从 i_block[12] 指向的块里取第 (block_idx-12) 个指针
+        uint32_t indirect_block_id = inode-&gt;i_block[12];
+        uint32_t indirect_offset = (block_idx - 12) * sizeof(uint32_t);
+        auto page = m_fs-&gt;page_cache-&gt;get_page(PageKey{indirect_block_id});
+        return *((uint32_t*)(page-&gt;data + indirect_offset));
+    } else if(block_idx &lt; 12 + 256 + 256*256) {
+        // 二级间接：两层查找
+        uint32_t indirect_block = inode-&gt;i_block[13];
+        auto page = m_fs-&gt;page_cache-&gt;get_page(PageKey{indirect_block});
+        uint32_t indirect_block_offset = ((block_idx - 12 - 256) % (256*256));
+        uint32_t double_indirect_block = *(uint32_t*)(page-&gt;data + indirect_block_offset*4);
+        auto page2 = m_fs-&gt;page_cache-&gt;get_page(PageKey{double_indirect_block});
+        uint32_t double_indirect_offset = (block_idx - 12 - 256) % 256;
+        return *((uint32_t*)(page2-&gt;data + double_indirect_offset*4));
+    }
+    return 0;
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">注意这里用了 <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">SimplePageCache</strong> 来缓存间接块的内容——避免每次读取文件数据都要先读取一级、二级间接块，显著减少磁盘 I/O。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">5. 块组描述符：管理块组的地图</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">每个块组有一个 <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">Group Descriptor</strong>，记录该块组的关键位置：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// ext2.h — 第141-151行
+struct Ext2GroupDesc {
+    uint32_t bg_block_bitmap;      // 块位图所在块号
+    uint32_t bg_inode_bitmap;      // inode 位图所在块号
+    uint32_t bg_inode_table;        // inode 表起始块号
+    uint16_t bg_free_blocks_count; // 空闲块数
+    uint16_t bg_free_inodes_count; // 空闲 inode 数
+    uint16_t bg_used_dirs_count;   // 已用目录数
+    // ...
+};</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">位图（Bitmap）</strong> 是 ext2 空间管理的核心：每个块组有一个<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">块位图</strong>（block bitmap）和一个<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;"> inode 位图</strong>（inode bitmap），用一位表示对应块/inode 是否已分配。分配新块时，从位图里找第一个 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">0</code>（空闲）即可；释放时，把对应位置 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">0</code>。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">allocate_block()</code>（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">ext2.cpp</code> 第287-313行）实现了一个<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">朴素的全盘扫描分配器</strong>：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// ext2.cpp — 第287-313行（简化）
+uint32_t Ext2FileSystem::allocate_block()
+{
+    auto block_buffer = new uint8_t[device-&gt;get_info().sector_size];
+    for(uint32_t i = super_block-&gt;first_data_block; i &lt; super_block-&gt;blocks_count; i++) {
+        device-&gt;read_block(i, block_buffer);
+        bool is_free = true;
+        for(size_t j = 0; j &lt; device-&gt;get_info().sector_size; j++) {
+            if(block_buffer[j] != 0) {   // 位图某位为1则块已占用
+                is_free = false;
+                break;
+            }
+        }
+        if(is_free) {
+            delete[] block_buffer;
+            return i;   // 返回第一个空闲块号
+        }
+    }
+    return 0;   // 没有空闲块
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">真实 Linux 的 ext2 分配器会优先在<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">同一块组</strong>内分配新块（减少寻道距离），并使用<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">块位图连续空闲区域预分配</strong>策略降低碎片化。wandos 的实现是教学版本，每次都从磁盘起始扫描。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">6. 读取 inode：从磁盘到内存</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">read_inode()</code> 是 ext2 里最核心的读取函数——给定 inode 号，从磁盘上找到对应 inode 并读取到内存。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">ext2 的 inode 表是<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">连续存放</strong>的inode 数组。给定 inode 号，可以直接算出它在哪一块、这一块的哪个偏移：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// ext2.cpp — 第216-256行
+Ext2Inode* Ext2FileSystem::read_inode(uint32_t inode_num)
+{
+    uint32_t block_size = super_block-&gt;block_size();
+    uint32_t inodes_per_block = block_size / super_block-&gt;inode_size;
+
+    // inode_num 从 1 开始，inode_table_block 是 inode 表起始块号
+    uint32_t block_num = (inode_num - 1) / inodes_per_block + group_desc.bg_inode_table;
+    uint32_t offset = (inode_num - 1) % inodes_per_block;
+
+    auto block_buffer = new uint8_t[block_size];
+    device-&gt;read_block(block_num, block_buffer);
+
+    auto inode = new Ext2Inode();
+    memcpy(inode, block_buffer + offset * super_block-&gt;inode_size, sizeof(Ext2Inode));
+    delete[] block_buffer;
+    return inode;
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">例如：block_size = 4096，inode_size = 128，则 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">inodes_per_block = 32</code>。inode #33 在：<br/>
+- <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">block_num = (33-1)/32 + bg_inode_table = 1 + bg_inode_table</code><br/>
+- <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">offset = (33-1)%32 = 0</code></p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">所以读取 inode 表的第 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">bg_inode_table + 1</code> 块，在块内偏移 0 处取 128 字节。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">根 inode（inode #2）</strong>的读取在 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">read_super_block()</code> 末尾（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">ext2.cpp</code> 第193-209行）：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// ext2.cpp — 第193-209行
+uint32_t inode_table_block = group_desc.bg_inode_table;
+uint32_t inodes_per_block = block_size / super_block-&gt;inode_size;
+uint32_t root_inode_offset = (EXT2_ROOT_INO - 1) % inodes_per_block * super_block-&gt;inode_size;
+
+uint8_t* inode_table_buffer = new uint8_t[block_size];
+device-&gt;read_block(inode_table_block, inode_table_buffer);
+memcpy(&amp;root_inodes, inode_table_buffer + root_inode_offset, sizeof(Ext2Inode));</code></pre></div>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">7. 打开文件：路径解析 + 目录项遍历</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">Ext2FileSystem::open()</code> 的路径解析（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">ext2.cpp</code> 第382-439行）是一个<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">逐层遍历</strong>的过程：从根 inode 开始，沿着路径的每个组件在目录里找下一层 inode：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// ext2.cpp — 第382-439行（精简）
+FileDescriptor* Ext2FileSystem::open(const char* path)
+{
+    uint32_t current_inode = EXT2_ROOT_INO;   // 从根 inode #2 开始
+
+    char* parts = strdup(path);
+    char* token = strtok(parts, "/");   // 按 '/' 分割路径
+
+    while(token) {
+        Ext2Inode* inode = read_inode(current_inode);
+
+        // 必须是目录
+        if(!inode || (inode-&gt;mode &amp; 0xF000) != 0x4000) {
+            delete inode;
+            return nullptr;
+        }
+
+        // 遍历目录的数据块，找匹配的子目录项
+        bool found = false;
+        for(uint32_t i = 0; i &lt; inode-&gt;blocks; i++) {
+            uint8_t* block = new uint8_t[block_size];
+            device-&gt;read_block(inode-&gt;i_block[i], block);
+
+            Ext2DirEntry* entry = (Ext2DirEntry*)block;
+            while((uint8_t*)entry &lt; block + block_size) {
+                if(entry-&gt;inode &amp;&amp;
+                   entry-&gt;name_len == strlen(token) &amp;&amp;
+                   memcmp(entry-&gt;name, token, entry-&gt;name_len) == 0) {
+                    current_inode = entry-&gt;inode;   // 进入下一层
+                    found = true;
+                    break;
+                }
+                entry = (Ext2DirEntry*)((uint8_t*)entry + entry-&gt;rec_len);
+            }
+            if(found) break;
+        }
+
+        delete[] block;
+        delete inode;
+        if(!found) return nullptr;
+        token = strtok(nullptr, "/");
+    }
+
+    return new Ext2FileDescriptor(current_inode, this);
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">目录项结构（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">Ext2DirEntry</code>）</strong>的设计非常节省空间：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// ext2.h — 第154-161行
+struct Ext2DirEntry {
+    uint32_t inode;           // inode 号（0 = 已删除）
+    uint16_t rec_len;         // 当前目录项总长度（到下一个目录项）
+    uint8_t name_len;         // 文件名实际长度
+    uint8_t file_type;        // 文件类型（FT_REG/FT_DIR等）
+    char name[EXT2_NAME_LEN]; // 文件名（最长255字节，不一定用满）
+};</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">关键点：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">rec_len</code> 不是文件名长度，而是"这个目录项占用多大"</strong>。下一个目录项的位置 = <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">当前目录项指针 + rec_len</code>。这允许目录项长度大于 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">4 + name_len</code>（因为 ext2 要求 4 字节对齐），也允许目录项之间有空闲空间（回收时合并）。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">8. 读文件：块设备 → 页缓存 → 用户缓冲区</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">Ext2FileDescriptor::read()</code> 的读取路径（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">ext2.cpp</code> 第718-752行）展示了 ext2 如何和 PageCache 配合：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">用户 buffer
+    ↑  memcpy
+页缓存 (SimplePageCache)
+    ↑  page_cache-&gt;get_page(PageKey{block_id})
+块设备 (BlockDevice)</code></pre></div>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// ext2.cpp — 第718-752行
+ssize_t Ext2FileDescriptor::read(void* buffer, size_t size)
+{
+    Ext2Inode* inode = m_fs-&gt;read_inode(m_inode);
+    uint32_t block_size = m_fs-&gt;device-&gt;block_size();
+    size_t bytes_remaining = inode-&gt;size - m_position;
+    size_t bytes_to_read = min(size, bytes_remaining);
+    size_t total_read = 0;
+
+    while(bytes_to_read &gt; 0) {
+        uint32_t inode_block_idx = m_position / block_size;
+        uint32_t data_offset = m_position % block_size;
+
+        // 关键：get_block_id 处理了直接/间接寻址
+        auto device_block_id = get_block_id(m_position / block_size, inode);
+        // 从页缓存读取（可能命中缓存，避免真正的磁盘 I/O）
+        auto page = m_fs-&gt;page_cache-&gt;get_page(PageKey{device_block_id});
+
+        size_t copy_size = min(block_size - data_offset, bytes_to_read);
+        memcpy(static_cast&lt;uint8_t*&gt;(buffer) + total_read,
+               page-&gt;data + data_offset, copy_size);
+
+        m_position += copy_size;
+        total_read += copy_size;
+        bytes_to_read -= copy_size;
+    }
+
+    delete inode;
+    return total_read;
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这里有三个层次：<br/>
+1. <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">inode</strong> 告诉你"文件内容在磁盘的哪些块里"<br/>
+2. <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">get_block_id</strong> 把文件内的块索引翻译成磁盘块号（一级/二级/三级间接寻址）<br/>
+3. <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">PageCache</strong> 缓存这些磁盘块，避免重复 I/O（读同一块时命中缓存）</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">9. 写文件：按需分配 + 间接块扩展</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">write()</code> 的实现（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">ext2.cpp</code> 第766-826行）比 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">read()</code> 更复杂，因为它需要<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">分配新块</strong>：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// ext2.cpp — 第766-826行（精简）
+ssize_t Ext2FileDescriptor::write(const void* buffer, size_t size)
+{
+    Ext2Inode* inode = m_fs-&gt;read_inode(m_inode);
+    size_t total_written = 0;
+
+    while(total_written &lt; size) {
+        uint32_t block_idx = m_position / block_size;
+
+        // 如果文件还没有这个块，就要分配新块
+        if(block_idx &gt;= inode-&gt;blocks) {
+            uint32_t new_block = m_fs-&gt;allocate_block();
+            if(!new_block) break;
+
+            inode-&gt;i_block[block_idx] = new_block;
+            inode-&gt;blocks++;
+        }
+
+        // 读取现有块（部分写入时需要保留其他内容）
+        uint8_t* block_data = new uint8_t[block_size];
+        if(block_offset &gt; 0 || (size - total_written) &lt; block_size) {
+            m_fs-&gt;device-&gt;read_block(inode-&gt;i_block[block_idx], block_data);
+        }
+
+        size_t write_size = min(size - total_written, block_size - block_offset);
+        memcpy(block_data + block_offset, src + total_written, write_size);
+        m_fs-&gt;device-&gt;write_block(inode-&gt;i_block[block_idx], block_data);
+
+        total_written += write_size;
+        m_position += write_size;
+        if(m_position &gt; inode-&gt;size) inode-&gt;size = m_position;
+        delete[] block_data;
+    }
+
+    m_fs-&gt;write_inode(m_inode, inode);
+    delete inode;
+    return total_written;
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">写文件时最复杂的场景是触发间接块分配</strong>：当写入超过 12 个块时，<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">i_block[12]</code>（一级间接块）还没有分配。<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">allocate_block()</code> 会分配一个新的磁盘块，然后 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">i_block[12]</code> 记录这个块号。以后再访问第 13+ 个文件块时，先读 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">i_block[12]</code> 指向的间接块，再从中取目标磁盘块号。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">10. mkdir：创建目录的完整流程</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">mkdir</code> 的实现（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">ext2.cpp</code> 第315-355行）演示了创建一个目录的完整步骤：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// ext2.cpp — 第315-355行
+int Ext2FileSystem::mkdir(const char* path)
+{
+    uint32_t new_inode = allocate_inode();   // 步骤1：分配 inode
+    if(!new_inode) return -1;
+
+    // 步骤2：初始化目录 inode
+    auto block_size = super_block-&gt;block_size();
+    Ext2Inode dir_inode{};
+    dir_inode.mode = 0x41FF;   // 目录权限
+    dir_inode.size = block_size;
+    dir_inode.blocks = 1;
+    dir_inode.i_block[0] = allocate_block();   // 分配数据块存 '.' 和 '..'
+
+    write_inode(new_inode, &amp;dir_inode);
+
+    // 步骤3：创建目录项 '.'（自引用）和 '..'（父目录）
+    uint8_t* block = new uint8_t[block_size];
+    Ext2DirEntry* self = (Ext2DirEntry*)block;
+    self-&gt;inode = new_inode;
+    self-&gt;name_len = 1;
+    self-&gt;rec_len = 12;
+    memcpy(self-&gt;name, ".", 1);
+
+    Ext2DirEntry* parent = (Ext2DirEntry*)(block + 12);
+    parent-&gt;inode = current_dir_inode;
+    parent-&gt;name_len = 2;
+    parent-&gt;rec_len = block_size - 12;
+    memcpy(parent-&gt;name, "..", 2);
+
+    device-&gt;write_block(dir_inode.i_block[0], block);
+    delete[] block;
+
+    // 步骤4：把新目录添加到父目录（待实现）
+    return 0;
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">每个目录创建时至少有 1 个数据块</strong>，里面至少包含两个目录项：<br/>
+- <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">.</code> 条目：inode = 自己（自引用）<br/>
+- <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">..</code> 条目：inode = 父目录</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这是实现 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">cd ..</code> 和 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">ls</code> 的基础——没有这两个目录项，shell 无法确定当前目录和父目录的关系。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">11. ext2 vs ext4：这些年文件系统发生了什么</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">ext2 简单高效，但有两个明显缺陷：</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">1. 崩溃一致性（Crash Consistency）</strong></p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">写文件时，如果数据块写完但 inode 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">i_block</code> 指针还没更新就崩溃，就会出现"孤儿 inode"——inode 说文件在某些块，但那些块实际上没有关联文件。如果 inode 位图更新了但数据块没写，则出现"磁盘空间泄漏"。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">ext4 通过<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">日志（Journal）</strong>解决：所有元数据修改先写日志（一个环形缓冲区），确认日志刷到磁盘后，才执行真正的写操作。崩溃后只需 replay 日志即可恢复一致状态。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">2. 碎片化（Fragmentation）</strong></p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">文件修改后，新数据可能写到离原数据很远的块里，增加磁盘寻道时间。ext2 没有在线碎片整理。ext4 通过<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">多块分配（multiblock allocation）</strong>和<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">延迟分配（delayed allocation）</strong>减少碎片：新数据先在内存里累积，再一次性分配连续块。</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;"># 查看 ext4 文件系统的碎片程度
+sudo e2fsck -fn /dev/sda1
+
+# 在线碎片整理（需要 ext4 文件系统）
+sudo e4defrag /dev/sda1</code></pre></div>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">12. 在 wandos 里跑通 ext2</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的 ext2 驱动已经能读取超级块和 inode、遍历目录、读写文件：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">cd wandos
+mkdir build &amp;&amp; cd build
+cmake .. &amp;&amp; make
+qemu-system-i386 -kernel build/wandos.bin</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">启动日志里应该看到类似输出：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">[ext2] 初始化文件系统 device:0x...
+read_super_block ret 1, super block:0x...
+read_super_block buffer...
+Ext2SuperBlock:
+  inodes_count: 1024
+  blocks_count: 65536
+  magic: 0xef53
+  blocks_per_group: 8192
+  inodes_per_group: 1024
+  block_size: 4096
+块组描述符 bg_inode_table=...
+Ext2 Group Descriptor:
+  bg_block_bitmap: 5
+  bg_inode_bitmap: 6
+  bg_inode_table: 7
+根目录inode信息：
+Ext2Inode:
+  mode: 0x41ed
+  size: 4096
+  blocks: 8
+  i_block[0]: 68
+  i_block[1]: 69
+  ...</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">可以用 VFS 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">open("/filename")</code> 读取 ext2 分区里的文件，数据会经过 PageCache 缓存。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">13. 踩坑与注意事项</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">坑1：block_size 和 sector_size 混淆</strong><br/>
+块设备通常以 512 字节扇区为单位，但 ext2 的"块"（block）是逻辑单位（通常 1024/2048/4096 字节）。代码里 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">device-&gt;get_info().sector_size</code> 是物理扇区大小，而 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">super_block-&gt;block_size()</code> 是 ext2 逻辑块大小。两者必须区分清楚，否则 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">read_inode</code> 里的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">block_num</code> 计算会出错。wandos 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">read_inode</code> 在 inode 表块号计算时用了 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">block_size</code>（正确），但 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">write_inode</code> 里用了 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">sector_size</code>（可能有问题）。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">坑2：间接块分配导致块号越界</strong><br/>
+当 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">block_idx &gt;= 12</code> 时，<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">get_block_id()</code> 会读取 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">i_block[12]</code> 指向的间接块。如果 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">i_block[12] == 0</code>（还没分配），<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">page_cache-&gt;get_page(PageKey{0})</code> 会把块号 0 当作磁盘块号去读取——块号 0 在 ext2 里是保留的引导块，读取可能失败或读到垃圾数据。真正的实现需要在 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">get_block_id</code> 里检查 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">i_block[idx]</code> 是否为 0，如果为 0 则先分配间接块。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">坑3：目录项 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">rec_len</code> 必须 4 字节对齐</strong><br/>
+ext2 的目录项长度必须是 4 的倍数。如果文件名长度不是 4 的倍数，<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">rec_len</code> 要补齐到 4 的倍数，否则下一个目录项的起始地址不对齐，导致解析错位。Linux 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">fs/ext2/namei.c</code> 里对 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">rec_len</code> 的计算比 wandos 复杂得多（有目录项回收、空闲空间合并等逻辑）。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">坑4：目录遍历时对 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">entry-&gt;rec_len == 0</code> 的处理</strong><br/>
+如果 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">rec_len == 0</code>，<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">while((uint8_t*)entry &lt; block + block_size)</code> 循环会永远停不下来（因为 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">entry + 0 == entry</code>）。wandos 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">iterate</code> 里加了这个检查（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">ext2.cpp</code> 第615-617行），但这是一个不应该在生产代码里出现的防御性判断——正常的目录项 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">rec_len</code> 永远不为 0。出现 0 通常意味着目录项结构被意外覆盖。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">14. 写在最后</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">ext2 是理解 Linux 文件系统的最佳起点：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">SuperBlock 定义了文件系统骨架，inode 管理文件元数据和数据块寻址，块组位图管理空间，目录项把文件名翻译成 inode 号</strong>。这套体系在 1993 年设计出来，到今天依然没有过时——ext4、xfs、btrfs 在元数据组织上都能看到 ext2 的影子。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的 ext2 实现（832行）覆盖了从块设备读取、SuperBlock 解析、inode 寻址、目录遍历到文件读写读写的完整链路。下一步可以探索的方向：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">添加日志支持（ext3）</strong>，或者<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">实现文件系统的崩溃恢复检查（e2fsck）</strong>。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">相关阅读</h2>
+<ul style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:disc;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">Linux Kernel Source: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">fs/ext2/super.c</code>（超级块读取）、<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">fs/ext2/inode.c</code>（inode 操作）、<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">fs/ext2/namei.c</code>（目录项操作）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos 源码: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">drivers/ext2.cpp</code>、<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">include/drivers/ext2.h</code>（完整实现，832行）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos 源码: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/fs/SimplePageCache.cpp</code>（页缓存，ext2 读写的中转站）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos 源码: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/fs/memfs.cpp</code>（内存文件系统，对比理解 VFS 的不同实现）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">https://github.com/zhangfuwen/wandos</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">下一篇：《从零写OS内核 | VFS——Linux 文件系统的统一抽象层》</li></ul>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">动手环节</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">想深入理解 ext2？动手实践：</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">今天的目标</strong>：追踪 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">open("/dir/file")</code> 的完整调用路径，理解从路径字符串到数据块的每一步。</p>
+<ol style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:decimal;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">下载 wandos</strong>：<br/>
+<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">bash
+   git clone https://github.com/zhangfuwen/wandos.git
+   cd wandos</code></p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">找到核心代码</strong>：</p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">SuperBlock 读取：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">drivers/ext2.cpp</code> 第 143-212 行</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">inode 读取：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">drivers/ext2.cpp</code> 第 216-256 行</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">路径解析：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">drivers/ext2.cpp</code> 第 382-439 行</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">间接寻址：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">drivers/ext2.cpp</code> 第 688-716 行</p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">实现作业</strong>：ext2 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">allocate_block()</code> 是全盘扫描实现的（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">ext2.cpp</code> 第 287-313 行），找到它并改写成<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">利用块位图分配</strong>的版本。真实的块位图在 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">group_desc.bg_block_bitmap</code> 块号处，每个 bit 对应一个块。分配时从位图里找第一个空闲块（bit=0），读取并更新。</p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">提交作业</strong>：Fork 仓库，提交你的改动，开一个 Pull Request。</p>
+</li></ol>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">提示</strong>：位图块本身也是一个块，所以分配位图块时要小心，不能把位图块本身分配给文件。</p>
+<hr/>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">仓库</strong>：https://github.com/golang12306/os-kernel-from-scratch</p></section>

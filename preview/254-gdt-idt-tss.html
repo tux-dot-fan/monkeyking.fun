@@ -1,0 +1,416 @@
+<section style="margin:0 auto;max-width:690px;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;color:#1f2937;font-size:16px;line-height:1.9;">
+<hr/>
+<p style="margin:1em 0;padding:0.88em 0.96em;background:#fff7e6;border:1px solid #ffe1a6;border-radius:8px;line-height:1.9;font-size:16px;color:#2b2f38;text-indent:0;box-shadow:0 2px 10px rgba(251,146,60,0.12);">前面几篇文章大量提到了一些"幕后英雄"：252（系统调用）提到 IDT、252（系统调用）提到 GDT 和 TSS、251（进程管理）提到 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">switch_to_user_mode</code> 需要 GDT 支持、250（Paging）提到 page fault 触发中断。但这些底层机制从未被专门讲解过。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这篇文章就来补全这块拼图：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">x86 硬件层面的特权级隔离和中断处理基础设施</strong>。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">没有这些，一切 OS 内核概念都无法真正落地：<br/>
+- 没有 GDT，CPU 不知道哪些内存区域是内核代码、哪些是用户代码<br/>
+- 没有 IDT，<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">int 0x80</code> 不知道跳到哪里<br/>
+- 没有 TSS，进程从用户态进入内核时，CPU 不知道内核栈在哪里</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的这套基础设施代码分布在 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">gdt.h</code>/<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">gdt.cpp</code>、<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">interrupt.h</code>、<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">interrupt.cpp</code>、<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">interrupt.asm</code> 里。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">1. GDT：Global Descriptor Table——CPU 如何理解内存布局</h2>
+<h3>1.1 为什么需要段描述符</h3>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">x86 有两种历史遗留的内存保护机制：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">段（Segment）</strong> 和 <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">页（Page）</strong>。页是现代 OS 的主流（250 讲过），但段仍然存在于 GDT 里——GDT 里的段描述符不用于分页模式下的地址翻译（现代 Linux 完全禁用段机制），但<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">段选择子（Selector）</strong>仍然被 CPU 用于<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">特权级检查</strong>和<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">跨段引用</strong>。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">简单说：即使页表完全控制了地址翻译，GDT 仍然在用——因为 CPU 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">CS</code>、<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">DS</code>、<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">SS</code> 等段寄存器存的不是地址，而是<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">选择子</strong>，CPU 通过选择子在 GDT 里查找到<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">描述符</strong>，然后用描述符里的信息做权限检查。</p>
+<h3>1.2 GDT 条目结构</h3>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">GDTEntry（8字节）：
+┌─────────────────────────────┬──────────┬───────────┐
+│ Base (32-bit)               │ Limit    │ Access    │
+│ [31:24][23:16][15:0]        │ [15:0]   │ [7:0]     │
+├─────────────────────────────┴──────────┴───────────┤
+│ Granularity(1B)  |  Flags    |  Base High (8-bit)   │
+└────────────────────────────────────────────────────┘
+
+Access Byte (8-bit)：
+  [7] P    - Present (必须=1)
+  [6:5] DPL - Descriptor Privilege Level (0=kernel, 3=user)
+  [4] S    - Descriptor Type (1=code/data, 0=system)
+  [3] Type - 代码=1, 数据=0
+  [2] C/E  - Conforming / Expand-down
+  [1] R/W  - Readable / Writable
+  [0] A    - Accessed</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的 GDT 定义（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">gdt.h</code>）：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">struct GDTEntry {
+    uint16_t limit_low;    // 段界限低16位
+    uint16_t base_low;     // 基址低16位
+    uint8_t  base_middle;  // 基址中间8位
+    uint8_t  access;       // 访问字节
+    uint8_t  granularity;  // 粒度 + 标志
+    uint8_t  base_high;    // 基址高8位
+};</code></pre></div>
+<h3>1.3 wandos 的 GDT 布局</h3>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 初始化 GDT 时建立了这些描述符（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">main.cpp</code> 第 143 行，<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">GDT::init()</code>）：</p>
+<table>
+<thead>
+<tr>
+<th>索引</th>
+<th>选择子</th>
+<th>名称</th>
+<th>类型</th>
+<th>DPL</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>0x00</td>
+<td>NULL</td>
+<td>-</td>
+<td>-</td>
+<td>必须为 0，空描述符</td>
+</tr>
+<tr>
+<td>1</td>
+<td>0x08</td>
+<td>内核代码段</td>
+<td>代码</td>
+<td>Ring 0</td>
+<td>基址=0，界限=4GB</td>
+</tr>
+<tr>
+<td>2</td>
+<td>0x10</td>
+<td>内核数据段</td>
+<td>数据</td>
+<td>Ring 0</td>
+<td>基址=0，界限=4GB</td>
+</tr>
+<tr>
+<td>3</td>
+<td>0x1B</td>
+<td>用户代码段</td>
+<td>代码</td>
+<td>Ring 3</td>
+<td>基址=0，界限=4GB</td>
+</tr>
+<tr>
+<td>4</td>
+<td>0x23</td>
+<td>用户数据段</td>
+<td>数据</td>
+<td>Ring 3</td>
+<td>基址=0，界限=4GB</td>
+</tr>
+<tr>
+<td>5+</td>
+<td>每 CPU 一个</td>
+<td>TSS 描述符</td>
+<td>系统(TSS)</td>
+<td>Ring 0</td>
+<td>存内核栈指针</td>
+</tr>
+</tbody>
+</table>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">注意</strong>：内核代码段和数据段的基址都是 0，界限是 4GB——这意味着<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">在分页模式下，段机制实际上不限制地址</strong>，所有地址翻译全由页表完成。段选择子的主要作用现在是<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">提供 DPL（特权级）信息</strong>。</p>
+<h3>1.4 GDTR 寄存器</h3>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">GDT 的地址和大小需要加载到 CPU 的 <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">GDTR 寄存器</strong>里：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// gdt.h
+struct GDTPointer {
+    uint16_t limit;   // GDT 大小 - 1
+    uintptr_t base;    // GDT 线性基址
+} __attribute__((packed));
+
+// 加载 GDTR
+asm volatile("lgdt [gdtr_pointer]");</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">lgdt</code> 指令把 GDT 的物理地址告诉 CPU，之后 CPU 就能用段选择子（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">0x08</code>、<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">0x1B</code> 等）在 GDT 里查描述符了。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">2. TSS：Task State Segment——每个 CPU 一个的内核栈快照</h2>
+<h3>2.1 为什么需要 TSS</h3>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">当 CPU 从用户态（Ring 3）通过 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">int 0x80</code> 进入内核（Ring 0）时，会发生<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">特权级切换</strong>。CPU 需要知道 Ring 0 的栈在哪里——这个信息存在 <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">TSS（Task State Segment）</strong>里。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">更准确地说：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">TSS 里的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">esp0</code> 字段，存放着当前进程的 Ring 0（内核）栈指针</strong>。当 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">int</code> 指令触发从 Ring 3 到 Ring 0 的切换时，CPU 自动从 TSS 读取 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">esp0</code> 的值，切换到内核栈。</p>
+<h3>2.2 TSS 结构</h3>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// gdt.h — TSS 条目结构（TSS 本身是个内存块）
+struct TSSEntry {
+    uint32_t prev_tss; // 上一个 TSS 链接（用于硬件任务切换，wandos 不使用）
+    uint32_t esp0;     // ★ Ring 0 栈指针（！每次 syscall/trap 进入内核时 CPU 自动加载）
+    uint32_t ss0;      // Ring 0 栈段（通常 = 0x10 = 内核数据段选择子）
+    uint32_t esp1, ss1, esp2, ss2;   // 其他特权级的栈（未使用）
+    uint32_t cr3;      // 页目录基址（切换地址空间时 CPU 自动加载）
+    uint32_t eip, eflags, eax, ecx, edx, ebx;
+    uint32_t esp, ebp, esi, edi;
+    uint32_t es, cs, ss, ds, fs, gs;
+    uint32_t ldt;       // LDT 选择子
+    uint16_t trap;      // 调试陷阱标志
+    uint16_t iomap_base; // I/O 位图基址
+};</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的 TSS 声明（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">gdt.h</code>）：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">class GDT {
+    static TSSEntry tss[MAX_CPUS];   // 每个 CPU 一个 TSS
+    static GDTEntry entries[6 + MAX_CPUS];
+};</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">注意 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">MAX_CPUS</code>——<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">每个 CPU 核心都有自己独立的 TSS</strong>。在多核系统里，CPU 0 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">tss[0].esp0</code> 指向 CPU 0 当前运行进程的 esp0，CPU 1 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">tss[1].esp0</code> 指向 CPU 1 当前运行进程的 esp0。进程切换时，需要更新<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">当前 CPU 的 TSS</strong>：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// process.cpp — restore_context()
+void ProcessManager::restore_context(uint32_t int_num, uint32_t* esp)
+{
+    auto cpu = arch::apic_get_id();   // 获取当前 CPU ID
+    GDT::updateTSS(cpu, next-&gt;stacks.esp0, KERNEL_DS);  // 更新当前 CPU 的 esp0
+    GDT::updateTSSCR3(cpu, next-&gt;regs.cr3);               // 更新 TSS 的 cr3
+}</code></pre></div>
+<h3>2.3 GDT 里的 TSS 描述符</h3>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">TSS 本身也需要在 GDT 里注册——TSS 有自己的 GDT 描述符类型：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// access byte for TSS in GDT
+// P=1, DPL=00, S=0, Type=9 (32-bit TSS, busy flag=0)
+#define GDT_TYPE_TSS 0x09</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">GDT::setEntry()</code> 把 TSS 的基址和界限写入 GDT 的对应条目，然后用 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">loadTR(cpu)</code>（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">ltr</code> 指令）把对应的选择子加载到 CPU 的 <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">TR（Task Register）</strong>——这样 CPU 就知道去哪个内存位置找 TSS 了。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">3. IDT：Interrupt Descriptor Table——中断向量的门</h2>
+<h3>3.1 IDT 的本质</h3>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">IDT 和 GDT 本质相同——都是"描述符表"，但 IDT 存的不是内存段，而是<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">中断处理入口</strong>。当 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">int n</code>、<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">Page Fault</code>、<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">Div0</code> 等事件发生时，CPU 用中断号 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">n</code> 做索引，在 IDT 里找一个 <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">Gate Descriptor</strong>，然后跳到 Gate 指定地址执行。</p>
+<h3>3.2 IDT Gate 类型</h3>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">x86 支持三种门（Gate）：</p>
+<table>
+<thead>
+<tr>
+<th>门类型</th>
+<th>Type 值</th>
+<th>用途</th>
+<th>wandos 用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">任务门（Task Gate）</strong></td>
+<td>5</td>
+<td>触发硬件任务切换（古老机制，OS 不使用）</td>
+<td>❌</td>
+</tr>
+<tr>
+<td><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">中断门（Interrupt Gate）</strong></td>
+<td>6</td>
+<td>调用中断处理程序，<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">进入时自动关中断</strong>（IF=0）</td>
+<td>✅ <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">0xEE</code> 属性</td>
+</tr>
+<tr>
+<td><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">陷阱门（Trap Gate）</strong></td>
+<td>7</td>
+<td>调用处理程序，<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">保持中断开启</strong></td>
+<td>❌</td>
+</tr>
+</tbody>
+</table>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的所有 IDT 条目都用中断门（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">0xEE</code> = Present + DPL=3 + 32-bit Interrupt Gate）：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// main.cpp — 设置 IDT 条目
+IDT::setGate(INT_SYSCALL,     (uint32_t)syscall_interrupt, 0x08, 0xEE);
+IDT::setGate(INT_PAGE_FAULT,  (uint32_t)page_fault_interrupt, 0x08, 0xEE);
+IDT::setGate(IRQ_TIMER,       (uint32_t)timer_interrupt, 0x08, 0xEE);
+IDT::setGate(IRQ_KEYBOARD,    (uint32_t)keyboard_interrupt, 0x08, 0xEE);</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">属性字节 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">0xEE</code> 的分解：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">0xEE = 1110_1110
+  P=1    (Present)
+  DPL=3  (用户态可触发)
+  0=0    (Reserved)
+  1=1    (存储在 IDT)
+  type=6 (Interrupt Gate, 32-bit)</code></pre></div>
+<h3>3.3 IDTR 寄存器</h3>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">和 GDTR 一样，IDT 的地址通过 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">lidt</code> 指令加载到 <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">IDTR 寄存器</strong>：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// main.cpp — 第227行
+IDT::loadIDT();</code></pre></div>
+<h3>3.4 中断号速览</h3>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的 IDT 覆盖了三大类中断（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">interrupt.h</code>）：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">0x00 - 0x1F  → CPU 异常（硬件自动触发）
+  0x00  除零错误
+  0x06  无效操作码
+  0x0D  通用保护错误（GP Fault）
+  0x0E  页错误（Page Fault） ★
+  ...
+
+0x20 - 0x2F  → PIC/APIC 硬件 IRQ
+  0x20  定时器（IRQ0）
+  0x21  键盘（IRQ1）
+  0x2E  ATA 硬盘（IRQ14）
+  ...
+
+0x30 - 0x3F  → APIC 特定和自定义
+  0x30  APIC 定时器
+  0x3F  IPI（处理器间中断）
+  ...
+
+0x80            → 系统调用（Linux 传统）
+  int 0x80 触发</code></pre></div>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">4. 中断处理流程：从硬件触发到 C 函数</h2>
+<h3>4.1 完整硬件 → 软件路径</h3>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">以<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">定时器中断</strong>（IRQ0）为例，完整路径：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">1. APIC/PIC 硬件检测到定时器事件
+2. APIC 把中断号 0x20 送到 CPU
+3. CPU 检查当前特权级：
+   - 如果是从用户态来的，先查 IDT[0x20] 的 DPL
+   - DPL=3，权限够，可以进入
+4. CPU 读取 IDT[0x20] 的 Gate Descriptor
+   - 得到代码段选择子(0x08) 和 处理程序地址
+5. CPU 从 TSS 读取 esp0（内核栈指针）
+   - 把当前 SS、ESP、EFLAGS、CS、EIP 压到内核栈
+   - 如果发生特权级切换，压入 error code（一些中断有）
+6. CPU 加载 CS:EIP = 0x08 : timer_interrupt 地址（汇编入口）</code></pre></div>
+<h3>4.2 汇编入口：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">idtentry</code> 宏</h3>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">interrupt.asm</code> 定义了 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">idtentry</code> 宏，生成每个中断的汇编入口：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">; interrupt.asm — idtentry 宏定义
+%macro idtentry 3  ; vector, asm_label, c_handler
+[global %2]
+%2:
+    cli                          ; ★ 关中断（中断门自动关，硬件保证）
+    SAVE_REGS_FOR_CONTEXT_SWITCH %1  ; 保存寄存器到当前进程内核栈
+
+    push 0                       ; 错误码（某些中断有，某些没有，统一压 0）
+    push %1                      ; 中断号
+    call %3                      ; 调用 C 函数 handleInterrupt(interrupt)
+
+    ; C 函数里已经调用了 apic_send_eoi（发送中断结束信号）
+
+    RESTORE_REGS_FOR_CONTEXT_SWITCH %1  ; 恢复寄存器
+    sti                          ; 开中断
+    iretd                        ; 从中断返回
+%endmacro
+
+; 使用宏生成各个中断入口
+idtentry 0x20, timer_interrupt, handleInterrupt
+idtentry 0x21, keyboard_interrupt, handleInterrupt</code></pre></div>
+<h3>4.3 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">SAVE_REGS_FOR_CONTEXT_SWITCH</code> 宏</h3>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这个宏的关键操作（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">interrupt.asm</code>）：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">%macro SAVE_REGS_FOR_CONTEXT_SWITCH 1
+    push gs; push fs; push es; push ds  ; 段寄存器
+    pushad                               ; ★ 8个通用寄存器（EAX,ECX,EDX,EBX,ESP,EBP,ESI,EDI）
+    push esp                             ; 指向保存的栈帧
+    push %1                              ; 中断号
+    mov ax, 0x10                         ; 内核数据段选择子
+    mov ds, ax; mov es, ax; mov fs, ax; mov gs, ax  ; 确保用内核数据段
+    call save_context_wrapper            ; 调用 C 层保存上下文
+    add esp, 8                          ; 清理两个 push
+%endmacro</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">压栈的顺序和内容</strong>（对应 251 讲的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">save_context</code>）：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">内核栈（从上往下生长）：
+  ──────────────────── ← esp（压入 pushad 之前的值）
+  [gs] [fs] [es] [ds]
+  [eax][ecx][edx][ebx]     ← pushad 压入
+  [esp][ebp][esi][edi]
+  [error code] = 0
+  [interrupt number] = %1
+  ──────────────────── ← 此时 esp 指向 interrupt number</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这就是 251 讲的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">save_context(int_num, esp*)</code> 里的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">esp</code> 参数指向的位置——<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">中断发生时的内核栈顶部</strong>。</p>
+<h3>4.4 C 层处理：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">handleInterrupt()</code></h3>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// interrupt.cpp — handleInterrupt()
+extern "C" void handleInterrupt(uint32_t interrupt)
+{
+    auto&amp; im = Kernel::instance().interrupt_manager();
+    if(im.get_controller()) {
+        im.get_controller()-&gt;current_interrupt = interrupt;
+    }
+
+    if(im.handlers[interrupt]) {
+        im.handlers[interrupt]();   // ★ 调用注册的 handler 函数
+    } else {
+        debug_rate_limited("Unhandled interrupt %d\n", interrupt);
+    }
+
+    im.sendEOI();   // 告诉 APIC/PIC 中断处理完成
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">handlers[interrupt]</code> 数组是 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">InterruptManager</code> 在 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">init()</code> 时注册的——这和 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">SyscallManager</code> 的分发表模式完全一致：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">给定一个编号，查表，调用对应的处理函数</strong>。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">5. Page Fault：最复杂的异常处理</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">Page Fault（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">INT_PAGE_FAULT = 0x0E</code>）是最特殊的 CPU 异常之一：它是<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">唯一一个在 IDT 里没有 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">idtentry</code> 宏生成处理入口</strong>的中断——因为它需要额外读取 <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">CR2 寄存器</strong>。</p>
+<h3>5.1 为什么 Page Fault 不走 idtentry</h3>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">Page Fault 自动压入栈的错误码包含丰富信息：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">Page Fault 栈帧：
+  [gs][fs][es][ds]
+  [eax][ecx][edx][ebx]
+  [esp][ebp][esi][edi]
+  [error code]  ← 页 fault 有特殊错误码（不在栈上，由 CPU 额外压）
+  [interrupt number] = 0x0E
+  ──────────────────────
+  CR2 寄存器    ← 存放触发 fault 的线性地址（faulting address）
+                 CPU 自动把这个地址加载到 CR2，不在栈上，需要手动读取</code></pre></div>
+<h3>5.2 汇编入口：专用处理</h3>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">; interrupt.asm — page_fault_interrupt
+[global page_fault_interrupt]
+page_fault_interrupt:
+    cli
+    mov eax, [esp+4]           ; 从栈上取错误码（页 fault 有错误码）
+    mov [page_fault_errno], eax
+    SAVE_REGS                  ; 保存寄存器（不包含上下文切换）
+
+    mov eax, cr2               ; ★ 读取 CR2——故障的线性地址
+    push eax                   ; 故障地址作为第二参数
+    push dword [page_fault_errno]  ; 错误码作为第一参数
+    call page_fault_handler
+    add esp, 8
+
+    ; 关键：写回 CR3 触发 TLB 刷新！
+    mov eax, cr3
+    mov cr3, eax              ; ★ TLB 刷新——让重新加载的页表生效
+
+    RESTORE_REGS
+    sti
+    iretd</code></pre></div>
+<h3>5.3 CR3 写回刷新 TLB</h3>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">为什么 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">mov cr3, eax</code> 能刷新 TLB？<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">因为 CR3 是页目录基址寄存器</strong>——每次修改页表后，必须刷新 TLB（Translation Lookaside Buffer，CPU 内部的页表缓存），否则 CPU 可能继续用旧的（已缓存的）页表项。写入 CR3 会<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">使整个 TLB 失效</strong>，是最简单粗暴的刷新方式。Linux 在高并发场景下会用 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">invlpg</code> 指令只刷新单个页的 TLB 项，但 wandos 直接用 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">mov cr3, cr3</code> 全量刷新。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">6. 特权级检查：Ring Protection</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">x86 的 Ring Protection（四级特权级）通过<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">选择子的 RPL + 描述符的 DPL</strong> 两层检查实现。</p>
+<h3>6.1 特权级规则</h3>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">当 CPU 执行跨特权级访问（访问段描述符或调用门）时：
+  → MAX(CPL, RPL) ≤ DPL 才允许
+
+CPL = Current Privilege Level（CS 选择子的低2位，Ring 0-3）
+RPL = Requested Privilege Level（访问时用的选择子的低2位）
+DPL = Descriptor Privilege Level（被访问的描述符的 DPL）</code></pre></div>
+<h3>6.2 int 指令的特权级检查</h3>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">int 0x80</code> 执行时，CPU 检查：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">1. IDT[0x80] 的 DPL ≥ CPL（当前特权级）？
+   → DPL=3, CPL=3，允许 ✓
+
+2. IDT[0x80] 的 P=1（Present）？
+   → Present ✓
+
+3. 检查通过后，CPU 从 TSS 加载新 esp0（新栈）</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这就是为什么用户态能触发 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">int 0x80</code> 但不能触发 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">int 0x0D</code>（GP Fault，DPL=0）——GP Fault 是内核用来报告用户态错误的，<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">不应该被用户态主动触发</strong>。</p>
+<h3>6.3 从 Ring 3 到 Ring 0 的栈切换</h3>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">当 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">int 0x80</code> 从用户态进入内核时，CPU 自动执行：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">1. 读取 IDT[0x80] → 得到目标代码段选择子 0x08（DPL=0）
+2. 发现 DPL(0) &lt; CPL(3) → 特权级切换
+3. 从 TR 寄存器找到当前 CPU 的 TSS
+4. 从 TSS.esp0 读取 Ring 0 的栈指针
+5. 在 Ring 0 栈上压入：SS, ESP, EFLAGS, CS, EIP（用户态的）
+6. 切换到 Ring 0 栈，执行 0x08:syscall_interrupt</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这就是 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">switch_to_user_mode</code>（251）要更新 TSS.esp0 的原因：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">如果不更新 TSS.esp0，下次 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">int 0x80</code> 进来时会用旧的（可能是错误的）内核栈</strong>。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">7. APIC：高级可编程中断控制器</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 支持两种中断控制器：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">PIC8259（老式，IBM PC/AT 时代的 8259A 芯片）</strong>和<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">APIC（Advanced PIC，现代多核系统）</strong>。</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// interrupt.cpp — init()
+void InterruptManager::init(ControllerType type) {
+    if(type == ControllerType::PIC8259) {
+        controller = new arch::PIC8259();
+    } else {
+        controller = new arch::APICController();  // wandos 默认用 APIC
+    }
+    controller-&gt;init();
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">APIC 相比 PIC 的优势：<br/>
+- <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">多核支持</strong>：每个 CPU 核有独立的 Local APIC，可以处理<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">处理器间中断（IPI）</strong>，用于调度、CPU 热插拔等<br/>
+- <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">更灵活的中断路由</strong>：中断路由由软件控制，不依赖固定引脚<br/>
+- <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">更多向量</strong>：APIC 支持 256 个向量（0-255），PIC 只有 16 个（需要重映射）</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">APIC_TIMER_VECTOR = 0x30</code>，比 PIC 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">IRQ_TIMER = 0x20</code> 大——因为 APIC 有自己的中断向量空间。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">8. 动手环节</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">今天的目标</strong>：追踪一次 Page Fault，从触发到解决的完整路径，理解 x86 中断和异常处理机制。</p>
+<ol style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:decimal;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">阅读核心代码</strong>（wandos）：</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">汇编中断入口：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">arch/x86/interrupt.asm</code>（完整阅读，重点看 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">idtentry</code> 宏、<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">SAVE_REGS_FOR_CONTEXT_SWITCH</code>、<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">syscall_interrupt</code>、<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">page_fault_interrupt</code>）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">C 中断处理：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">arch/x86/interrupt.cpp</code>（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">handleInterrupt</code>）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">GDT/TSS 定义：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">include/arch/x86/gdt.h</code></li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">IDT 初始化：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/core/main.cpp</code> 第 210-227 行</p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">追踪作业</strong>：追踪以下场景中 CPU 和内存管理器的完整行为：</p>
+</li></ol>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">场景</strong>：用户进程尝试访问地址 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">0x40400000</code>（用户空间），但该地址尚未被映射（没有被 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">allocate_area</code> 分配）。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">请回答</strong>：<br/>
+   1. CPU 执行 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">mov eax, [0x40400000]</code> 时，CPU 内部做了什么？（提示：线性地址 → PD/PT 查找 → PDE/PTE 检查）<br/>
+   2. PDE 或 PTE 的 Present 位为 0，CPU 触发哪个中断向量号？<br/>
+   3. CPU 把哪些值压入内核栈？（提示：page_fault_interrupt 的栈帧）<br/>
+   4. <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">page_fault_handler</code> 收到哪两个参数？<br/>
+   5. 操作系统如何决定是"给这个地址分配物理页并映射"还是"杀死进程"？（提示：检查访问的地址是否在进程的合法 VMA 范围内）<br/>
+   6. <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">mov cr3, eax</code> 刷新 TLB 后，进程重新执行那条访问指令，这次会发生什么？</p>
+<ol style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:decimal;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">附加题</strong>：wandos 目前没有实现 page_fault_handler 的完整逻辑（只有 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">log_debug</code>）。查找 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">page_fault_handler</code> 的定义位置，阅读其实现（或空实现），思考如果要实现完整的 page fault 处理，需要：</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">怎么知道 fault 的地址在哪个进程的地址空间里？</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">怎么找到对应的 VMA（虚拟内存区域）？</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">COW 页的 fault（共享页被写入）怎么处理？</li></ol>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">相关阅读</h2>
+<ul style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:disc;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos 源码: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">arch/x86/interrupt.asm</code>（汇编中断入口，完整）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos 源码: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">arch/x86/interrupt.cpp</code>（C 中断处理，<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">handleInterrupt</code>）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos 源码: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">include/arch/x86/interrupt.h</code>（中断向量定义）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos 源码: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">include/arch/x86/gdt.h</code>（GDT/TSS/GDTPointer 结构）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos 源码: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/core/main.cpp</code>（GDT init、IDT init 和 setGate，第 143、210-227 行）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos 源码: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/process/process.cpp</code>（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">restore_context</code> 更新 TSS esp0，251 讲过）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos 源码: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/memory/paging.cpp</code>（Page Fault 触发、TLB，250 讲过）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">Intel SDM Vol.3 Chapter 5（中断和异常）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">Intel SDM Vol.3 Chapter 6（任务切换）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">https://github.com/zhangfuwen/wandos</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">仓库：https://github.com/golang12306/os-kernel-from-scratch</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">上一篇：《从零写OS内核 | VFS——虚拟文件系统，Linux 的"一切皆文件"是如何实现的》</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">下一篇预告：《从零写OS内核 | SMP：多核处理器的初始化与同步》</li></ul>
+<hr/>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">作者</strong>：golang12306<br/>
+<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">相关项目</strong>：https://github.com/zhangfuwen/wandos<br/>
+<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">系列目录</strong>：https://github.com/golang12306/os-kernel-from-scratch</p></section>

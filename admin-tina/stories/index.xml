@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Stories on MonkeyKing CMS</title>
+    <link>/cms/stories/</link>
+    <description>Recent content in Stories on MonkeyKing CMS</description>
+    <generator>Hugo -- gohugo.io</generator>
+    <language>en-us</language>
+    <lastBuildDate>Mon, 01 Jan 2024 00:00:00 +0000</lastBuildDate><atom:link href="/cms/stories/index.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>Sample Story Title</title>
+      <link>/cms/stories/sample-story/</link>
+      <pubDate>Mon, 01 Jan 2024 00:00:00 +0000</pubDate>
+      
+      <guid>/cms/stories/sample-story/</guid>
+      <description>Sample Story This is a sample story managed by TinaCMS.</description>
+    </item>
+    
+  </channel>
+</rss>

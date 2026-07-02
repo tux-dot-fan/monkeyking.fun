@@ -1,0 +1,216 @@
+<section style="margin:0 auto;max-width:690px;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;color:#1f2937;font-size:16px;line-height:1.9;">
+<p style="margin:1em 0;padding:0.88em 0.96em;background:#fff7e6;border:1px solid #ffe1a6;border-radius:8px;line-height:1.9;font-size:16px;color:#2b2f38;text-indent:0;box-shadow:0 2px 10px rgba(251,146,60,0.12);">你有没有遇到过这种情况：新买电脑，系统却只显示一半内存；或者老电脑加了内存条，系统根本不认。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这背后的问题是：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">操作系统是怎么知道机器里有多少内存的？</strong></p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">BIOS 在开机自检（POST）时会探测内存，但这个信息怎么传给操作系统？这就引出了今天的主角——<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">e820 内存地图</strong>。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">e820 是什么</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">e820</strong> 是一套 BIOS 留给操作系统的内存布局接口，全称叫 <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">INT 15h AX=E820h</strong>。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">为什么叫 e820？因为这是 x86 BIOS 中断 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">0x15</code> 的一个功能号——<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">AX = 0xE820</code>。操作系统调用这个中断，BIOS 就返回一个<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">内存区域列表</strong>，告诉内核：哪段地址有内存、哪段是保留的、哪段是 ACPI 数据区。</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">e820 内存地图示意（一台 8GB 电脑）
+┌─────────────────────────┬──────────────────────┐
+│ 0x00000000-0x0009FFFF  │ Conventional RAM     │ ← 可用：640KB 传统内存
+│ 0x000A0000-0x000FFFFF  │ Reserved (VGA/ROM)   │ ← 保留：显存、BIOS
+│ 0x00100000-0xDFEDFFFF  │ Available RAM        │ ← 可用：约 3.5GB
+│ 0xDFEE0000-0xDFEFFFFF  │ ACPI Tables          │ ← ACPI 表
+│ 0xDFFF0000-0xFFFFFFFF │ Reserved             │ ← 保留：高内存区
+└─────────────────────────┴──────────────────────┘</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">每个区域有一个 <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">type</strong>（类型）：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">E820_RAM</code>、<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">E820_RESERVED</code>、<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">E820_ACPI</code>、<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">E820_NVS</code>。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">INT 15h E820 的调用方式</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这个中断用起来很直接：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// 简化版 e820 调用
+struct e820_entry {
+    unsigned long long addr;    // 区域起始地址
+    unsigned long long size;    // 区域大小
+    unsigned int type;          // 类型：1=RAM, 2=Reserved, 3=ACPI, 4=NVS
+    unsigned int ext_attrs;     // 扩展属性（很少用）
+};
+
+int query_e820(struct e820_entry *entries, int max_entries) {
+    unsigned int next_chunk = 0;   // 下一次调用从这个地址继续
+    int count = 0;
+
+    for (int i = 0; i &lt; max_entries; i++) {
+        struct_regs regs;
+        regs.eax = 0xE820;                // 功能号
+        regs.ebx = next_chunk;            // 延续标记（第一次调用为 0）
+        regs.ecx = sizeof(struct e820_entry);
+        regs.edx = 0x534D4150;            // 固定签名 'SMAP'
+        regs.edi = (unsigned int) &amp;entries[i];
+        regs.eflags = 0;                  // 必须清零
+
+        int_call(0x15, &amp;regs);
+
+        if (regs.eax != 0x534D4150)       // 返回不是 'SMAP' → 不支持
+            return -1;
+        if (regs.ebx == 0)                 // ebx=0 表示最后一组
+            break;
+
+        next_chunk = regs.ebx;            // 保存继续标记，供下次调用
+        count++;
+    }
+    return count;
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">关键字段解读</strong>：</p>
+<ul style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:disc;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">EBX</code>：第一次调用传 0，BIOS 返回一个"继续标记"（非 0），下次调用时原封不动传回去，直到 BIOS 返回 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">EBX=0</code>（所有区域都返回完了）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">ECX</code>：告诉 BIOS 输出缓冲区多大（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">sizeof(e820_entry)</code> 通常是 20 或 24 字节）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">EDX</code>：必须固定是 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">0x534D4150</code>（'SMAP'），是 BIOS 用来确认操作系统支持 e820 的握手信号</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">EAX</code>：BIOS 返回时如果是 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">0x534D4150</code>，说明这次调用有有效数据</li></ul>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">为什么需要"继续标记"</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">因为 1990 年代的 BIOS 没有足够的寄存器空间一次返回所有内存区域，所以 BIOS 采用"分段返回"策略：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">调用 1：返回区域 1，EBX=5
+调用 2：EBX=5 → 返回区域 2，EBX=12
+调用 3：EBX=12 → 返回区域 3，EBX=0（结束）</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">EBX=0</code> 时说明所有区域都返回完了。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">GRUB 怎么把 e820 信息传给内核</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">上一篇文章讲了 Multiboot 协议。Multiboot 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">multiboot_info</code> 结构里，有一个字段专门传 e820：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// multiboot.h 里的相关字段
+struct multiboot_info {
+    // ...
+    unsigned int flags;              // bit 6 = 1 表示有 mmap_length/mmap_addr
+    unsigned long mmap_length;        // e820 数组的总字节数
+    unsigned long mmap_addr;         // e820 数组的地址
+    // ...
+};</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">GRUB 在加载内核前已经调用过 BIOS INT 15h E820，把所有内存区域存在一块内存里，然后把<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">这块内存的地址和大小</strong>通过 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">multiboot_info</code> 传给内核。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">所以内核不需要再调用 BIOS——GRUB 已经把脏活干完了。</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">GRUB 的工作：
+BIOS INT 15h E820 → GRUB 解析 → 存入内存 → 通过 multiboot_info 传给内核</code></pre></div>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">Linux 怎么用 e820 建页表</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">拿到 e820 地图后，内核要做的第一件事：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">把可用内存区域全部建立页表映射</strong>。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">Linux 在 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">arch/x86/kernel/e820.c</code> 里处理这个：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// 简化版 e820 处理
+void __init install_e820_map(struct e820_entry *entries, int n) {
+    for (int i = 0; i &lt; n; i++) {
+        if (entries[i].type != E820_RAM)
+            continue;                        // 只映射可用内存
+
+        unsigned long start = entries[i].addr;
+        unsigned long end   = start + entries[i].size;
+
+        // 对齐到页面大小（通常是 4KB）
+        start = round_up(start, PAGE_SIZE);
+        end   = round_down(end, PAGE_SIZE);
+
+        if (start &gt;= end)
+            continue;
+
+        // 调用 memblock_add 把这段内存注册到早期分配器
+        add_memory_region(start, end - start, E820_RAM);
+    }
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">页表建立的规则</strong>：<br/>
+- 从 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">end</code> 开始向上扫描（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">memblock_alloc</code> 分配页表用的 GFP 标志是 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">GFP_KERNEL | __GFP_HIGHMEM</code>）<br/>
+- 对于 4KB 页，一个 4GB 空间需要 4 个页目录（PML4）→ 每个 PDE/PTE 覆盖 2MB（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">PS</code> 位）时，只需要 2048 个 PTE</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">Linux 实践：查看你的 e820 地图</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">在 Linux 系统里可以直接看 e820 地图——它就在 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">/sys/firmware/memmap</code> 里：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;"># 方法 1：直接读 /sys/firmware/memmap
+ls -la /sys/firmware/memmap/
+cat /sys/firmware/memmap/0/start
+cat /sys/firmware/memmap/0/end
+cat /sys/firmware/memmap/0/type
+
+# 方法 2：dmesg 里的早期日志
+dmesg | grep -i "e820\|memory"
+
+# 方法 3：用 iomem 看地址布局
+cat /proc/iomem | head -30</code></pre></div>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;"># dmesg 典型输出：
+[    0.000000] BIOS-e820: [mem 0x0000000000000000-0x000000000009ffff] usable
+[    0.000000] BIOS-e820: [mem 0x0000000000100000-0x00000000ddfff] usable
+[    0.000000] BIOS-e820: [mem 0x00000000df000000-0x00000000dfffffff] reserved
+[    0.000000] BIOS-e820: [mem 0x00000000e0000000-0x00000000efffffff] usable</code></pre></div>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">从零实现：wandos 的内存初始化</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 目前没有完整的 e820 解析逻辑。它的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">boot.asm</code> 直接把控制权交给 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel_main()</code>，<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">没有解析 GRUB 传递的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">multiboot_info</code></strong>。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 如果要加 e820 支持，应该这样做：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// wandos 伪实现：kernel_main() 里加内存探测
+extern "C" void kernel_main(void) {
+    // 从 GRUB 传递的 multiboot_info 读取 e820
+    multiboot_info *mb_info = (multiboot_info *) 0x8000;
+
+    if (mb_info-&gt;flags &amp; (1 &lt;&lt; 6)) {        // bit 6 = mmap
+        e820_entry *entries = (e820_entry *) mb_info-&gt;mmap_addr;
+        int n = mb_info-&gt;mmap_length / sizeof(e820_entry);
+
+        for (int i = 0; i &lt; n; i++) {
+            if (entries[i].type == E820_RAM) {
+                // 把这段内存加到 buddy system 或 memblock
+                memblock_add(entries[i].addr, entries[i].size);
+            }
+        }
+    }
+
+    // 之后初始化 SLAB/Buddy 分配器……
+    init_buddy();
+    init_slab();
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">wandos 当前差距</strong>：<br/>
+- <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel_main()</code> 不接收任何参数，GRUB 传递的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">multiboot_info</code> 被完全忽略<br/>
+- 没有 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">memblock</code> 早期内存分配器<br/>
+- 内存区域是硬编码的（比如假设固定有 128MB），不依赖 e820 动态探测</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">动手环节：实现你的版本</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">今天的目标</strong>：为 wandos 添加 e820 内存探测，并在屏幕上打印可用内存总量。</p>
+<ol style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:decimal;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">下载 wandos：<br/>
+<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">bash
+   git clone https://github.com/zhangfuwen/wandos.git
+   cd wandos</code></p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">找到 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel_main()</code> 的位置（在 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/core/</code> 目录），在函数开头加 e820 解析逻辑</p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">作业</strong>：</p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">定义 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">multiboot_info</code> 和 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">e820_entry</code> 结构体（参考 GRUB 规范）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">从 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">multiboot_info</code> 里的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">mmap_addr</code>/<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">mmap_length</code> 字段读取 e820 数据</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">累加所有 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">type == 1</code>（RAM）区域的 size，打印总内存（单位 MB）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">提示：需要先把 GRUB 传入的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">multiboot_info</code> 地址传给 kernel_main（通过寄存器或全局变量）</p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">进阶</strong>：把探测到的内存区域加到 wandos 的内存分配器里，替换硬编码的内存假设</p>
+</li></ol>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">怎么验证它跑通了</h2>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;"># QEMU 启动时加 -m 参数指定内存，观察 wandos 打印是否正确
+qemu-system-x86_64 -kernel build/wandos -m 512
+
+# 加 -nographic 看串口输出
+qemu-system-x86_64 -kernel build/wandos -m 512 -serial stdio</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">在真实硬件上测试：不同机器（有无独立显卡、不同的 BIOS）e820 地图差异很大，可以在 QEMU 里用 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">-machine q35</code>（新机器）和 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">-machine pc</code>（旧机器）对比。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">踩坑与注意事项</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">坑 1：mmap_addr 指向高地址，但分页还没开</strong><br/>
+现象：读取 e820 数组时数据全是错的。<br/>
+原因：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">mmap_addr</code> 是物理地址，如果它落在 1MB 以上，而此时分页还没建立，高地址访问会出问题。<br/>
+避免：e820 数组通常在 1MB 以下（GRUB 放在低内存），先确认地址在可用范围内再读。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">坑 2：mmap_length 没有除以 sizeof(e820_entry)</strong><br/>
+现象：循环次数过多，读到垃圾数据。<br/>
+原因：GRUB 存的是总字节数，不是 entry 个数。<br/>
+避免：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">n = mmap_length / sizeof(e820_entry)</code>，通常 sizeof 是 20 或 24 字节。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">坑 3：跳过不对齐的区域边界</strong><br/>
+现象：内存分配器在特定地址 crash。<br/>
+原因：e820 的 start/size 可能不是页对齐的，直接用来建页表会出问题。<br/>
+避免：用 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">round_up()</code> / <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">round_down()</code> 对齐到 PAGE_SIZE（4KB）。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">写在最后</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">本文核心</strong>：e820 是 BIOS 告诉操作系统"内存地图"的标准接口。GRUB 替内核调用 INT 15h E820，把结果存在一块内存里，通过 Multiboot info 结构传给内核，内核再据此建立页表和内存分配器。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">下篇预告</strong>：早期硬件探测——CPU、PCI 设备、ACPI 表是怎么被系统发现的。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">相关阅读</h2>
+<ul style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:disc;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">Linux Kernel Source: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">arch/x86/kernel/e820.c</code></li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">Linux Kernel Source: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">arch/x86/include/asm/e820.h</code></li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">GRUB Multiboot Spec: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">https://www.gnu.org/software/grub/manual/multiboot/</code></li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos kernel: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">https://github.com/zhangfuwen/wandos/tree/master/kernel/core</code></li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">本文 Demo: https://github.com/golang12306/os-kernel-from-scratch (demos/e820/)</li></ul>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">动手环节</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">想深入理解内存探测？动手实践是最好的方式：</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">今天的目标</strong>：为 wandos 添加 e820 解析，统计并打印系统总内存。</p>
+<ol style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:decimal;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">下载 wandos</strong>：<br/>
+<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">bash
+   git clone https://github.com/zhangfuwen/wandos.git
+   cd wandos</code></p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">找到对应模块</strong>：在 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/core/</code> 下找到 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel_main()</code></p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">实现作业</strong>：添加 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">multiboot_info</code> 解析，从 e820 数组统计可用内存总量，输出到 VGA 屏幕</p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">提交作业</strong>：Fork 仓库，提交你的改动，在 GitHub 上开一个 Pull Request</p>
+</li></ol>
+<hr/>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">仓库</strong>：https://github.com/golang12306/os-kernel-from-scratch</p></section>

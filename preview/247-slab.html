@@ -1,0 +1,396 @@
+<section style="margin:0 auto;max-width:690px;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;color:#1f2937;font-size:16px;line-height:1.9;">
+<hr/>
+<p style="margin:1em 0;padding:0.88em 0.96em;background:#fff7e6;border:1px solid #ffe1a6;border-radius:8px;line-height:1.9;font-size:16px;color:#2b2f38;text-indent:0;box-shadow:0 2px 10px rgba(251,146,60,0.12);">你有没有想过这个问题：</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">内核里需要大量的<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">小对象</strong>——进程控制块（PCB）通常几十到几百字节，文件描述符几字节，timer 节点可能只有几十字节。如果这些全靠 Buddy Allocator 来分配，会发生什么？</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">Buddy 的最小单位是<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">一个页（4KB）</strong>。你要分配一个 200 字节的 PCB，对不起，给你一整页。剩下 3848 字节全部浪费。这种浪费在生产环境里触目惊心——Linux 内核在跑一段时间后，光 Buddy 产生的内部碎片就能占掉几百 MB 物理内存。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">解决这个问题的方法，就是今天要讲的 <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">SLAB 分配器</strong>。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">1. Buddy 很好，但它只解决了"页级"问题</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">Buddy Allocator 的核心逻辑是<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">按 2 的幂次分配页</strong>。你申请 4KB，给 1 页；申请 8KB，给 2 页；申请 1MB，给 256 页。它管理的是<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">页框</strong>，粒度固定，操作简单高效。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">但内核真正需要的不只是页，还有大量<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">固定尺寸的小对象</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>对象类型</th>
+<th>典型大小</th>
+<th>Buddy 浪费</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Task struct</td>
+<td>~200 字节</td>
+<td>~96%</td>
+</tr>
+<tr>
+<td>文件描述符</td>
+<td>~64 字节</td>
+<td>~98%</td>
+</tr>
+<tr>
+<td>定时器节点</td>
+<td>~80 字节</td>
+<td>~98%</td>
+</tr>
+<tr>
+<td>dnotify 节点</td>
+<td>~120 字节</td>
+<td>~97%</td>
+</tr>
+</tbody>
+</table>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">Buddy 的浪费率实在太高了。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">SLAB 分配器的核心思路</strong>：在 Buddy 之上再铺一层，用 Buddy 分配的页来构建"<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">对象池</strong>"，每个池只分配单一固定大小的对象。分配 200 字节的对象，从专门为 200 字节设计的池里拿，<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">没有内部碎片</strong>。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这就是 Linux 内核从 2.2 到 2.6 一直在用的经典三级分配体系：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">┌─────────────────────────────────────────┐
+│           kmalloc() / kfree()           │
+│         （小对象分配接口，&lt; 页面）         │
+└─────────────────┬───────────────────────┘
+                  │
+┌─────────────────▼───────────────────────┐
+│         SLAB Allocator                   │
+│  （对象池：每类对象一个缓存池）             │
+│  SlabCache: "size-64" / "size-128" ...  │
+└─────────────────┬───────────────────────┘
+                  │
+┌─────────────────▼───────────────────────┐
+│        Buddy Allocator                   │
+│        （页级分配）                       │
+└─────────────────┬───────────────────────┘
+                  │
+┌─────────────────▼───────────────────────┐
+│        物理内存（物理页框）                │
+└─────────────────────────────────────────┘</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/slab_allocator.cpp</code>（418行）和 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/buddy_allocator.cpp</code>（277行），完整实现了这个分层架构。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">2. wandos 的 SLAB 三层结构</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">理解 SLAB 的关键是三对三的数据结构。wandos 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">include/kernel/slab_allocator.h</code> 定义了它们：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// slab_allocator.h — 第9-24行
+// 最小单位：SlabObject — 就是空闲对象节点
+struct SlabObject {
+    SlabObject* next;  // 组成空闲链表
+};
+
+// 一个 Slab = 一个物理页 + 元数据
+struct Slab {
+    void* objects;          // 对象数组起始地址（页内偏移 sizeof(Slab) 处）
+    size_t inuse;            // 已分配对象数
+    size_t free;             // 空闲对象数
+    SlabObject* freelist;    // 空闲对象链表头
+    Slab* next;              // 链到下一个 Slab
+    SlabCache* cache;        // 指向所属缓存
+};</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">注意 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">Slab</code> 结构体本身就嵌在页的<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">最开始</strong>。这意味着每一页的起始 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">sizeof(Slab)</code> 字节是元数据区，之后才是对象数组。这是 SLAB 的经典做法——<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">元数据和对象同居一页，省去额外空间</strong>。</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// SlabCache = 某种对象大小的"专属对象池"
+class SlabCache {
+    char name[32];               // 缓存名字，如 "size-64"
+    size_t object_size;          // 每个对象大小
+    size_t object_align;         // 对齐要求
+    size_t objects_per_slab;     // 每页能装多少个对象
+    Slab* slabs_full;            // 三个状态链表
+    Slab* slabs_partial;
+    Slab* slabs_free;
+};</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这个设计的关键洞察：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">三个链表，把一页的生命周期管理得明明白白</strong>。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">3. 三链策略：slabs_free / slabs_partial / slabs_full</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">SLAB 分配器最聪明的地方，就是用<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">三个链表</strong>把一页的所有状态都覆盖了。</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">┌──────────────────────────────────────────────────────────────┐
+│                     SlabCache 三链状态机                       │
+│                                                              │
+│  slabs_free ──────► [ Slab A: 全空，10/10 free ]              │
+│       │                     │                                │
+│       │                     ▼                                │
+│       │            ┌─────────────────────┐                   │
+│       │            │   分配1个对象后      │                   │
+│       │            │  A: 1 inuse / 9 free  │                   │
+│       │            │  → 移到 slabs_partial │                   │
+│       │            └─────────────────────┘                   │
+│       │                     │                                │
+│       ▼                     ▼                                │
+│  slabs_partial ─────► [ Slab B: 7 inuse / 3 free ]           │
+│       │                     │                                │
+│       │                     ▼ 分配3个对象后                  │
+│       │            ┌─────────────────────┐                   │
+│       │            │   B: 10 inuse/0 free │                   │
+│       │            │   → 移到 slabs_full   │                   │
+│       │            └─────────────────────┘                   │
+│       │                     │                                │
+│       ▼                     ▼                                │
+│  slabs_full ────────► [ Slab C: 10/10 满 ]                   │
+│                                                              │
+└──────────────────────────────────────────────────────────────┘</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">分配对象时</strong>：优先从 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">slabs_partial</code> 拿（已有对象在使用，缓存命中率最高）；其次从 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">slabs_free</code> 拿（全新未用过的页）；只有当两个链表都为空时，才向 Buddy 申请新页来创建 Slab。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">释放对象时</strong>：从 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">slabs_full</code> 移到 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">slabs_partial</code>（刚空出一个位置）；从 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">slabs_partial</code> 移到 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">slabs_free</code>（完全空了）。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这个策略的效果：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">新分配请求几乎总能在 O(1) 时间内拿到对象</strong>。不需要搜索，不需要扫描，直接从链表头摘下一个空闲对象即可。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">4. 从零实现：wandos 的 SlabCache 代码逐行解析</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">理解了结构，现在来看 wandos 的实现。先看核心的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">alloc()</code>：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// slab_allocator.cpp — 第128-173行
+void* SlabCache::alloc()
+{
+    // 第1步：从 partial 或 free 链里拿一个 Slab
+    Slab* slab = slabs_partial ? slabs_partial : slabs_free;
+    if (!slab) {
+        // 两个链表都空，必须向 Buddy 申请新页
+        slab = create_slab();
+        if (!slab) {
+            log_debug("Failed to create new slab in cache '%s'\n", name);
+            return nullptr;
+        }
+        slabs_free = slab;  // 新 Slab 先入 free 链
+        log_info("Created new slab in cache '%s'\n", name);
+    }
+
+    // 第2步：从 Slab 的 freelist 头摘下一个对象
+    SlabObject* obj = slab-&gt;freelist;
+    slab-&gt;freelist = obj-&gt;next;   // 更新空闲链表指针
+    slab-&gt;inuse++;                // 已用+1
+    slab-&gt;free--;                 // 空闲-1
+
+    // 第3步：根据新的 inuse/free 数字，重新决定 Slab 该挂在哪个链表
+    if (slab-&gt;free == 0) {
+        // 满了 → 从当前链表移到 slabs_full
+        if (slab == slabs_partial)
+            slabs_partial = slab-&gt;next;
+        else
+            slabs_free = slab-&gt;next;
+        slab-&gt;next = slabs_full;
+        slabs_full = slab;
+    } else if (slab == slabs_free) {
+        // 从 free 链移入 partial 链
+        slabs_free = slab-&gt;next;
+        slab-&gt;next = slabs_partial;
+        slabs_partial = slab;
+    }
+
+    return obj;   // 返回分配到的对象地址
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这个函数干净利落，核心就三步：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">选 Slab → 摘对象 → 维护链表状态</strong>。时间复杂度 O(1)。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">再看 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">create_slab()</code>，这是向 Buddy 申请新页的逻辑：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// slab_allocator.cpp — 第226-274行
+Slab* SlabCache::create_slab()
+{
+    // 向 Buddy 申请一个物理页
+    PADDR pa = Kernel::instance().kernel_mm().alloc_pages(0, 0); // order=0 = 1页
+    void* page = Kernel::instance().kernel_mm().phys2Virt(pa);
+    if (!page) {
+        log_err("Failed to allocate page for new slab\n");
+        return nullptr;
+    }
+
+    // Slab 元数据放在页的起始位置
+    Slab* slab = (Slab*)page;
+    slab-&gt;inuse = 0;
+    slab-&gt;free = objects_per_slab;   // 初始化空闲计数
+    slab-&gt;next = nullptr;
+    slab-&gt;cache = this;               // 双向链接回 Cache
+
+    // 对象数组紧接在 Slab 元数据之后
+    slab-&gt;objects = page + sizeof(Slab);
+
+    // 构造空闲链表：把这一页的所有对象串起来
+    char* obj = (char*)slab-&gt;objects;
+    slab-&gt;freelist = (SlabObject*)obj;
+    for (size_t i = 0; i &lt; objects_per_slab - 1; i++) {
+        // 每个对象的大小 = object_size（由 Cache 创建时指定）
+        ((SlabObject*)obj)-&gt;next = (SlabObject*)(obj + object_size);
+        obj += object_size;
+    }
+    ((SlabObject*)obj)-&gt;next = nullptr;  // 最后一个对象的 next = nullptr
+
+    return slab;
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这段代码的精妙之处在于：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">空闲链表是在创建 Slab 时一次性建好的</strong>，之后每次 alloc 就是从链表头 O(1) 摘节点，每次 free 就是 O(1) 插回链表头。<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">不需要搜索，不需要合并</strong>。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">5. Linux 实践：slabtop 亲眼看 SLAB 的运行状态</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">光看原理不过瘾，在 Linux 上用 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">slabtop</code> 亲眼看看内核实际运行中的 SLAB 缓存：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;"># root 权限运行 slabtop，实时显示内核 SLAB 缓存
+sudo slabtop -s c
+
+# 或者查看特定缓存的详细信息
+sudo cat /proc/slabinfo</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">典型输出（截取关键部分）：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">Active / Total Objects (%used)    : 1423891 / 1523412 (93.5%)
+Active / Total Slabs (%used)      :  45678 /  46120 (99.0%)
+Active / Total Caches (%used)     :    112 /    139 (80.6%)
+Active / Total Partitions (%used) :     3 /      3 (100.%)
+
+  OBJS ACTIVE  USE OBJ SIZE  SLABS OBJ/SLAB CACHE SIZE NAME
+ 12345  12340  99%    0.19K     823       15      6560K task_struct
+  8912   8901  99%    0.06K     278       32      2224K kmalloc-64
+  6720   6700  99%    0.13K     420       16      3360K dentry
+  4096   4096 100%    0.04K     128       32      1024K kmalloc-32</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">几个关键指标解读：</p>
+<ul style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:disc;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">Active / Total Objects（%used）</strong>：实际分配出去的对象数和总对象数，93.5% 说明缓存很忙但没溢出</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">OBJ SIZE</strong>：每个对象的大小，如 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">task_struct</code> 的对象是 0.19KB（~194 字节）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">SLABS</strong>：当前有多少个 Slab（页）在这个缓存里</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">CACHE SIZE</strong>：这个缓存总共占用多少物理内存</li></ul>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">注意看 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kmalloc-64</code>、<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kmalloc-32</code> 这些缓存——<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">它们就是 SLAB 为 kmalloc 接口预建的通用缓存</strong>，对应 wandos 里的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">SlabAllocator</code> 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">general_caches[]</code> 数组。</p>
+<h3>用 alloc_pages 模拟 SLAB 的行为</h3>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">SLAB 的底层依赖页分配，我们可以用 alloc_pages 做一个简单实验来观察页级分配的行为：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;"># 查看当前系统的内存分配情况
+cat /proc/meminfo | grep -E "MemFree|MemAvailable|SReclaimable"
+
+# 分配 100 个 64 字节的小对象，观察 buddy 分配器如何提供物理页
+# （以下代码在用户态用 getpagesize 验证系统页大小）
+python3 -c "
+import ctypes
+libc = ctypes.CDLL('libc.so.6')
+# _SC_PAGESIZE 返回系统页大小
+pagesize = libc.sysconf(0x15)  # _SC_PAGESIZE
+print(f'System page size: {pagesize} bytes')
+print(f'Buddy最小分配单位: {pagesize} bytes (1 page)')
+print(f'分配100个64字节对象（直接用buddy）: {100 * 64} bytes = {100*64/pagesize:.1f} pages')
+print(f'用SLAB后: 只需 ceil(100*64/{pagesize}) = {((100*64)+pagesize-1)//pagesize} 页')
+"</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">输出：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">System page size: 4096 bytes (4 KB)
+Buddy最小分配单位: 4096 bytes (1 page)
+分配100个64字节对象（直接用buddy）: 6400 bytes = 1.6 pages
+用SLAB后: 只需 ceil(6400/4096) = 2 页</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">虽然数字不够触目惊心，但一旦对象尺寸变小（64 字节以内），差距就明显了：100 个 64 字节对象 = 6400 字节 ≈ 2 页，每页浪费 384 字节；如果是 100 个 task_struct 级别的对象（200 字节），直接用 buddy 要 200*100/4096 ≈ 5 页，而 SLAB 只需要 ceil(20000/4096) = 5 页... 等等，这里似乎没省？</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">关键在于：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">SLAB 的真正价值不只是空间，还有 locality 和分配速度</strong>。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">6. 为什么不用 Buddy：内部碎片 vs 分配延迟</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">Buddy 的问题不只是空间，还有<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">分配延迟</strong>。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">当 Slab 里有一个对象释放了，下次再分配同样大小的对象，直接从 freelist 取——<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">内存已经"热"了</strong>，CPU 缓存里可能还留有相关数据。而向 Buddy 申请新页，涉及物理地址查找、空闲块搜索（虽然是 O(log N) 但常数不小）。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的 SLAB 实现里的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kmalloc()</code> 入口函数把这一点表现得很清楚：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// slab_allocator.cpp — 第332-367行
+void* SlabAllocator::kmalloc(size_t size)
+{
+    Locker lock;   // 全局锁，并发安全
+
+    // 超过 2048 字节的分配，直接走 Buddy（走页分配更划算）
+    if (size &gt; 2048) {
+        size_t num_pages = (size + PAGE_SIZE - 1) / PAGE_SIZE;
+        uint32_t order = 0;
+        while ((1U &lt;&lt; order) &lt; num_pages) order++;
+        PADDR pa = Kernel::instance().kernel_mm().alloc_pages(0, order);
+        return (void*)Kernel::instance().kernel_mm().phys2Virt(pa);
+    }
+
+    // 2048 字节以内，走 Slab 缓存
+    SlabCache* cache = get_general_cache(size);
+    return cache-&gt;alloc();
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">get_general_cache()</code> 从预建的缓存数组里找最接近的那个：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// slab_allocator.cpp — 第407-417行
+SlabCache* SlabAllocator::get_general_cache(size_t size)
+{
+    // 预建了 9 个通用缓存：8, 16, 32, 64, 128, 256, 512, 1024, 2048 字节
+    const size_t sizes[] = {8, 16, 32, 64, 128, 256, 512, 1024, 2048};
+    for (size_t i = 0; i &lt; NUM_GENERAL_CACHES; i++) {
+        if (size &lt;= sizes[i]) {
+            return general_caches[i];   // 找第一个够装下 size 的缓存
+        }
+    }
+    return nullptr;   // 不应该走到这里
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这就是 <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">kmalloc 的经典实现</strong>：只支持固定的几组大小（power-of-two 序列），分配时"向上取整"到最近的缓存。申请 300 字节 → 归到 512 缓存，浪费 212 字节，但保证分配 O(1) 延迟和极低的碎片率。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">7. wandos 的 SlabAllocator 初始化</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 在系统初始化时预先创建好 9 个通用缓存，覆盖 8 字节到 2048 字节：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// slab_allocator.cpp — 第316-325行
+void SlabAllocator::init()
+{
+    const size_t sizes[] = {8, 16, 32, 64, 128, 256, 512, 1024, 2048};
+    for (size_t i = 0; i &lt; NUM_GENERAL_CACHES; i++) {
+        char name[32];
+        format_string(name, sizeof(name), "size-%u", sizes[i]);
+        general_caches[i] = new ((void*)&amp;_general_caches[i])
+            SlabCache(name, sizes[i]);   // 在预分配内存上 placement new
+    }
+    log_info("Initialized slab allocator with %d general caches\n", NUM_GENERAL_CACHES);
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">使用 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">placement new</code>（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">new ((void*)&amp;_general_caches[i])</code>）在<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">预分配的栈上对象数组</strong> <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">_general_caches[]</code> 构造缓存——这是一个经典的嵌入式技巧，避免在系统刚启动时从堆分配缓存自身所需的内存。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">8. kfree：怎么知道该释放到哪里</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">分配容易，释放才是真正有技术含量的地方。<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kfree()</code> 面临一个问题：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">传入的只有一个指针，怎么知道它属于哪个 SlabCache</strong>？</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的做法是<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">利用页对齐</strong>：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">// slab_allocator.cpp — 第373-400行
+void SlabAllocator::kfree(void* ptr)
+{
+    if (!ptr) return;
+
+    // 判断：ptr 是否页对齐？
+    if ((uintptr_t)ptr &amp; (PAGE_SIZE - 1)) {
+        // 不是页对齐 → 来自 Slab 缓存的小对象
+        // 将指针向下取整到页边界，即 Slab 元数据所在位置
+        Slab* slab = (Slab*)((uintptr_t)ptr &amp; ~(PAGE_SIZE - 1));
+        SlabCache* cache = slab-&gt;cache;   // 从 Slab 元数据找到所属 Cache
+        cache-&gt;free(ptr);                 // 交回给对应缓存释放
+    } else {
+        // 页对齐 → 是直接向 Buddy 申请的大块（&gt; 2048 字节）
+        PADDR pa = Kernel::instance().kernel_mm().virt2Phys(ptr);
+        Kernel::instance().kernel_mm().free_pages(pa, 0);
+    }
+}</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">原理：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">Slab</code> 元数据在页的起始地址，而对象的地址一定在该页的范围之内（&gt; 起始地址）。所以<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">把指针按页大小对齐下取整</strong>，就恰好落在 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">Slab*</code> 元数据的地址上。然后从 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">Slab-&gt;cache</code> 找到缓存，执行 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">cache-&gt;free()</code>。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">这个技巧很巧妙，但也有限制：<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">要求对象地址不能和 Slab 元数据地址重合</strong>。这由 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">create_slab()</code> 保证——对象数组从 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">page + sizeof(Slab)</code> 开始，永不与 Slab 元数据重叠。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">9. Linux 的 SLAB 进化史：SLAB → SLUB → SLOB</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">Linux 内核的 SLAB 实现经历过三次重大演进：</p>
+<h3>SLAB（2.6 经典版）</h3>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">最初的实现，为每种对象类型（task_struct、inode 等）维护一个独立的 SlabCache。优点是对象构造/析构钩子完整，缺点是<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">缓存数量爆炸</strong>——内核有上千种对象类型，每个都建完整缓存，内存开销大。</p>
+<h3>SLUB（2.6.23+，默认）</h3>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">Google 工程师 Matt Mackall 重写，用<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">简化设计</strong>替代：去掉 per-slab 的完整链表，改为用页描述符（<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">struct page</code>）自带所有状态。分配路径更短，内存开销更低。<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">Linux 当前默认使用 SLUB</strong>。</p>
+<h3>SLOB（嵌入式专用）</h3>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">针对极度内存受限的场景（几十 MB），用一个简单的 First-Fit 分配器替代完整 SLAB，内存开销最低但碎片率更高。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的 SLAB 实现<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">介于经典 SLAB 和简化版 SLUB 之间</strong>：保留了完整的 Slab/SlabObject 元数据（类似经典 SLAB），但用三个链表的简单策略（不同于 SLUB 的 page 内嵌方案），实现更直观，适合教学。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">10. 怎么验证它跑通了</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的 SLAB 在系统启动时初始化，所有通用缓存就绪。验证方法：</p>
+<ol style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:decimal;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">编译运行</strong>：<br/>
+<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">bash
+   cd wandos
+   mkdir build &amp;&amp; cd build
+   cmake .. &amp;&amp; make
+   qemu-system-i386 -kernel build/wandos.bin</code><br/>
+   启动日志里应看到 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">"Initialized slab allocator with 9 general caches"</code>。</p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">观察 SlabCache 状态</strong>：在 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">SlabCache::print()</code> 输出里验证三链结构：<br/>
+<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">bash
+   # 在内核代码里调用 cache-&gt;print()，观察：
+   #   slabs_free / slabs_partial / slabs_full 三个链表的长度变化</code></p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">分配/释放压力测试</strong>：连续分配 1000 个 64 字节对象，再全部释放，观察 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">objects_per_slab</code> 的计算是否正确、链表迁移是否正常。</p>
+</li></ol>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">11. 踩坑与注意事项</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">坑1：sizeof(Slab) 侵蚀对象空间</strong><br/>
+<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">Slab</code> 元数据和对象数组同居一页，如果 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">sizeof(Slab)</code> 太大，实际能容纳的对象数会少于预期。wandos 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">objects_per_slab</code> 计算：</p>
+<div><pre style="margin:1.2em 0;padding:1em 1.2em;background:#1e1e1e;border-radius:8px;border-left:4px solid #3b6dd8;overflow-x:auto;line-height:1.6;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;"><span></span><code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">size_t available = page_size - sizeof(Slab);
+objects_per_slab = available / object_size;</code></pre></div>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">验证：如果 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">sizeof(Slab)</code> 超过 page size 的一半，对象根本装不进去。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">坑2：object_size 对齐导致实际占用大于标称值</strong><br/>
+如果 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">object_align = 8</code>，申请 9 字节实际上会分配 16 字节（对齐到 8 的倍数）。wandos 目前 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">SlabCache</code> 构造函数里的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">align</code> 参数默认为 8，但 kmalloc 的大小比较没有额外对齐处理。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">坑3：SlabObject 链表损坏</strong><br/>
+如果 alloc 和 free 的顺序出现 race（并发环境），freelist 可能被破坏。wandos 目前用 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">SpinLock</code> 保护，有全局锁瓶颈；Linux SLUB 在这方面做了更精细的无锁优化。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">12. 写在最后</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">Buddy Allocator 把内存切成"豆腐块"（页），SLAB 分配器再把每块豆腐切成"豆腐丝"（对象）。两者配合，才构成了完整的内核内存管理体系——<strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">页级归 Buddy，对象级归 SLAB</strong>。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">wandos 的 SLAB 实现（418行）覆盖了核心流程：三链管理、O(1) 分配/释放、kmalloc/kfree 接口、和 Buddy 的联动。相比 Linux 的 SLUB 简化了元数据管理，适合作为理解现代内核分配器的入门教材。</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">下篇我们来看 <strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">memfs</strong>——怎么用 SLAB 分配器构建一个完整的内存文件系统。</p>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">相关阅读</h2>
+<ul style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:disc;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">Linux Kernel Source: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">mm/slab.c</code>（经典 SLAB 实现）、<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">mm/slub.c</code>（当前默认 SLUB）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos 源码: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/slab_allocator.cpp</code>、<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">include/kernel/slab_allocator.h</code></li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">wandos 源码: <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/buddy_allocator.cpp</code>（SLAB 的下游依赖）</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">https://github.com/zhangfuwen/wandos — Linux 内核教程</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">下一篇：《从零写OS内核 | memfs——用 SLAB 构建内存文件系统》</li></ul>
+<hr/>
+<h2 style="margin:1.45em 0 0.72em;padding:0.46em 0.72em;font-size:1.2em;line-height:1.45;color:#7a1f1f;font-weight:800;background:#fff2f2;border-left:4px solid #ef4444;border-radius:4px;">动手环节</h2>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">想深入理解 SLAB 分配器？动手实践是最好的方式：</p>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">今天的目标</strong>：分析 wandos 的 SLAB 实现，找到 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">objects_per_slab</code> 的计算逻辑，验证在不同 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">object_size</code> 下实际能分配多少对象。</p>
+<ol style="margin:0.98em 0;padding:0.82em 1em 0.82em 1.62em;line-height:1.86;color:#2d3445;background:#fffdf8;border-radius:8px;border:1px solid #ffe8c4;box-shadow:0 2px 10px rgba(251,146,60,0.08);list-style-position:outside;list-style-type:decimal;"><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">下载 wandos</strong>：<br/>
+<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">bash
+   git clone https://github.com/zhangfuwen/wandos.git
+   cd wandos</code></p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">找到 SLAB 相关代码</strong>：</p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">元数据定义：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">include/kernel/slab_allocator.h</code></li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">核心实现：<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/slab_allocator.cpp</code></li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;">三链迁移逻辑在 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">SlabCache::alloc()</code> 和 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">SlabCache::free()</code></p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">实现作业</strong>：在 wandos 里添加一个新的 SlabCache（如 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">"size-4096"</code>），专门用于分配 4KB 大小的对象，和 Buddy 的单页分配对比性能。</p>
+</li><li style="margin:0.28em 0;font-size:16px;line-height:1.82;text-indent:0;">
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">提交作业</strong>：Fork 仓库，提交你的改动，开一个 Pull Request。</p>
+</li></ol>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">提示</strong>：wandos 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">kernel/slab_allocator.cpp</code> 的 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">create_slab()</code> 函数里，<code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">objects_per_slab</code> 的计算是关键。注意 <code style="color:#d4d4d4;background:none;padding:0;font-size:inherit;">sizeof(Slab)</code> 和页大小的关系决定了每个 Slab 能装多少对象。</p>
+<hr/>
+<p style="margin:0.95em 0;line-height:1.92;font-size:16px;color:#2b2f38;text-align:justify;letter-spacing:0.01em;text-indent:0;"><strong style="font-weight:800;color:#9a3412;background:#fff3d6;padding:0 2px;border-radius:3px;">仓库</strong>：https://github.com/golang12306/os-kernel-from-scratch</p></section>
