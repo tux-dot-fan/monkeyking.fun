@@ -112,6 +112,7 @@ const PRO_LEAD = [
 ];
 const PRO_BASS = [55, 82.41, 110, 82.41, 55, 82.41, 110, 82.41]; // A2 E3 A3 E3
 const PRO_STEP = 0.25; // 120 BPM 的八分音符
+const COSMIC_STEPS = 76; // 第一章循环（19 秒）
 
 for (const m of []) { /* noop */ }
 
@@ -301,21 +302,69 @@ export class AudioEngine {
 
   /* --- 背景音乐（循环调度） --- */
   /* --- 序幕配乐（云宫迅音风格） --- */
-  startPrologueMusic() {
+  startPrologueMusic(cosmic = false) {
     this.unlock();
     if (!this.ctx) return;
     this.stopPrologueMusic();
     this.proOn = true;
     this.proStep = 0;
+    this.proCosmic = !!cosmic;
     this.proNext = this.ctx.currentTime + 0.12;
     this.proTimer = setInterval(() => {
       if (!this.ctx || !this.proOn) return;
       while (this.proNext < this.ctx.currentTime + 0.5) {
-        this.prologueStep(this.proStep, this.proNext);
+        if (this.proCosmic) {
+          this.cosmosStep(this.proStep, this.proNext);
+          this.proStep = (this.proStep + 1) % COSMIC_STEPS;
+        } else {
+          this.prologueStep(this.proStep, this.proNext);
+          this.proStep = (this.proStep + 1) % 64;
+        }
         this.proNext += PRO_STEP;
-        this.proStep = (this.proStep + 1) % 64;
       }
     }, 50);
+  }
+
+  /* 第一章（混沌 · 开天 · 四大部洲 · 花果山）专用：低沉、空灵、留白多 */
+  cosmosStep(step, at) {
+    if (!this.ctx) return;
+    const rel = Math.max(0, at - this.ctx.currentTime);
+    const dest = this.musicGain;
+    // 0-19 步（0-5 秒）：混沌低吟
+    if (step < 20) {
+      if (step % 10 === 0) {
+        this.tone({ type: 'sine', f0: 55, dur: 2.6, vol: 0.24, at: rel, dest, attack: 0.6 });
+        this.tone({ type: 'sine', f0: 82.4, dur: 2.2, vol: 0.1, at: rel, dest, attack: 0.5 });
+      }
+      if (step === 4 || step === 14) {
+        this.tone({ type: 'sine', f0: 196, dur: 1.6, vol: 0.08, at: rel, dest, attack: 0.2 });
+        this.noise({ type: 'bandpass', f0: 220, f1: 120, dur: 1.4, vol: 0.04, at: rel, dest, q: 1.2 });
+      }
+      if (step === 8) this.tone({ type: 'triangle', f0: 110, f1: 98, dur: 2.2, vol: 0.1, at: rel, dest, attack: 0.4 });
+    }
+    // 20-23 步：开天——大锣大鼓
+    if (step === 20) {
+      this.noise({ type: 'bandpass', f0: 620, f1: 160, dur: 2.4, vol: 0.34, at: rel, dest, q: 0.5 });
+      this.tone({ type: 'sine', f0: 120, f1: 42, dur: 1.2, vol: 0.4, at: rel, dest });
+      this.tone({ type: 'triangle', f0: 880, f1: 1760, dur: 0.5, vol: 0.1, at: rel, dest });
+    }
+    if (step === 22) this.noise({ type: 'bandpass', f0: 400, f1: 120, dur: 1.8, vol: 0.16, at: rel, dest, q: 0.6 });
+    // 24-47 步：编钟 + 古琴（五声）
+    const BELL = [220, 261.6, 293.7, 329.6, 392, 440, 392, 329.6];
+    if (step >= 24 && step < 48 && (step - 24) % 2 === 0) {
+      const n = BELL[((step - 24) / 2) % BELL.length];
+      this.tone({ type: 'sine', f0: n, dur: 1.8, vol: 0.11, at: rel, dest, attack: 0.01 });
+      this.tone({ type: 'triangle', f0: n * 2.01, dur: 0.9, vol: 0.035, at: rel, dest });
+      if ((step - 24) % 6 === 0) this.tone({ type: 'triangle', f0: n * 0.5, dur: 1.4, vol: 0.07, at: rel, dest });
+    }
+    // 48-75 步：竹笛引子（接第二幕主题）
+    const FLUTE = { 48: 440, 52: 392, 55: 329.6, 58: 440, 62: 523.3, 66: 587.3, 69: 523.3, 72: 659.3 };
+    const fl = FLUTE[step];
+    if (fl) {
+      this.tone({ type: 'triangle', f0: fl, dur: 1.1, vol: 0.14, at: rel, dest, attack: 0.06 });
+      this.tone({ type: 'sine', f0: fl * 2, dur: 0.7, vol: 0.04, at: rel, dest, attack: 0.05 });
+    }
+    if (step >= 64 && step % 8 === 0) this.tone({ type: 'sine', f0: 110, dur: 2, vol: 0.1, at: rel, dest, attack: 0.3 });
   }
 
   stopPrologueMusic() {

@@ -177,7 +177,7 @@ class Game {
   beginIntro(levelIdx = 0) {
     this.audio.unlock();
     this.audio.stopMusic();
-    this.audio.startPrologueMusic();
+    this.introMusicMode = null;
     this.introLevel = clamp(levelIdx, 0, LEVELS.length - 1);
     this.introIdx = 0;
     this.introT = 0;
@@ -186,7 +186,17 @@ class Game {
     this.world.load(this.introLevel);
     this.showScreen('intro');
     this.syncHud(true);
+    this.syncIntroMusic();
     this.startNarration();
+  }
+
+  /* 第一回第一章（混沌 → 花果山）用「混沌」配乐，之后切回主题配乐 */
+  syncIntroMusic() {
+    const cosmic = this.introLevel === 0 && this.introIdx < 4;
+    const mode = cosmic ? 'cosmos' : 'theme';
+    if (this.introMusicMode === mode) return;
+    this.introMusicMode = mode;
+    this.audio.startPrologueMusic(cosmic);
   }
 
   advanceIntro() {
@@ -199,6 +209,7 @@ class Game {
       this.audio.stopPrologueMusic();
       this.start(this.introLevel);
     } else {
+      this.syncIntroMusic();
       this.startNarration();
     }
   }

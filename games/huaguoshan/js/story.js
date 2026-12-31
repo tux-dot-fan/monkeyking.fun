@@ -1,59 +1,84 @@
 // ============================================================
-//  story.js —— 分关序幕（每关 3 幕，自动播放 + 旁白语音）
-//  INTROS[关卡][幕] = { scene, title{zh,en}, text{zh,en} }
-//  第一关：石猴出世 → 群猴 → 水帘洞前（打完 = 进洞）
-//  第二关：洞天福地 → 没有兵器 → 下东海去龙宫借宝
+//  story.js —— 第一回《灵根育孕源流出 心性修持大道生》
+//  分幕（自动播放 + 老者旁白语音 audio/s<关>_<幕>_<lang>.mp3）
+//    L1 序幕：一·混沌未分 → 二·盘古开天 → 三·四大部洲 → 四·花果山
+//             → 五·石猴出世 → 六·水帘洞前
+//    L2 序幕：一·怕死出海 → 二·寻得名师 → 三·学成归来去龙宫
 // ============================================================
 export const INTROS = [
   [
     {
-      scene: 'birth',
-      title: { zh: '第一幕 · 石猴出世', en: 'Act 1 · The Stone Monkey' },
+      scene: 'chaos',
+      title: { zh: '第一回 · 一 · 混沌未分', en: 'Ch.1 · I · Before Heaven and Earth' },
       text: {
-        zh: '花果山顶有一块仙石，受日月精华，忽然裂开，蹦出一只石猴，眼里放出两道金光。',
-        en: 'On the summit of Mount Huaguo a divine stone, ripened by sun and moon, cracks open — out leaps a stone monkey, golden light flashing from his eyes.',
+        zh: '天地未分的时候，没有光，也没有声音，只有一团化不开的混沌——古人说：混沌未分天地乱，茫茫渺渺无人见。',
+        en: 'Before heaven and earth were parted there was no light and no sound, only a blind unbroken dark. As the old verse says: when chaos lay unbroken, heaven and earth were drowned in the dark, seen by none.',
       },
     },
     {
-      scene: 'troop',
-      title: { zh: '第二幕 · 花果山群猴', en: 'Act 2 · The Troop' },
+      scene: 'split',
+      title: { zh: '第一回 · 二 · 盘古开天', en: 'Ch.1 · II · Pangu Parts the Chaos' },
       text: {
-        zh: '他走下山来，和满山的猴子成了伙伴。白天摘果子，夜里睡石崖，谁也不知道山里有座水帘洞。',
-        en: 'He climbs down and joins the monkey troop. They pick fruit by day and sleep on the cliffs by night. Nobody knows a cave hides behind the waterfall.',
+        zh: '忽然，混沌里响起一声巨响。盘古一斧劈开黑暗：清的气飘上去，成了天；浊的气沉下来，成了地。',
+        en: 'Then a sound like thunder rolled through the dark. Pangu split the chaos with one stroke of his axe: the clear rose and became the sky, the heavy sank and became the earth.',
+      },
+    },
+    {
+      scene: 'fourlands',
+      title: { zh: '第一回 · 三 · 四大部洲', en: 'Ch.1 · III · The Four Continents' },
+      text: {
+        zh: '又不知过了多少万年，日月星辰各归其位，四海环绕着四块大陆：东胜神洲，西牛贺洲，南赡部洲，北俱芦洲。',
+        en: 'Ages unknowable passed. The sun, the moon and the stars took their places, and four seas circled four great lands: the Eastern, the Western, the Southern, and the Northern.',
+      },
+    },
+    {
+      scene: 'huaguo',
+      title: { zh: '第一回 · 四 · 花果山', en: 'Ch.1 · IV · Mount Huaguo' },
+      text: {
+        zh: '单说东胜神洲。海外有座傲来国，国近大海，海里立着一座花果山——十洲之祖脉，三岛之来龙。山顶上，有一块仙石。',
+        en: 'Now the Eastern Continent. Off its shore lies Aolai, and in its sea rises Mount Huaguo — the root of the ten isles, the source of the three peaks. On its summit stands a single divine stone.',
+      },
+    },
+    {
+      scene: 'birth',
+      title: { zh: '第一回 · 五 · 石猴出世', en: 'Ch.1 · V · The Stone Monkey' },
+      text: {
+        zh: '那仙石高三丈六尺五寸，按周天三百六十五度；上有九窍八孔，按九宫八卦。一日迸裂，产下一枚石卵，见风化作石猴，眼运金光，直冲斗府。',
+        en: 'The stone was three spans and six feet tall, with nine holes and eight sockets. One day it split open and laid a stone egg, which hatched in the wind into a stone monkey, golden light flashing from his eyes up to the heavens.',
       },
     },
     {
       scene: 'waterfall',
-      title: { zh: '第三幕 · 水帘洞前', en: 'Act 3 · Before the Waterfall' },
+      title: { zh: '第一回 · 六 · 水帘洞前', en: 'Ch.1 · VI · Before the Waterfall' },
       text: {
-        zh: '这天猴子们在瀑布前打赌：谁敢钻进瀑布，又平安出来，就拜他为王。可谁也不敢跳。',
-        en: 'One day the troop bets before the waterfall: whoever leaps through it and comes back safe shall be king. But none dares.',
+        zh: '群猴在涧边洗澡，忽见一股瀑布飞泉。老猴说：谁敢钻进去，寻个源头出来，不伤身体，就拜他为王。',
+        en: 'The troop bathed by the stream when a waterfall came into view. Whoever dares leap through and find its source unharmed shall be king, said the old monkey.',
       },
     },
   ],
   [
     {
-      scene: 'cave',
-      title: { zh: '第一幕 · 洞天福地', en: 'Act 1 · The Blessed Cave' },
+      scene: 'fear',
+      title: { zh: '第一回 · 四 · 怕死出海', en: 'Ch.1 · IV · Fear of Death' },
       text: {
-        zh: '他穿过水帘，里面竟是一座洞天福地：石床石凳，铁板桥，石碗石盅。众猴拜他为王，称他美猴王。',
-        en: 'Behind the water curtain lies a blessed cave: stone beds, stone benches, an iron bridge. The troop hails him king — the Handsome Monkey King.',
+        zh: '三五百年过去，猴王忽然哭了起来：我虽欢喜，却有一点远虑——将来年老血衰，暗中有阎王管着。通背猿猴说：只有佛、仙、神圣躲得过轮回。',
+        en: 'Three hundred years passed and the king wept: one day I shall grow old, and the King of Death will hold my name. Only Buddhas, immortals and sages escape the wheel, said the wise old ape.',
       },
     },
     {
-      scene: 'noweapon',
-      title: { zh: '第二幕 · 没有兵器', en: 'Act 2 · No Weapon' },
+      scene: 'master',
+      title: { zh: '第一回 · 五 · 寻得名师', en: 'Ch.1 · V · Finding a Master' },
       text: {
-        zh: '可是洞里没有一件趁手的兵器，也没有披挂。小猴子们练武，只好砍竹子当枪，削木棍当刀。',
-        en: 'But the cave holds no weapon and no armour. The little monkeys drill with bamboo spears and wooden sticks.',
+        zh: '他扎木筏漂过汪洋，在南赡部洲学人话、学人礼；再渡海到西牛贺洲，遇樵夫指路，找到灵台方寸山斜月三星洞，拜菩提祖师为师，得名孙悟空。',
+        en: 'He drifts across the sea on a raft, learns human speech and manners, then crosses to the Western Continent. A woodcutter points the way to the Cave of the Slanting Moon, where Master Subhuti names him Sun Wukong.',
       },
     },
     {
       scene: 'sea',
-      title: { zh: '第三幕 · 去龙宫借宝', en: 'Act 3 · To the Dragon Palace' },
+      title: { zh: '学成归来 · 去龙宫借宝', en: 'Home Again · To the Dragon Palace' },
       text: {
-        zh: '老猴说：东海龙宫宝贝最多，大王何不去借一件兵器？于是美猴王一个筋斗云，往海底的水晶宫去了。',
-        en: 'The old monkey says: the Dragon Palace of the Eastern Sea is full of treasure. So the Handsome Monkey King somersaults down through the clouds to the crystal palace under the sea.',
+        zh: '学成归来，老猴说：东海龙宫宝贝最多，大王何不去借一件兵器？于是美猴王一个筋斗云，往海底的水晶宫去了。',
+        en: 'Home again, the old monkey says: the Dragon Palace of the Eastern Sea is full of treasure. So the Handsome Monkey King somersaults down to the crystal palace under the sea.',
       },
     },
   ],
