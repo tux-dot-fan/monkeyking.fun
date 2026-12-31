@@ -4,11 +4,11 @@
 import { CFG } from './config.js';
 import { Input, AudioEngine, clamp } from './engine.js';
 import { World } from './world.js';
-import { drawBackground, drawTiles, drawDecos, drawEntities, drawPopups, drawPrologue } from './render.js';
-import { STORY } from './story.js';
+import { drawBackground, drawTiles, drawDecos, drawEntities, drawPopups, drawPrologue, drawUnderwaterFx } from './render.js';
+import { INTROS } from './story.js';
 import { playVoice, stopVoices, setVoiceMuted } from './voices.js';
 import { LEVELS } from './levels.js';
-import { initLang, setLang, getLang, t, T, applyDom } from './i18n.js';
+import { initLang, setLang, getLang, t, T, applyDom, t as trs } from './i18n.js';
 
 const STEP = 1 / 60;
 const $ = (id) => document.getElementById(id);
@@ -29,6 +29,9 @@ class Game {
 
     this.state = 'title'; // title | intro | play | pause | win
     this.introIdx = 0;
+    this.introLevel = 0;
+    this.narration = null;
+    this._barkAt = 0;
     this.introT = 0;
     this.introDur = 8.0;
     this.fadeT = 0;
@@ -46,6 +49,8 @@ class Game {
       hearts: $('hearts'),
       peach: $('peachCount'),
       jade: $('jadeCount'),
+      labPeach: document.querySelector('.lab.peach'),
+      labJade: document.querySelector('.lab.jade'),
       time: $('timeChip'),
       score: $('scoreChip'),
       levelName: $('levelName'),
@@ -129,7 +134,7 @@ class Game {
     $('btnResume').addEventListener('click', () => this.resume());
     $('btnRestartPause').addEventListener('click', () => this.restart());
     $('btnAgain').addEventListener('click', () => this.restart());
-    $('btnNext').addEventListener('click', () => this.nextLevel());
+    $('btnNext').addEventListener('click', () => this.beginIntro(this.levelIndex + 1));
     $('btnTitle').addEventListener('click', () => this.toTitle());
     this.el.btnPause.addEventListener('click', () => {
       if (this.state === 'play') this.pause();
@@ -169,15 +174,16 @@ class Game {
   }
 
   /* ---------------- 序幕 ---------------- */
-  beginIntro() {
+  beginIntro(levelIdx = 0) {
     this.audio.unlock();
     this.audio.stopMusic();
     this.audio.startPrologueMusic();
+    this.introLevel = clamp(levelIdx, 0, LEVELS.length - 1);
     this.introIdx = 0;
     this.introT = 0;
     this.fadeT = 0.5;
     this.state = 'intro';
-    this.world.load(0);
+    this.world.load(this.introLevel);
     this.showScreen('intro');
     this.syncHud(true);
     this.startNarration();
@@ -189,9 +195,9 @@ class Game {
     this.introIdx++;
     this.introT = 0;
     this.fadeT = 0.45;
-    if (this.introIdx >= STORY.length) {
+    if (this.introIdx >= (INTROS[this.introLevel] || []).length) {
       this.audio.stopPrologueMusic();
-      this.start(0);
+      this.start(this.introLevel);
     } else {
       this.startNarration();
     }
@@ -202,7 +208,7 @@ class Game {
     this.stopNarration();
     stopVoices();
     this.audio.stopPrologueMusic();
-    this.start(0);
+    this.start(this.introLevel);
   }
 
   /* 旁白：播这一段的语音，播完自动翻页；放不出来就按时间翻页 */
@@ -213,7 +219,7 @@ class Game {
     this.introDur = this.audio.muted ? 9 : 16;
     if (this.audio.muted) return;
     try {
-      const a = new Audio(`audio/act${this.introIdx + 1}_${lang}.mp3`);
+      const a = new Audio(`audio/s${this.introLevel + 1}_${this.introIdx + 1}_${lang}.mp3`);
       a.preload = 'auto';
       this.narration = a;
       a.onended = () => {
@@ -438,16 +444,11 @@ class Game {
     this.el.btnNext.classList.toggle('hidden', !hasNext);
     // 通关奖励：下一关解锁的新本事
     if (this.el.winUnlock) {
-      const items = [];
-      if (hasNext) {
-        const fa = lv.form || { armor: true, staff: true, cloud: true };
-        const fb = LEVELS[this.levelIndex + 1].form || { armor: true, staff: true, cloud: true };
-        if (!fa.cloud && fb.cloud) items.push(t('item.cloud'));
-        if (!fa.staff && fb.staff) items.push(t('item.staff'));
-        if (!fa.armor && fb.armor) items.push(t('item.armor'));
-      }
-      this.el.winUnlock.textContent = items.length ? t('win.unlock', { items: items.join(' + ') }) : '';
-      this.el.winUnlock.classList.toggle('hidden', !items.length);
+      const keys = lv.reward || [];
+      this.el.winUnlock.textContent = keys.length
+        ? t('win.unlock', { items: keys.map((k) => t(k)).join(' + ') })
+        : '';
+      this.el.winUnlock.classList.toggle('hidden', !keys.length);
     }
   }
 
@@ -469,6 +470,9 @@ class Game {
     this.el.time.textContent = `${t('hud.time')} ${this.fmtTime(w.time)}`;
     this.el.score.textContent = `${t('hud.score')} ${w.score}`;
     this.el.levelName.textContent = T(LEVELS[this.levelIndex].name);
+    const uw = w.theme === 'underwater';
+    if (this.el.labPeach) this.el.labPeach.textContent = t(uw ? 'hud.pearl' : 'hud.peach');
+    if (this.el.labJade) this.el.labJade.textContent = t(uw ? 'hud.gem' : 'hud.jade');
   }
 
   /* ---------------- 主循环 ---------------- */
@@ -534,7 +538,7 @@ class Game {
     const ctx = this.ctx, w = this.world, t = this.t;
 
     if (this.state === 'intro') {
-      drawPrologue(ctx, this.introIdx, t, clamp(this.introT / this.introDur, 0, 1));
+      drawPrologue(ctx, this.introLevel, this.introIdx, t, clamp(this.introT / this.introDur, 0, 1));
       if (this.fadeT > 0) {
         ctx.fillStyle = `rgba(6,8,12,${Math.min(1, this.fadeT / 0.45)})`;
         ctx.fillRect(0, 0, CFG.W, CFG.H);
@@ -551,10 +555,11 @@ class Game {
       const m = w.shakeMag * k;
       ctx.translate((Math.random() * 2 - 1) * m, (Math.random() * 2 - 1) * m);
     }
-    drawBackground(ctx, t, w.cam.x);
+    drawBackground(ctx, t, w.cam.x, w.theme);
     drawDecos(ctx, w, t);
     drawTiles(ctx, w, t);
     drawEntities(ctx, w, t);
+    if (w.theme === 'underwater') drawUnderwaterFx(ctx, w, t);
     w.particles.draw(ctx, w.cam.x);
     drawPopups(ctx, w);
     ctx.restore();
@@ -581,9 +586,9 @@ class Game {
       ctx.font = `800 ${getLang() === 'en' ? 26 : 30}px "PingFang SC","Microsoft YaHei",system-ui,sans-serif`;
       ctx.lineWidth = 6;
       ctx.strokeStyle = 'rgba(40,20,6,0.8)';
-      ctx.strokeText(t('fx.respawn'), CFG.W / 2, 150);
+      ctx.strokeText(trs('fx.respawn'), CFG.W / 2, 150);
       ctx.fillStyle = '#FFF3B0';
-      ctx.fillText(t('fx.respawn'), CFG.W / 2, 150);
+      ctx.fillText(trs('fx.respawn'), CFG.W / 2, 150);
       ctx.restore();
     }
 

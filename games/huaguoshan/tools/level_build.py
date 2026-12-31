@@ -74,9 +74,9 @@ def build_l1():
     L = Level(160)
     L.ground(0, 24, 14)
     L.ent('player', 2, 13)
-    sign(L, 3, 13, '← → 移动', '← → Move')
-    sign(L, 8, 13, '空格 跳跃（学艺后才有筋斗云）', 'Space to jump (cloud jump comes later)')
-    sign(L, 13, 13, 'J 出拳打小妖', 'J to throw a punch')
+    sign(L, 3, 13, '← → 移动', '← →\nMove')
+    sign(L, 8, 13, '空格 跳跃\n（筋斗云以后再学）', 'Space = jump\n(cloud later)')
+    sign(L, 13, 13, 'J 出拳打小妖', 'J = punch')
     L.ent('peach', 16, 12); L.ent('peach', 17, 12)
     npc(L, 5, 13, 'elder', '孩儿们！跳过水帘，便是洞天福地！', 'Little ones! Leap the water curtain to find the blessed cave!', voice='npc_elder')
     L.ent('tree', 20, 13); L.ent('bamboo', 21, 13); L.ent('rock', 19, 13)
@@ -86,7 +86,7 @@ def build_l1():
     L.ent('crate', 35, 13); L.ent('crate', 36, 13)
     L.spikes(38, 13, 1)
     L.ent('peach', 40, 10)
-    sign(L, 42, 13, '踩妖怪头顶也能打败它', 'Stomp demons on the head to beat them')
+    sign(L, 42, 13, '踩妖怪头顶\n也能打败它', 'Stomp demons\nto beat them')
     L.ent('checkpoint', 44, 13)
     L.water(48, 59, 16)
     L.plat(49, 12, 3); L.plat(53, 10, 3); L.plat(57, 8, 3)
@@ -128,92 +128,108 @@ def build_l1():
     npc(L, 148, 13, 'kid_cheer', '大王回来啦！大王找到水帘洞啦！', 'The king is back! He found the Water Curtain Cave!', voice='npc_kid1')
     npc(L, 150, 13, 'kid')
     L.ent('heart', 147, 11); L.ent('flyer', 149, 8)
-    sign(L, 152, 13, '水帘洞就在前面！', 'The Water Curtain Cave is just ahead!')
+    sign(L, 152, 13, '水帘洞\n就在前面！', 'The Water Curtain\nCave is ahead!')
     L.ent('tree', 155, 13); L.ent('goal', 157, 13)
     return L
 
 
 # ============================================================
-#  第二关 · 龙宫借宝（水路 + 云台 + 阶梯）
+#  第二关 · 东海龙宫（水下外景：珊瑚、海胆、龟背云台、水晶宫）
+#  这一段还没有金箍棒 / 披挂 —— 只有筋斗云（二段跳）+ 空手出拳
 # ============================================================
 def build_l2():
     L = Level(150)
-    L.ground(0, 15, 14)
+    # A 海床起点
+    L.ground(0, 20, 14)
     L.ent('player', 2, 13)
-    sign(L, 4, 13, '当心水坑！', 'Watch out for the water!')
-    L.ent('peach', 8, 12); L.ent('peach', 9, 12)
-    npc(L, 6, 13, 'tudi', '前头水路漫长，大圣千万当心脚下！', 'The water road is long — watch your step, Great Sage!', voice='npc_tudi')
-    L.ent('tree', 12, 13); L.ent('bamboo', 14, 13); L.ent('rock', 11, 13)
-    # B 第一段水路
-    L.water(16, 20, 16)
-    L.plat(17, 12, 3)
-    L.ent('peach', 18, 10)
-    L.ground(21, 45, 14)
-    L.ent('crate', 24, 13); L.ent('crate', 25, 13)
-    L.ent('walker', 30, 13)
-    L.spikes(33, 13, 1)
-    L.ent('peach', 36, 11)
-    L.ent('checkpoint', 39, 13)
-    sign(L, 41, 13, '筋斗云可以跳得更远', 'Cloud jump reaches further')
-    # C 长水路：阶梯平台 + 云台
-    L.water(46, 70, 16)
-    L.plat(47, 12, 3)
-    L.plat(51, 10, 3)
-    L.ent('peach', 48, 11); L.ent('peach', 52, 9)
-    L.ent('mover', 56, 9, axis='h', range=5, speed=75, w=3)
-    L.ent('jade', 58, 6)
-    L.ent('flyer', 54, 6); L.ent('flyer', 67, 7)
-    L.plat(64, 11, 3)
-    L.ent('peach', 65, 10)
-    # D 高台
-    L.ground(67, 95, 12)
-    L.ent('tree', 69, 11)
-    L.ent('jade', 71, 10)
-    L.ent('walker', 74, 11)
-    L.ent('crate', 77, 11); L.ent('crate', 78, 11)
-    L.ent('walker', 82, 11)
-    L.spikes(85, 11, 1)
-    L.ent('peach', 88, 10)
-    L.ent('checkpoint', 91, 11)
-    # E 第二段水路
-    L.water(96, 101, 16)
-    L.plat(97, 11, 3)
-    L.ent('peach', 98, 10)
-    L.ent('flyer', 99, 7)
-    L.ground(102, 112, 12)
-    L.ent('walker', 106, 11)
-    L.ent('crate', 109, 11)
-    L.ent('peach', 110, 10)
-    # F 阶梯下行
-    L.ground(113, 116, 13)
-    L.ground(117, 125, 14)
-    L.ent('flyer', 114, 8)
-    L.ent('bamboo', 119, 13)
-    # G 最后的水沟 + 水帘洞
-    L.water(126, 128, 16)
-    L.plat(127, 13, 2)
-    L.ent('peach', 127, 11)
-    L.ground(129, 149, 14)
-    L.ent('walker', 133, 13)
-    npc(L, 135, 13, 'kid_cheer', '大王加油！龙宫就在前面！', 'Go on, Great Sage! The Dragon Palace is ahead!', voice='npc_kid2')
-    L.ent('heart', 136, 11)
-    L.ent('crate', 138, 13)
-    L.ent('walker', 140, 13)
-    L.ent('jade', 142, 11)
-    sign(L, 144, 13, '水帘洞就在前面！', 'The Water Curtain Cave is just ahead!')
-    L.ent('goal', 146, 13)
-    L.ent('tree', 149, 13)
+    sign(L, 3, 13, '← → 移动\n空格 跳跃', 'Move ← →\nSpace = jump')
+    npc(L, 5, 13, 'turtle', '大圣请随我来，龙王正在水晶宫里相候！', 'Please follow me, Great Sage. The Dragon King awaits in the crystal palace!', voice='npc_turtle')
+    L.ent('peach', 9, 12); L.ent('peach', 10, 12)
+    L.ent('crate', 12, 13)
+    sign(L, 14, 13, '空中再按空格\n= 筋斗云', 'Press again\nin the air\n= cloud jump')
+    L.ent('walker', 17, 13)
+    # B 珊瑚台地
+    L.ground(21, 42, 13)
+    L.plat(24, 11, 3); L.ent('peach', 25, 9)
+    L.ent('walker', 29, 12)
+    L.ent('crate', 32, 12)
+    L.spikes(35, 12, 1)
+    L.ent('peach', 38, 12)
+    L.ent('checkpoint', 40, 12)
+    # C 深海裂隙 + 移动龟背
+    L.water(43, 49, 16)
+    L.ent('mover', 44, 12, axis='h', range=4, speed=70, w=3)
+    L.ent('peach', 46, 10); L.ent('peach', 47, 10)
+    L.ent('flyer', 46, 8)
+    # D 珊瑚林
+    L.ground(50, 70, 12)
+    L.ent('walker', 54, 11)
+    L.plat(57, 10, 3); L.ent('jade', 58, 8)
+    L.ent('flyer', 61, 8)
+    L.spikes(63, 11, 1)
+    L.ent('crate', 66, 11); L.ent('crate', 67, 11)
+    L.ent('peach', 69, 10)
+    # E 下潜 + 第二道裂隙
+    L.ground(71, 78, 14)
+    L.ent('checkpoint', 74, 13)
+    L.water(79, 86, 16)
+    L.plat(80, 12, 3)
+    L.plat(84, 12, 3)
+    L.ent('peach', 81, 10); L.ent('peach', 85, 10)
+    # F 水母回廊
+    L.ground(87, 104, 14)
+    L.ent('flyer', 90, 9); L.ent('flyer', 95, 7)
+    L.ent('walker', 93, 13)
+    L.plat(97, 11, 3); L.ent('peach', 98, 9)
+    L.ent('crate', 101, 13)
+    L.ent('flyer', 103, 8)
+    L.ent('checkpoint', 104, 13)
+    # G 上浮台阶
+    L.water(105, 112, 16)
+    L.plat(106, 12, 3)
+    L.plat(110, 10, 3)
+    L.ent('peach', 107, 10); L.ent('jade', 111, 8)
+    L.ent('flyer', 109, 7)
+    # H 水晶宫台基
+    L.ground(113, 118, 12)
+    L.ground(119, 124, 10)
+    L.ent('walker', 115, 11)
+    L.ent('crate', 117, 11)
+    L.ent('peach', 121, 9)
+    # I 宫前大道
+    L.ground(125, 149, 12)
+    L.ent('walker', 128, 11)
+    L.ent('walker', 132, 11)
+    L.ent('heart', 130, 10)
+    L.ent('crate', 134, 11)
+    npc(L, 137, 11, 'turtle', '水晶宫就在前面！大圣当心海胆和礁石！', 'The crystal palace is just ahead! Mind the sea urchins and the reefs!', voice='npc_turtle2')
+    L.spikes(139, 11, 1)
+    L.ent('jade', 143, 10)
+    sign(L, 141, 11, '水晶宫到了！\n龙王在里面', 'The Crystal Palace\nThe King is in')
+    L.ent('goal', 146, 11)
+    # 海底装饰（树→海草，竹→珊瑚，石→礁石）
+    L.ent('tree', 14, 13); L.ent('bamboo', 18, 13); L.ent('rock', 19, 13)
+    L.ent('bamboo', 22, 12); L.ent('tree', 27, 12); L.ent('rock', 40, 12)
+    L.ent('tree', 52, 11); L.ent('bamboo', 68, 11)
+    L.ent('tree', 73, 13); L.ent('bamboo', 77, 13)
+    L.ent('bamboo', 89, 13); L.ent('tree', 99, 13)
+    L.ent('bamboo', 126, 11); L.ent('tree', 131, 11); L.ent('rock', 149, 11)
+    L.ent('bamboo', 148, 11)
     return L
 
 
 LEVELS_META = [
-    {'id': 'l1', 'name': {'zh': '第一关 · 水帘洞', 'en': 'Level 1 · Water Curtain Cave'},
+    {'id': 'l1', 'name': {'zh': '第一关 · 水帘洞', 'en': 'Level 1 · The Water Curtain Cave'},
+     'theme': 'mountain',
      'rank': [5600, 4300, 2900],
+     'reward': ['item.cave'],
      'form': {'id': 'stone', 'armor': False, 'staff': False, 'cloud': False,
               'name': {'zh': '石猴', 'en': 'Stone Monkey'}}},
-    {'id': 'l2', 'name': {'zh': '第二关 · 龙宫借宝', 'en': 'Level 2 · Dragon Palace'},
-     'rank': [7000, 5200, 3600],
-     'form': {'id': 'king', 'armor': True, 'staff': True, 'cloud': True,
+    {'id': 'l2', 'name': {'zh': '第二关 · 东海龙宫', 'en': 'Level 2 · The Dragon Palace'},
+     'theme': 'underwater',
+     'rank': [6800, 5000, 3400],
+     'reward': ['item.staff', 'item.armor'],
+     'form': {'id': 'cloud', 'armor': False, 'staff': False, 'cloud': True,
               'name': {'zh': '美猴王', 'en': 'Handsome Monkey King'}}},
 ]
 

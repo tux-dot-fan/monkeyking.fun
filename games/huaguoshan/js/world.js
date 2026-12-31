@@ -24,6 +24,7 @@ export class World {
     this.levelIndex = i;
     this.level = LEVELS[i];
     this.form = this.level.form || { armor: true, staff: true, cloud: true };
+    this.theme = this.level.theme || 'mountain';
     this.w = this.level.width;
     this.h = this.level.height;
     this.pxW = this.w * T;

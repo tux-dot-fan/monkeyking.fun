@@ -6,12 +6,16 @@ export const LEVELS = [
   "id": "l1",
   "name": {
    "zh": "第一关 · 水帘洞",
-   "en": "Level 1 · Water Curtain Cave"
+   "en": "Level 1 · The Water Curtain Cave"
   },
+  "theme": "mountain",
   "rank": [
    5600,
    4300,
    2900
+  ],
+  "reward": [
+   "item.cave"
   ],
   "form": {
    "id": "stone",
@@ -57,7 +61,7 @@ export const LEVELS = [
     "y": 13,
     "text": {
      "zh": "← → 移动",
-     "en": "← → Move"
+     "en": "← →\nMove"
     }
    },
    {
@@ -65,8 +69,8 @@ export const LEVELS = [
     "x": 8,
     "y": 13,
     "text": {
-     "zh": "空格 跳跃（学艺后才有筋斗云）",
-     "en": "Space to jump (cloud jump comes later)"
+     "zh": "空格 跳跃\n（筋斗云以后再学）",
+     "en": "Space = jump\n(cloud later)"
     }
    },
    {
@@ -75,7 +79,7 @@ export const LEVELS = [
     "y": 13,
     "text": {
      "zh": "J 出拳打小妖",
-     "en": "J to throw a punch"
+     "en": "J = punch"
     }
    },
    {
@@ -144,8 +148,8 @@ export const LEVELS = [
     "x": 42,
     "y": 13,
     "text": {
-     "zh": "踩妖怪头顶也能打败它",
-     "en": "Stomp demons on the head to beat them"
+     "zh": "踩妖怪头顶\n也能打败它",
+     "en": "Stomp demons\nto beat them"
     }
    },
    {
@@ -354,8 +358,8 @@ export const LEVELS = [
     "x": 152,
     "y": 13,
     "text": {
-     "zh": "水帘洞就在前面！",
-     "en": "The Water Curtain Cave is just ahead!"
+     "zh": "水帘洞\n就在前面！",
+     "en": "The Water Curtain\nCave is ahead!"
     }
    },
    {
@@ -373,18 +377,23 @@ export const LEVELS = [
  {
   "id": "l2",
   "name": {
-   "zh": "第二关 · 龙宫借宝",
-   "en": "Level 2 · Dragon Palace"
+   "zh": "第二关 · 东海龙宫",
+   "en": "Level 2 · The Dragon Palace"
   },
+  "theme": "underwater",
   "rank": [
-   7000,
-   5200,
-   3600
+   6800,
+   5000,
+   3400
+  ],
+  "reward": [
+   "item.staff",
+   "item.armor"
   ],
   "form": {
-   "id": "king",
-   "armor": true,
-   "staff": true,
+   "id": "cloud",
+   "armor": false,
+   "staff": false,
    "cloud": true,
    "name": {
     "zh": "美猴王",
@@ -404,14 +413,14 @@ export const LEVELS = [
    "                                                                                                                                                      ",
    "                                                                                                                                                      ",
    "                                                                                                                                                      ",
-   "                                                   ===                                                                                                ",
-   "                                                                ===                  ^           ===                                                  ",
-   "                 ===                           ===                 GGGGGGGGGGGGGGGGGGGGGGGGGGGGG      GGGGGGGGGGG                                     ",
-   "                                 ^                                 #############################      ###########GGGG          ==                     ",
-   "GGGGGGGGGGGGGGGG     GGGGGGGGGGGGGGGGGGGGGGGGG                     #############################      ###############GGGGGGGGG   GGGGGGGGGGGGGGGGGGGGG",
-   "################     #########################                     #############################      ########################   #####################",
-   "################~~~~~#########################~~~~~~~~~~~~~~~~~~~~~#############################~~~~~~########################~~~#####################",
-   "################~~~~~#########################~~~~~~~~~~~~~~~~~~~~~#############################~~~~~~########################~~~#####################"
+   "                                                         ===                                                  ===      GGGGGG                         ",
+   "                        ===                                    ^                                 ===                   ######              ^          ",
+   "                                   ^              GGGGGGGGGGGGGGGGGGGGG         === ===                   ===    GGGGGG######GGGGGGGGGGGGGGGGGGGGGGGGG",
+   "                     GGGGGGGGGGGGGGGGGGGGGG       #####################                                          #####################################",
+   "GGGGGGGGGGGGGGGGGGGGG######################       #####################GGGGGGGG        GGGGGGGGGGGGGGGGGG        #####################################",
+   "###########################################       #############################        ##################        #####################################",
+   "###########################################~~~~~~~#############################~~~~~~~~##################~~~~~~~~#####################################",
+   "###########################################~~~~~~~#############################~~~~~~~~##################~~~~~~~~#####################################"
   ],
   "entities": [
    {
@@ -421,17 +430,23 @@ export const LEVELS = [
    },
    {
     "type": "sign",
-    "x": 4,
+    "x": 3,
     "y": 13,
     "text": {
-     "zh": "当心水坑！",
-     "en": "Watch out for the water!"
+     "zh": "← → 移动\n空格 跳跃",
+     "en": "Move ← →\nSpace = jump"
     }
    },
    {
-    "type": "peach",
-    "x": 8,
-    "y": 12
+    "type": "npc",
+    "x": 5,
+    "y": 13,
+    "variant": "turtle",
+    "lines": {
+     "zh": "大圣请随我来，龙王正在水晶宫里相候！",
+     "en": "Please follow me, Great Sage. The Dragon King awaits in the crystal palace!"
+    },
+    "voice": "npc_turtle"
    },
    {
     "type": "peach",
@@ -439,243 +454,317 @@ export const LEVELS = [
     "y": 12
    },
    {
-    "type": "npc",
-    "x": 6,
-    "y": 13,
-    "variant": "tudi",
-    "lines": {
-     "zh": "前头水路漫长，大圣千万当心脚下！",
-     "en": "The water road is long — watch your step, Great Sage!"
-    },
-    "voice": "npc_tudi"
+    "type": "peach",
+    "x": 10,
+    "y": 12
    },
    {
-    "type": "tree",
+    "type": "crate",
     "x": 12,
     "y": 13
    },
    {
-    "type": "bamboo",
-    "x": 14,
-    "y": 13
-   },
-   {
-    "type": "rock",
-    "x": 11,
-    "y": 13
-   },
-   {
-    "type": "peach",
-    "x": 18,
-    "y": 10
-   },
-   {
-    "type": "crate",
-    "x": 24,
-    "y": 13
-   },
-   {
-    "type": "crate",
-    "x": 25,
-    "y": 13
-   },
-   {
-    "type": "walker",
-    "x": 30,
-    "y": 13
-   },
-   {
-    "type": "peach",
-    "x": 36,
-    "y": 11
-   },
-   {
-    "type": "checkpoint",
-    "x": 39,
-    "y": 13
-   },
-   {
     "type": "sign",
-    "x": 41,
+    "x": 14,
     "y": 13,
     "text": {
-     "zh": "筋斗云可以跳得更远",
-     "en": "Cloud jump reaches further"
+     "zh": "空中再按空格\n= 筋斗云",
+     "en": "Press again\nin the air\n= cloud jump"
     }
    },
    {
-    "type": "peach",
-    "x": 48,
-    "y": 11
+    "type": "walker",
+    "x": 17,
+    "y": 13
    },
    {
     "type": "peach",
-    "x": 52,
+    "x": 25,
     "y": 9
    },
    {
+    "type": "walker",
+    "x": 29,
+    "y": 12
+   },
+   {
+    "type": "crate",
+    "x": 32,
+    "y": 12
+   },
+   {
+    "type": "peach",
+    "x": 38,
+    "y": 12
+   },
+   {
+    "type": "checkpoint",
+    "x": 40,
+    "y": 12
+   },
+   {
     "type": "mover",
-    "x": 56,
-    "y": 9,
+    "x": 44,
+    "y": 12,
     "axis": "h",
-    "range": 5,
-    "speed": 75,
+    "range": 4,
+    "speed": 70,
     "w": 3
+   },
+   {
+    "type": "peach",
+    "x": 46,
+    "y": 10
+   },
+   {
+    "type": "peach",
+    "x": 47,
+    "y": 10
+   },
+   {
+    "type": "flyer",
+    "x": 46,
+    "y": 8
+   },
+   {
+    "type": "walker",
+    "x": 54,
+    "y": 11
    },
    {
     "type": "jade",
     "x": 58,
-    "y": 6
+    "y": 8
    },
    {
     "type": "flyer",
-    "x": 54,
-    "y": 6
+    "x": 61,
+    "y": 8
    },
    {
-    "type": "flyer",
+    "type": "crate",
+    "x": 66,
+    "y": 11
+   },
+   {
+    "type": "crate",
     "x": 67,
-    "y": 7
+    "y": 11
    },
    {
     "type": "peach",
-    "x": 65,
-    "y": 10
-   },
-   {
-    "type": "tree",
     "x": 69,
-    "y": 11
-   },
-   {
-    "type": "jade",
-    "x": 71,
-    "y": 10
-   },
-   {
-    "type": "walker",
-    "x": 74,
-    "y": 11
-   },
-   {
-    "type": "crate",
-    "x": 77,
-    "y": 11
-   },
-   {
-    "type": "crate",
-    "x": 78,
-    "y": 11
-   },
-   {
-    "type": "walker",
-    "x": 82,
-    "y": 11
-   },
-   {
-    "type": "peach",
-    "x": 88,
     "y": 10
    },
    {
     "type": "checkpoint",
-    "x": 91,
-    "y": 11
+    "x": 74,
+    "y": 13
    },
    {
     "type": "peach",
-    "x": 98,
+    "x": 81,
+    "y": 10
+   },
+   {
+    "type": "peach",
+    "x": 85,
     "y": 10
    },
    {
     "type": "flyer",
-    "x": 99,
+    "x": 90,
+    "y": 9
+   },
+   {
+    "type": "flyer",
+    "x": 95,
     "y": 7
    },
    {
     "type": "walker",
-    "x": 106,
-    "y": 11
-   },
-   {
-    "type": "crate",
-    "x": 109,
-    "y": 11
+    "x": 93,
+    "y": 13
    },
    {
     "type": "peach",
-    "x": 110,
-    "y": 10
+    "x": 98,
+    "y": 9
+   },
+   {
+    "type": "crate",
+    "x": 101,
+    "y": 13
    },
    {
     "type": "flyer",
-    "x": 114,
+    "x": 103,
     "y": 8
    },
    {
-    "type": "bamboo",
-    "x": 119,
+    "type": "checkpoint",
+    "x": 104,
     "y": 13
    },
    {
     "type": "peach",
-    "x": 127,
-    "y": 11
+    "x": 107,
+    "y": 10
+   },
+   {
+    "type": "jade",
+    "x": 111,
+    "y": 8
+   },
+   {
+    "type": "flyer",
+    "x": 109,
+    "y": 7
    },
    {
     "type": "walker",
-    "x": 133,
-    "y": 13
-   },
-   {
-    "type": "npc",
-    "x": 135,
-    "y": 13,
-    "variant": "kid_cheer",
-    "lines": {
-     "zh": "大王加油！龙宫就在前面！",
-     "en": "Go on, Great Sage! The Dragon Palace is ahead!"
-    },
-    "voice": "npc_kid2"
-   },
-   {
-    "type": "heart",
-    "x": 136,
+    "x": 115,
     "y": 11
    },
    {
     "type": "crate",
-    "x": 138,
-    "y": 13
-   },
-   {
-    "type": "walker",
-    "x": 140,
-    "y": 13
-   },
-   {
-    "type": "jade",
-    "x": 142,
+    "x": 117,
     "y": 11
    },
    {
+    "type": "peach",
+    "x": 121,
+    "y": 9
+   },
+   {
+    "type": "walker",
+    "x": 128,
+    "y": 11
+   },
+   {
+    "type": "walker",
+    "x": 132,
+    "y": 11
+   },
+   {
+    "type": "heart",
+    "x": 130,
+    "y": 10
+   },
+   {
+    "type": "crate",
+    "x": 134,
+    "y": 11
+   },
+   {
+    "type": "npc",
+    "x": 137,
+    "y": 11,
+    "variant": "turtle",
+    "lines": {
+     "zh": "水晶宫就在前面！大圣当心海胆和礁石！",
+     "en": "The crystal palace is just ahead! Mind the sea urchins and the reefs!"
+    },
+    "voice": "npc_turtle2"
+   },
+   {
+    "type": "jade",
+    "x": 143,
+    "y": 10
+   },
+   {
     "type": "sign",
-    "x": 144,
-    "y": 13,
+    "x": 141,
+    "y": 11,
     "text": {
-     "zh": "水帘洞就在前面！",
-     "en": "The Water Curtain Cave is just ahead!"
+     "zh": "水晶宫到了！\n龙王在里面",
+     "en": "The Crystal Palace\nThe King is in"
     }
    },
    {
     "type": "goal",
     "x": 146,
+    "y": 11
+   },
+   {
+    "type": "tree",
+    "x": 14,
+    "y": 13
+   },
+   {
+    "type": "bamboo",
+    "x": 18,
+    "y": 13
+   },
+   {
+    "type": "rock",
+    "x": 19,
+    "y": 13
+   },
+   {
+    "type": "bamboo",
+    "x": 22,
+    "y": 12
+   },
+   {
+    "type": "tree",
+    "x": 27,
+    "y": 12
+   },
+   {
+    "type": "rock",
+    "x": 40,
+    "y": 12
+   },
+   {
+    "type": "tree",
+    "x": 52,
+    "y": 11
+   },
+   {
+    "type": "bamboo",
+    "x": 68,
+    "y": 11
+   },
+   {
+    "type": "tree",
+    "x": 73,
+    "y": 13
+   },
+   {
+    "type": "bamboo",
+    "x": 77,
+    "y": 13
+   },
+   {
+    "type": "bamboo",
+    "x": 89,
     "y": 13
    },
    {
     "type": "tree",
-    "x": 149,
+    "x": 99,
     "y": 13
+   },
+   {
+    "type": "bamboo",
+    "x": 126,
+    "y": 11
+   },
+   {
+    "type": "tree",
+    "x": 131,
+    "y": 11
+   },
+   {
+    "type": "rock",
+    "x": 149,
+    "y": 11
+   },
+   {
+    "type": "bamboo",
+    "x": 148,
+    "y": 11
    }
   ]
  }
