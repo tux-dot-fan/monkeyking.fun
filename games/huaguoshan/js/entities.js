@@ -2,7 +2,7 @@
 //  entities.js —— 美猴王 / 妖怪 / 仙桃灵石 / 存档点 / 水帘洞 / 移动平台
 // ============================================================
 import { CFG } from './config.js';
-import { clamp, approach, rand, aabb, hash } from './engine.js';
+import { clamp, approach, rand, aabb, hash, lerp } from './engine.js';
 
 const T = CFG.TILE;
 
@@ -45,6 +45,11 @@ export class Player {
     this.blink = 0;
     this.dustT = 0;
     this.cloudT = 0;
+    this.flipT = 0;       // 筋斗云前空翻计时
+    this.ghostT = 0;      // 残影节流
+    this.ghosts = [];     // 残影快照
+    this.hitFlash = 0;    // 命中闪光
+    this.burstT = 0;      // 筋斗云起跳冲击环
   }
 
   attackBox() {
@@ -67,6 +72,13 @@ export class Player {
     if (this.attackCd > 0) this.attackCd -= dt;
     if (this.attackT > 0) this.attackT -= dt;
     if (this.cloudT > 0) this.cloudT -= dt;
+    if (this.flipT > 0) this.flipT = Math.max(0, this.flipT - dt);
+    if (this.hitFlash > 0) this.hitFlash = Math.max(0, this.hitFlash - dt);
+    if (this.burstT > 0) this.burstT = Math.max(0, this.burstT - dt);
+    for (let i = this.ghosts.length - 1; i >= 0; i--) {
+      this.ghosts[i].age += dt;
+      if (this.ghosts[i].age > 0.3) this.ghosts.splice(i, 1);
+    }
     this.blinkT -= dt;
     if (this.blinkT <= 0) { this.blink = 0.12; this.blinkT = rand(1.8, 4.5); }
     if (this.blink > 0) this.blink -= dt;
@@ -75,6 +87,23 @@ export class Player {
     if (this.groundMover) {
       this.x += this.groundMover.dx;
       this.y += this.groundMover.dy;
+    }
+
+    /* ---- 残影：翻滚 / 挥棒时留下 ---- */
+    if (this.flipT > 0 || this.attackT > 0) {
+      this.ghostT -= dt;
+      if (this.ghostT <= 0) {
+        this.ghostT = 0.07;
+        const fp = this.flipT > 0 ? 1 - this.flipT / 0.44 : 0;
+        const ap = this.attackT > 0 ? 1 - this.attackT / P.ATTACK_TIME : -1;
+        this.ghosts.push({
+          x: this.x, y: this.y, facing: this.facing, flip: fp,
+          attack: ap >= 0, ang: ap >= 0 ? lerp(-1.55, 0.36, ap) : 0, age: 0,
+        });
+        if (this.ghosts.length > 5) this.ghosts.shift();
+      }
+    } else {
+      this.ghostT = 0;
     }
 
     /* ---- 水平移动 ---- */
@@ -121,7 +150,10 @@ export class Player {
         this.jumpCut = false;
         this.sx = 0.84;
         this.sy = 1.2;
-        this.cloudT = 0.34;
+        this.cloudT = 0.46;
+        this.flipT = 0.44;
+        this.ghostT = 0;
+        this.burstT = 0.3;
         a.sfx('djump');
         w.particles.burst(this.x + this.w / 2, this.y + this.h - 2, 11, {
           color: ['#FFFFFF', '#E8F6FF', '#CFE9F7'], spMax: 130, life: 0.5, size: 6, gravity: 40,
@@ -185,16 +217,18 @@ export class Player {
     }
     if (this.attackT > 0) {
       const prog = 1 - this.attackT / P.ATTACK_TIME;
-      if (prog > 0.16 && prog < 0.74) {
+      if (prog > 0.2 && prog < 0.62) {
         const box = this.attackBox();
         for (const e of w.entities) {
           if (e.dead) continue;
           if ((e.kind === 'walker' || e.kind === 'flyer') && !this.attackHit.has(e) && aabb(box, e)) {
             this.attackHit.add(e);
             e.kill('staff', w);
+            this.hitFlash = 0.16;
           } else if (e.kind === 'crate' && !this.attackHit.has(e) && aabb(box, e)) {
             this.attackHit.add(e);
             e.break(w);
+            this.hitFlash = 0.16;
           }
         }
       }

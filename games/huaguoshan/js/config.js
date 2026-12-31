@@ -20,8 +20,8 @@ export const CFG = {
     BUFFER: 0.12,        // 跳跃缓冲
     AIR_JUMPS: 1,        // 筋斗云（二段跳）次数
     AIR_JUMP_V: -400,
-    ATTACK_TIME: 0.26,   // 挥棒动画时长
-    ATTACK_CD: 0.30,     // 挥棒冷却
+    ATTACK_TIME: 0.30,   // 挥棒动画时长
+    ATTACK_CD: 0.36,     // 挥棒冷却
     ATTACK_REACH: 50,
     ATTACK_H: 36,
     INVULN: 1.35,        // 受伤无敌时间
