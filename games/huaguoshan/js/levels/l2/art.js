@@ -475,7 +475,10 @@ function drawEntities(ctx, world, t) {
       case 'heart': E.drawHeartPickup(ctx, e, t, cam); break;
       case 'crate': E.drawCrate(ctx, e, t, cam); break;
       case 'checkpoint': E.drawCheckpoint(ctx, e, t, cam); break;
-      case 'goal': drawSageGate(ctx, e, t, cam); break;
+      case 'goal':
+        if ((world.level && world.level.goalKind) === 'saint') drawSageGate(ctx, e, t, cam);
+        else drawPier(ctx, e, t, cam);
+        break;
       case 'sign': E.drawSign(ctx, e, t, cam); break;
       case 'npc': E.drawNpc(ctx, e, t, cam, world); break;
       case 'player': break;   // 玩家最后统一画
@@ -948,5 +951,209 @@ export const art = {
     woodcutter: sceneWoodcutter,
     naming: sceneNaming,
     learn: sceneLearn,
+    launch: sceneLaunch,
+    voyage: sceneVoyage,
   },
 };
+
+/* ---------- 渡口 / 码头（2-1、2-2 的终点） ---------- */
+function drawPier(ctx, e, t, cam) {
+  const x = e.x - cam, y = e.y, w = e.w, h = e.h;
+  if (x > W + 260 || x + w < -260) return;
+  const cx = x + w / 2;
+  // 水面木桩
+  for (const dx of [-46, -14, 18, 46]) {
+    ctx.fillStyle = '#6B4A2C';
+    ctx.fillRect(cx + dx, y + h - 96, 12, 96);
+    ctx.fillStyle = 'rgba(20,14,8,0.35)';
+    ctx.fillRect(cx + dx, y + h - 96, 4, 96);
+  }
+  // 栈桥
+  const g = ctx.createLinearGradient(0, y + h - 106, 0, y + h - 88);
+  g.addColorStop(0, '#C7A469');
+  g.addColorStop(1, '#8A6A3E');
+  ctx.fillStyle = g;
+  rr(ctx, cx - 70, y + h - 106, 140, 18, 4);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(60,40,18,0.4)';
+  ctx.lineWidth = 1.4;
+  for (let i = 0; i < 8; i++) {
+    ctx.beginPath();
+    ctx.moveTo(cx - 70 + i * 18, y + h - 106);
+    ctx.lineTo(cx - 70 + i * 18, y + h - 88);
+    ctx.stroke();
+  }
+  // 木牌「渡口」
+  ctx.fillStyle = '#5C4024';
+  ctx.fillRect(cx - 84, y + h - 178, 10, 74);
+  ctx.fillStyle = '#2A1B0E';
+  rr(ctx, cx - 118, y + h - 202, 84, 32, 5);
+  ctx.fill();
+  ctx.strokeStyle = '#D8B25A';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = '#FFE9A8';
+  ctx.font = `800 15px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh' ? '渡口' : 'PIER', cx - 76, y + h - 186, 76);
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  // 灯笼
+  const ly = y + h - 200 + Math.sin(t * 2) * 2;
+  ctx.fillStyle = '#D9483E';
+  ctx.beginPath();
+  ctx.ellipse(cx - 34, ly, 9, 12, 0, 0, TAU);
+  ctx.fill();
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const lg = ctx.createRadialGradient(cx - 34, ly, 2, cx - 34, ly, 70);
+  lg.addColorStop(0, `rgba(255,196,120,${0.4 + Math.sin(t * 3) * 0.06})`);
+  lg.addColorStop(1, 'rgba(255,196,120,0)');
+  ctx.fillStyle = lg;
+  ctx.beginPath();
+  ctx.arc(cx - 34, ly, 70, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+  // 水里的小竹筏
+  const bob = Math.sin(t * 2.2) * 3;
+  for (let i = 0; i < 4; i++) {
+    ctx.fillStyle = i % 2 ? '#B99A4E' : '#D7C27A';
+    rr(ctx, cx + 84 + i * 11, y + h - 34 + bob, 10, 20, 4);
+    ctx.fill();
+  }
+}
+
+/* 结局幕（2-1）：黄昏海边，众猴送行，竹筏下水 */
+function sceneLaunch(ctx, t, prog) {
+  drawSeaBg(ctx, t, 0);
+  // 黄昏暖光（压在海天之上）
+  ctx.save();
+  ctx.fillStyle = 'rgba(255,146,66,0.3)';
+  ctx.fillRect(0, 0, W, 400);
+  ctx.globalCompositeOperation = 'lighter';
+  const sg = ctx.createRadialGradient(700, 318, 12, 700, 318, 260);
+  sg.addColorStop(0, 'rgba(255,196,120,0.5)');
+  sg.addColorStop(1, 'rgba(255,196,120,0)');
+  ctx.fillStyle = sg;
+  ctx.beginPath();
+  ctx.arc(700, 318, 260, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+  // 沙滩（压到文字条以上）
+  const GY = 344;
+  const sg2 = ctx.createLinearGradient(0, GY - 10, 0, 400);
+  sg2.addColorStop(0, '#E8C88E');
+  sg2.addColorStop(1, '#A9834F');
+  ctx.fillStyle = sg2;
+  ctx.beginPath();
+  ctx.moveTo(-20, 400);
+  ctx.lineTo(-20, GY - 6);
+  ctx.quadraticCurveTo(220, GY - 24, 520, GY + 8);
+  ctx.quadraticCurveTo(760, GY + 24, W + 20, GY - 2);
+  ctx.lineTo(W + 20, 400);
+  ctx.closePath();
+  ctx.fill();
+  // 送行的猴子与老师父
+  drawKidArt(ctx, 122, GY - 4, 0.95, t, 0.3, true);
+  drawKidArt(ctx, 178, GY - 1, 0.88, t, 1.4, true);
+  drawElderArt(ctx, 238, GY + 1, t, 0.6);
+  // 水边的竹筏
+  const bob = Math.sin(t * 2.2) * 4;
+  const rx = 600, ry = GY + 34 + bob;
+  ctx.save();
+  ctx.translate(rx, ry);
+  for (let i = 0; i < 5; i++) {
+    const g2 = ctx.createLinearGradient(0, 0, 0, 16);
+    g2.addColorStop(0, '#D7C27A');
+    g2.addColorStop(1, '#8A6F32');
+    ctx.fillStyle = g2;
+    rr(ctx, -54 + i * 22, 0, 20, 16, 5);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(60,40,14,0.55)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  }
+  ctx.strokeStyle = '#7A5A2B';
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(-52, 6); ctx.lineTo(52, 6);
+  ctx.moveTo(-52, 13); ctx.lineTo(52, 13);
+  ctx.stroke();
+  ctx.restore();
+  // 筏上的美猴王（撑着竹篙）
+  ctx.save();
+  ctx.translate(rx - 6, ry + 2);
+  ctx.scale(2.0, 2.0);
+  drawMonkeyBody(ctx, pose({ animT: t, onGround: true, forceAng: -1.0, form: { armor: false, staff: false, cloud: false } }), t);
+  ctx.restore();
+  ctx.strokeStyle = '#A98A46';
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(rx + 30, ry - 44 + Math.sin(t * 2.2) * 5);
+  ctx.lineTo(rx + 58, ry + 30);
+  ctx.stroke();
+  // 浪花推着筏子
+  for (let i = 0; i < 5; i++) {
+    const ph = (t * 0.7 + i * 0.2) % 1;
+    ctx.strokeStyle = `rgba(232,250,255,${0.5 * (1 - ph)})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(rx - 30 + i * 22, ry + 22, 14 + ph * 22, 4 + ph * 7, 0, Math.PI, TAU);
+    ctx.stroke();
+  }
+}
+
+/* 结局幕（2-3）：海上再渡，远望方寸山 */
+function sceneVoyage(ctx, t, prog) {
+  drawSeaBg(ctx, t, 900);
+  const GY = 396;
+  // 远处云的方寸山（强调目的地）
+  ctx.save();
+  ctx.globalAlpha = 0.85;
+  ridge(ctx, 120, 330, 220, '#5E86A0', 3.1, 0.0042, 1);
+  ridge(ctx, -60, 348, 150, '#41647E', 5.4, 0.0062, 1);
+  ctx.restore();
+  for (let i = 0; i < 4; i++) drawCloud(ctx, ((i * 260 + t * 8) % (W + 400)) - 200, 250 + i * 26, 0.9, 0.5);
+  // 小竹筏（居中偏左）
+  const bob = Math.sin(t * 2.0) * 5;
+  ctx.save();
+  ctx.translate(430, GY + 20 + bob);
+  for (let i = 0; i < 4; i++) {
+    const g = ctx.createLinearGradient(0, 0, 0, 16);
+    g.addColorStop(0, '#D7C27A');
+    g.addColorStop(1, '#8A6F32');
+    ctx.fillStyle = g;
+    rr(ctx, -44 + i * 23, 0, 21, 16, 5);
+    ctx.fill();
+  }
+  ctx.strokeStyle = '#7A5A2B';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(-42, 6); ctx.lineTo(42, 6);
+  ctx.stroke();
+  ctx.strokeStyle = '#A98A46';
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(22, -56 + Math.sin(t * 2.2) * 6);
+  ctx.lineTo(46, 30);
+  ctx.stroke();
+  ctx.save();
+  ctx.translate(-4, 2);
+  ctx.scale(2.2, 2.2);
+  drawMonkeyBody(ctx, pose({ animT: t, onGround: true, forceAng: -0.95, form: { armor: false, staff: false, cloud: false } }), t);
+  ctx.restore();
+  ctx.restore();
+  // 竹筏尾迹
+  for (let i = 0; i < 6; i++) {
+    const ph = (t * 0.6 + i * 0.17) % 1;
+    ctx.strokeStyle = `rgba(232,250,255,${0.34 * (1 - ph)})`;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(370 - ph * 90, GY + 46 + i * 5);
+    ctx.lineTo(430 - ph * 90, GY + 48 + i * 5);
+    ctx.stroke();
+  }
+}

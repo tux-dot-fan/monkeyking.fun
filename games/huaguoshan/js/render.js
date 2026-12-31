@@ -123,13 +123,23 @@ function drawStoryBand(ctx, panel, idx, total, prog, opts = {}) {
   ctx.textBaseline = 'alphabetic';
 }
 
+/* 场景按名查找：先本关主题，再全主题兜底（小关复用场景用） */
+function sceneOf(themeName, scene) {
+  const own = THEMES[themeName];
+  if (own && own.scenes && own.scenes[scene]) return own.scenes[scene];
+  for (const k of Object.keys(THEMES)) {
+    const s = THEMES[k].scenes;
+    if (s && s[scene]) return s[scene];
+  }
+  return null;
+}
+
 /* ---------- 序幕 ---------- */
 export function drawPrologue(ctx, levelIdx, panelIdx, t, prog = 0) {
   const panels = INTROS[levelIdx] || [];
   const panel = panels[Math.min(panelIdx, panels.length - 1)];
   if (!panel) return;
-  const th = themeOf(LEVELS[levelIdx] && LEVELS[levelIdx].theme);
-  const fn = th.scenes && th.scenes[panel.scene];
+  const fn = sceneOf(LEVELS[levelIdx] && LEVELS[levelIdx].theme, panel.scene);
   if (fn) fn(ctx, t, prog, 432);
   drawStoryBand(ctx, panel, panelIdx, panels.length, prog);
 }
@@ -139,8 +149,7 @@ export function drawOutro(ctx, levelIdx, idx, t, prog = 0, stats = null) {
   const panels = OUTROS[levelIdx] || [];
   if (!panels.length) return;
   const panel = panels[Math.min(idx, panels.length - 1)];
-  const th = themeOf(LEVELS[levelIdx] && LEVELS[levelIdx].theme);
-  const fn = th.scenes && th.scenes[panel.scene];
+  const fn = sceneOf(LEVELS[levelIdx] && LEVELS[levelIdx].theme, panel.scene);
   if (fn) fn(ctx, t, prog, 424);
   drawStoryBand(ctx, panel, idx, panels.length, prog, { stats });
 }

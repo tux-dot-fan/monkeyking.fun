@@ -2,9 +2,10 @@
 export const LEVEL = {
  "id": "l1",
  "chapter": "ch1",
+ "goalKind": "cave",
  "name": {
-  "zh": "第一关 · 水帘洞",
-  "en": "Level 1 · The Water Curtain Cave"
+  "zh": "1-1 · 水帘洞",
+  "en": "1-1 · The Water Curtain Cave"
  },
  "theme": "mountain",
  "rank": [
