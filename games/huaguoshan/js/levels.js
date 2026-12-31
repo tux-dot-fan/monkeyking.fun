@@ -79,6 +79,16 @@ export const LEVELS = [
     "y": 12
    },
    {
+    "type": "npc",
+    "x": 5,
+    "y": 13,
+    "variant": "elder",
+    "lines": {
+     "zh": "孩儿们！跳过水帘，便是洞天福地！",
+     "en": "Little ones! Leap the water curtain to find the blessed cave!"
+    }
+   },
+   {
     "type": "tree",
     "x": 20,
     "y": 13
@@ -90,7 +100,7 @@ export const LEVELS = [
    },
    {
     "type": "rock",
-    "x": 6,
+    "x": 19,
     "y": 13
    },
    {
@@ -302,6 +312,22 @@ export const LEVELS = [
     "y": 13
    },
    {
+    "type": "npc",
+    "x": 148,
+    "y": 13,
+    "variant": "kid_cheer",
+    "lines": {
+     "zh": "大王回来啦！大王找到水帘洞啦！",
+     "en": "The king is back! He found the Water Curtain Cave!"
+    }
+   },
+   {
+    "type": "npc",
+    "x": 150,
+    "y": 13,
+    "variant": "kid"
+   },
+   {
     "type": "heart",
     "x": 147,
     "y": 11
@@ -391,6 +417,16 @@ export const LEVELS = [
     "y": 12
    },
    {
+    "type": "npc",
+    "x": 6,
+    "y": 13,
+    "variant": "tudi",
+    "lines": {
+     "zh": "前头水路漫长，大圣千万当心脚下！",
+     "en": "The water road is long — watch your step, Great Sage!"
+    }
+   },
+   {
     "type": "tree",
     "x": 12,
     "y": 13
@@ -402,7 +438,7 @@ export const LEVELS = [
    },
    {
     "type": "rock",
-    "x": 6,
+    "x": 11,
     "y": 13
    },
    {
@@ -567,6 +603,16 @@ export const LEVELS = [
     "type": "walker",
     "x": 133,
     "y": 13
+   },
+   {
+    "type": "npc",
+    "x": 135,
+    "y": 13,
+    "variant": "kid_cheer",
+    "lines": {
+     "zh": "大王加油！龙宫就在前面！",
+     "en": "Go on, Great Sage! The Dragon Palace is ahead!"
+    }
    },
    {
     "type": "heart",

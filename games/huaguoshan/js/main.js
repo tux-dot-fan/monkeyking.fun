@@ -4,7 +4,8 @@
 import { CFG } from './config.js';
 import { Input, AudioEngine, clamp } from './engine.js';
 import { World } from './world.js';
-import { drawBackground, drawTiles, drawDecos, drawEntities, drawPopups } from './render.js';
+import { drawBackground, drawTiles, drawDecos, drawEntities, drawPopups, drawPrologue } from './render.js';
+import { STORY } from './story.js';
 import { LEVELS } from './levels.js';
 import { initLang, setLang, getLang, t, T, applyDom } from './i18n.js';
 
@@ -25,7 +26,8 @@ class Game {
     this.levelIndex = 0;
     this.world = new World(this);
 
-    this.state = 'title'; // title | play | pause | win
+    this.state = 'title'; // title | intro | play | pause | win
+    this.introIdx = 0;
     this.t = 0;
     this.acc = 0;
     this.last = performance.now();
@@ -59,6 +61,7 @@ class Game {
       winTitle: $('winTitle'),
       winName: $('winName'),
       btnNext: $('btnNext'),
+      introBar: $('intro-bar'),
     };
 
     this.best = this.loadBest();
@@ -111,7 +114,12 @@ class Game {
 
   /* ---------------- 界面事件 ---------------- */
   bindUI() {
-    $('btnStart').addEventListener('click', () => this.start(0));
+    $('btnStart').addEventListener('click', () => this.beginIntro());
+    $('btnNextPanel').addEventListener('click', () => this.advanceIntro());
+    $('btnSkipIntro').addEventListener('click', () => this.skipIntro());
+    this.canvas.addEventListener('pointerdown', () => {
+      if (this.state === 'intro') this.advanceIntro();
+    });
     $('btnResume').addEventListener('click', () => this.resume());
     $('btnRestartPause').addEventListener('click', () => this.restart());
     $('btnAgain').addEventListener('click', () => this.restart());
@@ -148,9 +156,34 @@ class Game {
     for (const k of Object.keys(this.el.screens)) {
       this.el.screens[k].classList.toggle('hidden', k !== name);
     }
-    this.el.hud.classList.toggle('hidden', name === 'title');
+    this.el.hud.classList.toggle('hidden', name === 'title' || name === 'intro');
     const padVisible = this.padOn && (name === null || name === 'pause');
     this.el.touch.classList.toggle('hidden', !padVisible);
+    this.el.introBar.classList.toggle('hidden', name !== 'intro');
+  }
+
+  /* ---------------- 序幕 ---------------- */
+  beginIntro() {
+    this.audio.unlock();
+    this.audio.sfx('ui');
+    this.introIdx = 0;
+    this.state = 'intro';
+    this.world.load(0);
+    this.showScreen('intro');
+    this.syncHud(true);
+  }
+
+  advanceIntro() {
+    if (this.state !== 'intro') return;
+    this.audio.unlock();
+    this.audio.sfx('ui');
+    this.introIdx++;
+    if (this.introIdx >= STORY.length) this.start(0);
+  }
+
+  skipIntro() {
+    if (this.state !== 'intro') return;
+    this.start(0);
   }
 
   /* ---------------- 语言 ---------------- */
@@ -211,7 +244,7 @@ class Game {
     this.padOn = !this.padOn;
     try { localStorage.setItem('mk_pad', this.padOn ? '1' : '0'); } catch (e) { /* ignore */ }
     this.el.btnPad.classList.toggle('off', !this.padOn);
-    const cur = this.state === 'title' ? 'title' : this.state === 'pause' ? 'pause' : this.state === 'win' ? 'win' : null;
+    const cur = this.state === 'title' ? 'title' : this.state === 'intro' ? 'intro' : this.state === 'pause' ? 'pause' : this.state === 'win' ? 'win' : null;
     this.showScreen(cur);
     this.audio.unlock();
     this.audio.sfx('ui');
@@ -368,7 +401,11 @@ class Game {
 
     if (this.state === 'title') {
       this.t += dt;
-      if (this.input.hit('confirm') || this.input.hit('jump')) this.start(0);
+      if (this.input.hit('confirm') || this.input.hit('jump')) this.beginIntro();
+    } else if (this.state === 'intro') {
+      this.t += dt;
+      if (this.input.hit('confirm') || this.input.hit('jump') || this.input.hit('attack')) this.advanceIntro();
+      else if (this.input.hit('pause') || this.input.hit('restart')) this.skipIntro();
     } else if (this.state === 'play') {
       if (this.input.hit('pause')) {
         this.pause();
@@ -403,6 +440,11 @@ class Game {
 
   render() {
     const ctx = this.ctx, w = this.world, t = this.t;
+
+    if (this.state === 'intro') {
+      drawPrologue(ctx, this.introIdx, t);
+      return;
+    }
 
     ctx.fillStyle = '#58A9DC';
     ctx.fillRect(0, 0, CFG.W, CFG.H);

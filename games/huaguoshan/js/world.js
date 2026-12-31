@@ -80,6 +80,7 @@ export class World {
       case 'checkpoint': return new E.Checkpoint(this, def.x, def.y);
       case 'goal': return new E.Goal(this, def.x, def.y);
       case 'sign': return new E.Sign(this, def.x, def.y, def.text);
+      case 'npc': return new E.Npc(this, def.x, def.y, def.variant, def.lines);
       case 'tree': case 'bamboo': case 'rock': return new E.Deco(this, def.x, def.y, def.type);
       case 'mover': return new E.Mover(this, def);
       default: return null;

@@ -58,6 +58,13 @@ def sign(L, x, y, zh, en):
     L.ent('sign', x, y, text={'zh': zh, 'en': en})
 
 
+def npc(L, x, y, variant, zh=None, en=None):
+    kw = {'variant': variant}
+    if zh:
+        kw['lines'] = {'zh': zh, 'en': en}
+    L.ent('npc', x, y, **kw)
+
+
 # ============================================================
 #  第一关 · 水帘洞（教学 + 平台攀爬）
 # ============================================================
@@ -69,7 +76,8 @@ def build_l1():
     sign(L, 8, 13, '空格 跳跃 · 再按=筋斗云', 'Space to jump · again = cloud jump')
     sign(L, 13, 13, 'J 挥金箍棒', 'J to swing the staff')
     L.ent('peach', 16, 12); L.ent('peach', 17, 12)
-    L.ent('tree', 20, 13); L.ent('bamboo', 21, 13); L.ent('rock', 6, 13)
+    npc(L, 5, 13, 'elder', '孩儿们！跳过水帘，便是洞天福地！', 'Little ones! Leap the water curtain to find the blessed cave!')
+    L.ent('tree', 20, 13); L.ent('bamboo', 21, 13); L.ent('rock', 19, 13)
     L.water(25, 27, 16); L.plat(26, 12, 2); L.ent('peach', 26, 10)
     L.ground(28, 47, 14)
     L.ent('walker', 33, 13)
@@ -115,6 +123,8 @@ def build_l1():
     L.ent('walker', 136, 11); L.ent('tree', 138, 11)
     L.ground(140, 159, 14)
     L.ent('bamboo', 141, 13); L.ent('crate', 142, 13); L.ent('walker', 144, 13)
+    npc(L, 148, 13, 'kid_cheer', '大王回来啦！大王找到水帘洞啦！', 'The king is back! He found the Water Curtain Cave!')
+    npc(L, 150, 13, 'kid')
     L.ent('heart', 147, 11); L.ent('flyer', 149, 8)
     sign(L, 152, 13, '水帘洞就在前面！', 'The Water Curtain Cave is just ahead!')
     L.ent('tree', 155, 13); L.ent('goal', 157, 13)
@@ -130,7 +140,8 @@ def build_l2():
     L.ent('player', 2, 13)
     sign(L, 4, 13, '当心水坑！', 'Watch out for the water!')
     L.ent('peach', 8, 12); L.ent('peach', 9, 12)
-    L.ent('tree', 12, 13); L.ent('bamboo', 14, 13); L.ent('rock', 6, 13)
+    npc(L, 6, 13, 'tudi', '前头水路漫长，大圣千万当心脚下！', 'The water road is long — watch your step, Great Sage!')
+    L.ent('tree', 12, 13); L.ent('bamboo', 14, 13); L.ent('rock', 11, 13)
     # B 第一段水路
     L.water(16, 20, 16)
     L.plat(17, 12, 3)
@@ -182,6 +193,7 @@ def build_l2():
     L.ent('peach', 127, 11)
     L.ground(129, 149, 14)
     L.ent('walker', 133, 13)
+    npc(L, 135, 13, 'kid_cheer', '大王加油！龙宫就在前面！', 'Go on, Great Sage! The Dragon Palace is ahead!')
     L.ent('heart', 136, 11)
     L.ent('crate', 138, 13)
     L.ent('walker', 140, 13)

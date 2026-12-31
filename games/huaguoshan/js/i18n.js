@@ -59,6 +59,9 @@ const DICT = {
     'fx.respawn': '别灰心，从存档点再来！',
     'goal.label': '水 帘 洞',
     'level.cleared': '已通关',
+    'intro.hint': 'Enter / 点击继续 · Esc 跳过序幕',
+    'btn.next': '下一幕 →',
+    'btn.skip': '跳过序幕',
   },
   en: {
     'game.title': 'Monkey King · Mount Huaguo',
@@ -117,6 +120,9 @@ const DICT = {
     'fx.respawn': 'Do not give up — back to the checkpoint!',
     'goal.label': 'Water Curtain Cave',
     'level.cleared': 'cleared',
+    'intro.hint': 'Enter / click to continue · Esc to skip',
+    'btn.next': 'Next →',
+    'btn.skip': 'Skip intro',
   },
 };
 

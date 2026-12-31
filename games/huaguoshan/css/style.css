@@ -297,6 +297,21 @@ kbd {
 
 .btn-row { display: flex; gap: calc(12 * var(--u)); flex-wrap: wrap; justify-content: center; margin-top: calc(6 * var(--u)); }
 
+/* ---------------- 序幕控制条 ---------------- */
+#intro-bar {
+  position: absolute;
+  right: calc(16 * var(--u));
+  top: calc(14 * var(--u));
+  z-index: 12;
+  display: flex;
+  gap: calc(8 * var(--u));
+}
+.pill-btn.accent {
+  background: linear-gradient(180deg, #ffe07a, #f0a81e);
+  color: #3a2408;
+  border-color: rgba(255, 226, 140, 0.9);
+}
+
 /* ---------------- 屏幕按键（常驻，可开关） ---------------- */
 #touch {
   position: absolute;

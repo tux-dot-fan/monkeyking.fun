@@ -489,6 +489,25 @@ export class Sign {
 }
 
 /* ============================================================
+   NPC（带动作与台词：老猴 / 小猴 / 土地公）
+   ============================================================ */
+export class Npc {
+  constructor(world, tx, ty, variant, lines) {
+    this.kind = 'npc';
+    this.variant = variant || 'kid';
+    this.lines = lines || null;
+    this.x = (tx + 0.5) * T;
+    this.y = (ty + 1) * T;
+    this.w = 30;
+    this.h = 36;
+    this.seed = hash(tx, ty);
+    this.bubble = 0;
+    this.dead = false;
+  }
+  update() {}
+}
+
+/* ============================================================
    装饰：树 / 竹子 / 石头
    ============================================================ */
 export class Deco {
