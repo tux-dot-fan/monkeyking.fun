@@ -40,9 +40,6 @@
 </header>
 <main class="container">
   <h1>📚 OS Kernel 系列文章</h1>
-  <nav style="margin-bottom:1.5em;">
-    <a href="/editor/">✏️ 打开编辑器</a>
-  </nav>
   <div id="articles">
     <p class="empty">正在加载...</p>
   </div>
@@ -69,7 +66,7 @@
       });
 
       if (items.length === 0) {
-        container.innerHTML = `<div class="empty"><p>暂无文章</p><a class="editor-link" href="/editor/">去写第一篇 &rarr;</a></div>`;
+        container.innerHTML = `<div class="empty"><p>暂无文章</p></div>`;
       } else {
         container.innerHTML = items.map(a =>
           `<a class="article-card" href="${a.href}">

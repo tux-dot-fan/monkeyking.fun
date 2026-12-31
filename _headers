@@ -1,0 +1,26 @@
+# Cloudflare Pages 响应头
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Cache-Control: public, max-age=0, must-revalidate
+
+/games/huaguoshan/audio/*
+  Cache-Control: public, max-age=2592000
+
+/games/huaguoshan/js/*
+  Cache-Control: public, max-age=900
+
+/games/huaguoshan/*
+  Cache-Control: public, max-age=900
+
+/images/*
+  Cache-Control: public, max-age=604800
+
+/gallery/*
+  Cache-Control: public, max-age=604800
+
+/ebooks/*
+  Cache-Control: public, max-age=604800
+
+/assets/*
+  Cache-Control: public, max-age=604800
