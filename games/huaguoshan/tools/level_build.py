@@ -127,10 +127,75 @@ def build_l1():
 
 
 # ============================================================
+#  第二关 · 漂洋过海 · 灵台方寸山（海滩 → 竹筏渡海 → 山道 → 斜月三星洞）
+#  这一段还没有金箍棒 / 披挂 / 筋斗云
+# ============================================================
+def build_l2():
+    L = Level(155)
+    # --- A 海滩起点 ---
+    L.ground(0, 14, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, '← → 移动 · 空格 跳跃', '← → move\nSpace = jump')
+    npc(L, 6, 13, 'kid', '大王，竹筏扎好啦！', 'The raft is ready, my king!')
+    L.ent('peach', 9, 12); L.ent('peach', 10, 12); L.ent('peach', 12, 11); L.ent('peach', 13, 11)
+    sign(L, 12, 13, '竹筏会漂\n看准了再跳', 'Rafts drift —\ntime your jump')
+    L.ent('rock', 1, 13); L.ent('bamboo', 8, 13)
+    # --- B 渡海：一串竹筏（与沙滩同高，跳过去就行）+ 礁石 ---
+    L.water(15, 47, 16)
+    L.plat(16, 14, 4)     # 竹筏 1
+    L.ent('peach', 17, 12); L.ent('peach', 18, 12)
+    L.plat(22, 14, 4)     # 竹筏 2
+    L.ent('peach', 23, 12)
+    L.plat(28, 14, 4)     # 竹筏 3
+    L.ent('peach', 30, 12)
+    L.plat(34, 14, 4)     # 竹筏 4
+    L.ent('peach', 35, 12); L.ent('peach', 36, 12)
+    L.plat(40, 14, 4)     # 竹筏 5
+    L.ent('crate', 41, 13); L.ent('peach', 42, 12)
+    L.plat(45, 14, 3)     # 靠岸的浅滩
+    # --- C 上岸：山脚 ---
+    L.ground(48, 62, 14)
+    L.ent('checkpoint', 50, 13)
+    npc(L, 53, 13, 'woodcutter', '你要寻仙？这山便是灵台方寸山，山上有座斜月三星洞。', 'Seeking immortals? This is Spirit Terrace Mountain. The Cave of the Slanting Moon lies above.', voice='npc_wood')
+    L.ent('peach', 57, 12); L.ent('peach', 58, 12); L.ent('crate', 60, 13)
+    sign(L, 61, 13, '灵台方寸山', 'Spirit Terrace Mountain')
+    L.ent('tree', 56, 13); L.ent('rock', 63, 13)
+    # --- D 山道 ---
+    L.ground(63, 74, 13)
+    L.spikes(67, 12, 1); L.ent('peach', 70, 12); L.ent('checkpoint', 72, 12)
+    L.ent('bamboo', 65, 12)
+    L.ground(75, 84, 12)
+    L.ent('crate', 78, 11); L.spikes(81, 11, 1); L.ent('peach', 83, 10)
+    L.ent('peach', 76, 10); L.ent('peach', 77, 10)
+    L.ent('tree', 80, 11)
+    L.ground(85, 92, 10)
+    L.ent('jade', 88, 9); L.ent('peach', 90, 9); L.ent('peach', 91, 9)
+    L.ground(93, 104, 10)
+    L.spikes(96, 9, 1); L.ent('peach', 99, 9); L.ent('peach', 100, 9); L.ent('crate', 102, 9)
+    L.ent('peach', 94, 8)
+    L.ent('bamboo', 98, 9)
+    L.ground(105, 110, 8)
+    L.ent('checkpoint', 107, 7)
+    L.ground(111, 116, 6)
+    L.ent('peach', 113, 5); L.ent('peach', 114, 5)
+    # --- E 山顶：斜月三星洞 ---
+    L.ground(117, 154, 6)
+    L.ent('crate', 120, 5); L.spikes(123, 5, 1); L.ent('peach', 126, 5)
+    L.ent('peach', 118, 4)
+    npc(L, 130, 5, 'sage', '你从东胜神洲来？进来罢。', 'You come from the Eastern Continent? Come in.', voice='npc_sage')
+    L.ent('jade', 133, 5); L.ent('heart', 136, 5)
+    L.ent('tree', 140, 5); L.ent('bamboo', 145, 5)
+    sign(L, 147, 5, '斜月三星洞', 'Cave of the\nSlanting Moon')
+    L.ent('goal', 150, 5)
+    L.ent('rock', 152, 5)
+    return L
+
+
+# ============================================================
 #  第二关 · 东海龙宫（水下外景：珊瑚、海胆、龟背云台、水晶宫）
 #  这一段还没有金箍棒 / 披挂 —— 只有筋斗云（二段跳）+ 空手出拳
 # ============================================================
-def build_l2():
+def build_l3():
     L = Level(150)
     # A 海床起点
     L.ground(0, 20, 14)
@@ -218,7 +283,13 @@ LEVELS_META = [
      'reward': ['item.title'],
      'form': {'id': 'stone', 'armor': False, 'staff': False, 'cloud': False,
               'name': {'zh': '石猴', 'en': 'Stone Monkey'}}},
-    {'id': 'l2', 'name': {'zh': '第二关 · 东海龙宫', 'en': 'Level 2 · The Dragon Palace'},
+    {'id': 'l2', 'name': {'zh': '第二关 · 漂洋过海', 'en': 'Level 2 · Across the Sea'},
+     'theme': 'sea',
+     'rank': [6200, 4600, 3200],
+     'reward': ['item.72', 'item.cloud'],
+     'form': {'id': 'seeker', 'armor': False, 'staff': False, 'cloud': False,
+              'name': {'zh': '寻道的美猴王', 'en': 'The Seeker'}}},
+    {'id': 'l3', 'name': {'zh': '第三关 · 东海龙宫', 'en': 'Level 3 · The Dragon Palace'},
      'theme': 'underwater',
      'rank': [6800, 5000, 3400],
      'reward': ['item.staff', 'item.armor'],
@@ -228,7 +299,7 @@ LEVELS_META = [
 
 
 def main():
-    builders = [build_l1, build_l2]
+    builders = [build_l1, build_l2, build_l3]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()

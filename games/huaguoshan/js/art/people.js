@@ -1,7 +1,7 @@
 // ============================================================
 //  art/people.js —— 猴子、老猴、土地公、龟丞相、对话气泡
 // ============================================================
-import { TAU, FONT, INK, SKIN, rr, oEllipse, oCircle, oRR } from './core.js';
+import { sph, TAU, FONT, INK, SKIN, rr, oEllipse, oCircle, oRR } from './core.js';
 
 function drawKidArt(ctx, x, feetY, sc, t, phase, cheer) {
   ctx.save();
@@ -20,8 +20,8 @@ function drawKidArt(ctx, x, feetY, sc, t, phase, cheer) {
     ctx.stroke();
   }
   // 身体
-  oEllipse(ctx, 0, -9.5, 6.6, 7.2, '#B07A44', INK, 1.2);
-  oEllipse(ctx, 0.4, -8.4, 3.6, 4.2, '#EBC48F', null);
+  sph(ctx, 0, -9.5, 6.6, 7.2, '#D9A165', '#B07A44', '#7A4E24', INK, 1.2);
+  sph(ctx, 0.4, -8.4, 3.6, 4.2, '#FFE9C9', '#EBC48F', '#C99A66', null, 0);
   // 胳膊（举起来欢呼 / 垂下摆动）
   const armA = cheer ? -1.9 + Math.sin(t * 9 + phase) * 0.35 : 0.5 + Math.sin(t * 2.4 + phase) * 0.4;
   for (const side of [-1, 1]) {
@@ -32,9 +32,9 @@ function drawKidArt(ctx, x, feetY, sc, t, phase, cheer) {
     ctx.restore();
   }
   // 头
-  oCircle(ctx, -6.6, -18.6, 2.6, '#B07A44', INK, 1);
-  oCircle(ctx, 7.2, -18.6, 2.6, '#B07A44', INK, 1);
-  oCircle(ctx, 0.4, -18, 7.6, '#B07A44', INK, 1.3);
+  sph(ctx, -6.6, -18.6, 2.6, 2.6, '#D9A165', '#B07A44', '#7A4E24', INK, 1);
+  sph(ctx, 7.2, -18.6, 2.6, 2.6, '#D9A165', '#B07A44', '#7A4E24', INK, 1);
+  sph(ctx, 0.4, -18, 7.6, 7.6, '#E0AC70', '#B07A44', '#6B4320', INK, 1.3);
   ctx.beginPath();
   ctx.ellipse(1.4, -17.2, 5.2, 5.4, 0, 0, TAU);
   ctx.fillStyle = SKIN;
@@ -86,10 +86,10 @@ function drawElderArt(ctx, x, feetY, t, phase) {
   // 身体（佝偻）
   ctx.save();
   ctx.rotate(0.12 + Math.sin(t * 1.4 + phase) * 0.03);
-  oEllipse(ctx, 0, -13, 8.4, 9.6, '#9C8367', INK, 1.3);
-  oEllipse(ctx, -1, -11, 5, 5.6, '#E4D3BC', null);
+  sph(ctx, 0, -13, 8.4, 9.6, '#C6B094', '#9C8367', '#5E4C38', INK, 1.3);
+  sph(ctx, -1, -11, 5, 5.6, '#FBF1E2', '#E4D3BC', '#B39A78', null, 0);
   // 头
-  oCircle(ctx, 2, -27, 7.8, '#9C8367', INK, 1.3);
+  sph(ctx, 2, -27, 7.8, 7.8, '#C6B094', '#9C8367', '#5E4C38', INK, 1.3);
   ctx.beginPath();
   ctx.ellipse(3.4, -26, 5.2, 5.4, 0, 0, TAU);
   ctx.fillStyle = SKIN;
@@ -341,3 +341,169 @@ function drawSpeechBubble(ctx, cx, topY, text, alpha) {
 
 
 export { drawKidArt, drawElderArt, drawTudiArt, drawTurtleArt, drawSpeechBubble };
+
+/* ---------- 樵夫（指路） ---------- */
+function drawWoodcutterArt(ctx, x, feetY, t, phase) {
+  const bob = Math.sin(t * 1.6 + phase) * 1.2;
+  ctx.save();
+  ctx.translate(x, feetY);
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.beginPath();
+  ctx.ellipse(0, 1, 15, 4.5, 0, 0, TAU);
+  ctx.fill();
+  ctx.translate(0, bob);
+  // 腿
+  oRR(ctx, -8, -22, 6.5, 22, 3, '#4E5D6E', INK, 1.3);
+  oRR(ctx, 2, -22, 6.5, 22, 3, '#4E5D6E', INK, 1.3);
+  // 短褂
+  oRR(ctx, -13, -54, 26, 34, 8, '#7E8A6E', INK, 1.6);
+  // 束腰
+  oRR(ctx, -14, -36, 28, 6, 3, '#8A6A3A', INK, 1.1);
+  // 头 + 斗笠
+  sph(ctx, 0, -66, 10.5, 10.5, '#FFF3DC', '#F0CFA6', '#C39A6C', INK, 1.6);
+  ctx.fillStyle = '#B98A4A';
+  ctx.beginPath();
+  ctx.moveTo(-21, -72);
+  ctx.lineTo(0, -94);
+  ctx.lineTo(21, -72);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(80,56,24,0.5)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(-14, -78);
+  ctx.lineTo(14, -78);
+  ctx.stroke();
+  // 指路的手（朝右）
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(9, -46);
+  ctx.lineTo(34, -56 + Math.sin(t * 3 + phase) * 2.5);
+  ctx.stroke();
+  ctx.strokeStyle = '#F0CFA6';
+  ctx.lineWidth = 3.4;
+  ctx.beginPath();
+  ctx.moveTo(12, -47);
+  ctx.lineTo(33, -56 + Math.sin(t * 3 + phase) * 2.5);
+  ctx.stroke();
+  // 柴担与斧
+  ctx.strokeStyle = '#7A5A30';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(-18, -8);
+  ctx.lineTo(-26, -56);
+  ctx.stroke();
+  ctx.fillStyle = '#C8D2DA';
+  ctx.beginPath();
+  ctx.moveTo(-26, -56);
+  ctx.lineTo(-42, -52);
+  ctx.lineTo(-38, -38);
+  ctx.lineTo(-24, -42);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  ctx.restore();
+}
+
+/* ---------- 菩提祖师（白须道袍） ---------- */
+function drawSageArt(ctx, x, feetY, t, phase) {
+  const bob = Math.sin(t * 1.4 + phase) * 1.4;
+  const nod = Math.sin(t * 1.1 + phase) * 0.06;
+  ctx.save();
+  ctx.translate(x, feetY);
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.beginPath();
+  ctx.ellipse(0, 1, 17, 5, 0, 0, TAU);
+  ctx.fill();
+  ctx.translate(0, bob);
+  // 道袍（有体积的渐变）
+  const rg = ctx.createLinearGradient(-18, -70, 18, 0);
+  rg.addColorStop(0, '#FBFBF6');
+  rg.addColorStop(0.55, '#E4E6E0');
+  rg.addColorStop(1, '#B9C0BC');
+  ctx.fillStyle = rg;
+  ctx.beginPath();
+  ctx.moveTo(-18, 0);
+  ctx.quadraticCurveTo(-22, -52, -9, -66);
+  ctx.lineTo(9, -66);
+  ctx.quadraticCurveTo(22, -52, 18, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  // 交领
+  ctx.strokeStyle = '#9AA6B4';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-4, -64);
+  ctx.lineTo(4, -40);
+  ctx.lineTo(-2, -18);
+  ctx.stroke();
+  // 腰带
+  oRR(ctx, -19, -34, 38, 6, 3, '#8E9BB0', INK, 1.1);
+  // 头
+  ctx.save();
+  ctx.translate(0, -74);
+  ctx.rotate(nod);
+  sph(ctx, 0, 0, 11, 11, '#FFF6E6', '#F4DABC', '#C49F78', INK, 1.5);
+  // 发髻
+  ctx.fillStyle = '#E8ECEF';
+  ctx.beginPath();
+  ctx.arc(0, -11, 6.5, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  // 白须（渐变让它有厚度）
+  const bg2 = ctx.createLinearGradient(0, 2, 0, 34);
+  bg2.addColorStop(0, '#FFFFFF');
+  bg2.addColorStop(1, '#C9D4DC');
+  ctx.fillStyle = bg2;
+  ctx.beginPath();
+  ctx.moveTo(-9, 4);
+  ctx.quadraticCurveTo(0, 40, 9, 4);
+  ctx.quadraticCurveTo(0, 10, -9, 4);
+  ctx.closePath();
+  ctx.fill();
+  // 长眉
+  ctx.strokeStyle = '#F0F4F8';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-7, -4); ctx.quadraticCurveTo(-14, 4, -11, 12);
+  ctx.moveTo(7, -4); ctx.quadraticCurveTo(14, 4, 11, 12);
+  ctx.stroke();
+  // 眼
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(-5, -1); ctx.quadraticCurveTo(-3, -3, -1, -1);
+  ctx.moveTo(1, -1); ctx.quadraticCurveTo(3, -3, 5, -1);
+  ctx.stroke();
+  ctx.restore();
+  // 拂尘
+  ctx.strokeStyle = '#8A6A3A';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(15, -52);
+  ctx.lineTo(23, -14);
+  ctx.stroke();
+  ctx.strokeStyle = '#F2F6FA';
+  ctx.lineWidth = 1.6;
+  for (let i = -2; i <= 2; i++) {
+    ctx.beginPath();
+    ctx.moveTo(23, -14);
+    ctx.quadraticCurveTo(27 + i * 4, -2, 25 + i * 5 + Math.sin(t * 2 + i) * 2, 10);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+export { drawWoodcutterArt, drawSageArt };

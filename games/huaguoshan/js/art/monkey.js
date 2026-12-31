@@ -2,7 +2,7 @@
 //  art/monkey.js —— 孙悟空的画法（形态 / 挥棒 / 筋斗云 / 残影）
 // ============================================================
 import { CFG } from '../config.js';
-import { TAU, INK, FUR, FUR_D, FUR_L, SKIN, SKIN_D, GOLD, GOLD_D, RED, STAFF_LEN, easeOutQuad, rr, sparkle, oEllipse, oCircle, oRR } from './core.js';
+import { sph, TAU, INK, FUR, FUR_D, FUR_L, SKIN, SKIN_D, GOLD, GOLD_D, RED, STAFF_LEN, easeOutQuad, rr, sparkle, oEllipse, oCircle, oRR } from './core.js';
 import { clamp, lerp } from '../engine.js';
 
 function drawStaff(ctx, len) {
@@ -141,14 +141,14 @@ function drawMonkeyBody(ctx, p, t) {
       ctx.fill();
     }
     // 黄金甲躯干
-    oEllipse(ctx, 0, -15, 8.8, 9.2, GOLD, INK, 1.3);
-    oEllipse(ctx, 1, -17, 5.4, 5.6, '#FFE68C', null);
+    sph(ctx, 0, -15, 8.8, 9.2, '#FFF3B8', GOLD, '#B9821A', INK, 1.3);
+    sph(ctx, 1, -17, 5.4, 5.6, '#FFFBE4', '#FFE68C', '#E0AF35', null, 0);
     // 腰带
     oRR(ctx, -9, -11.4, 18, 4.4, 2.2, RED, INK, 1.1);
     oCircle(ctx, 0.6, -9.2, 2.3, GOLD, INK, 1);
     // 肩甲
-    oEllipse(ctx, -7, -20.5, 4.2, 3.4, GOLD_D, INK, 1.1);
-    oEllipse(ctx, 7.2, -20.5, 4.2, 3.4, GOLD_D, INK, 1.1);
+    sph(ctx, -7, -20.5, 4.2, 3.4, '#E7B84A', GOLD_D, '#8E5F10', INK, 1.1);
+    sph(ctx, 7.2, -20.5, 4.2, 3.4, '#E7B84A', GOLD_D, '#8E5F10', INK, 1.1);
   } else {
     // 石猴：一身毛，腰间围树叶
     ctx.beginPath();
@@ -172,17 +172,32 @@ function drawMonkeyBody(ctx, p, t) {
       ctx.fill();
     }
     // 毛茸茸的躯干
-    oEllipse(ctx, 0, -15, 8.6, 9.2, FUR, INK, 1.3);
-    oEllipse(ctx, 1, -14, 5.2, 5.6, SKIN, null);
+    sph(ctx, 0, -15, 8.6, 9.2, '#D8A263', FUR, '#6B4118', INK, 1.3);
+    ctx.save();
+    ctx.globalAlpha = 0.3;
+    ctx.fillStyle = '#FFE9C8';
+    ctx.beginPath();
+    ctx.ellipse(-3.6, -19.4, 2.2, 3.2, -0.35, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+    sph(ctx, 1, -14, 5.2, 5.6, '#FFF1DC', SKIN, '#D9A277', null, 0);
   }
 
   /* ---------- 头 ---------- */
   const hy = -27;
-  oCircle(ctx, -8.6, hy - 0.4, 3.3, FUR, INK, 1.2);
+  sph(ctx, -8.6, hy - 0.4, 3.3, 3.3, '#D8A263', FUR, '#6B4118', INK, 1.2);
   oCircle(ctx, -8.6, hy - 0.2, 1.7, SKIN_D, null);
-  oCircle(ctx, 8.8, hy - 0.4, 3.3, FUR, INK, 1.2);
+  sph(ctx, 8.8, hy - 0.4, 3.3, 3.3, '#D8A263', FUR, '#6B4118', INK, 1.2);
   oCircle(ctx, 8.8, hy - 0.2, 1.7, SKIN_D, null);
-  oCircle(ctx, 0.4, hy, 8.4, FUR, INK, 1.3);
+  sph(ctx, 0.4, hy, 8.4, 8.4, '#E0AB6C', FUR, '#5F3812', INK, 1.3);
+  // 头顶高光（让脑袋更立体）
+  ctx.save();
+  ctx.globalAlpha = 0.45;
+  ctx.fillStyle = '#FFF2D8';
+  ctx.beginPath();
+  ctx.ellipse(-3.2, hy - 4.8, 2.6, 1.4, -0.5, 0, TAU);
+  ctx.fill();
+  ctx.restore();
   // 头顶一撮毛（无金箍时）
   if (!armored) {
     ctx.strokeStyle = INK;
@@ -343,8 +358,8 @@ function drawMonkeyBody(ctx, p, t) {
     ctx.save();
     ctx.rotate(ang);
     drawStaff(ctx, STAFF_LEN);
-    oCircle(ctx, -10, 0, 2.6, SKIN, INK, 1);
-    oCircle(ctx, 10, 0, 2.8, SKIN, INK, 1);
+    sph(ctx, -10, 0, 2.6, 2.6, '#FFF1DC', SKIN, '#D9A277', INK, 1);
+    sph(ctx, 10, 0, 2.8, 2.8, '#FFF1DC', SKIN, '#D9A277', INK, 1);
     if (p.hitFlash > 0) {
       const hk = clamp(p.hitFlash / 0.16, 0, 1);
       ctx.save();
@@ -408,7 +423,7 @@ function drawMonkeyBody(ctx, p, t) {
     ctx.moveTo(2, -19);
     ctx.lineTo(2 + armLen, -19 + ext * 2);
     ctx.stroke();
-    oCircle(ctx, 4 + armLen, -19 + ext * 2, 5, SKIN, INK, 1.3);
+    sph(ctx, 4 + armLen, -19 + ext * 2, 5, 5, '#FFF1DC', SKIN, '#D9A277', INK, 1.3);
     if (p.hitFlash > 0) {
       const hk = clamp(p.hitFlash / 0.16, 0, 1);
       ctx.save();

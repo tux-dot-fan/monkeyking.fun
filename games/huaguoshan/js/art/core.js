@@ -150,4 +150,22 @@ function oRR(ctx, x, y, w, h, r, fill, stroke = INK, lw = 1.2) {
   if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
 }
 
-export { T, W, H, TAU, FONT, CLOUDS, INK, FUR, FUR_D, FUR_L, SKIN, SKIN_D, GOLD, GOLD_D, RED, RED_D, STAFF_LEN, easeOutQuad, rr, drawCloud, ridge, drawPagoda, sparkle, oEllipse, oCircle, oRR };
+export { sph, T, W, H, TAU, FONT, CLOUDS, INK, FUR, FUR_D, FUR_L, SKIN, SKIN_D, GOLD, GOLD_D, RED, RED_D, STAFF_LEN, easeOutQuad, rr, drawCloud, ridge, drawPagoda, sparkle, oEllipse, oCircle, oRR };
+
+/* ---------- 2.5D 立体：左上有光、右下有影的球体 ---------- */
+function sph(ctx, cx, cy, rx, ry, cLight, cBase, cDark, stroke = INK, lw = 1.2) {
+  const rmax = Math.max(rx, ry);
+  const g = ctx.createRadialGradient(cx - rx * 0.42, cy - ry * 0.46, Math.max(0.6, rmax * 0.12), cx + rx * 0.12, cy + ry * 0.16, rmax * 1.32);
+  g.addColorStop(0, cLight);
+  g.addColorStop(0.5, cBase);
+  g.addColorStop(1, cDark);
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fillStyle = g;
+  ctx.fill();
+  if (stroke && lw > 0) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = lw;
+    ctx.stroke();
+  }
+}
