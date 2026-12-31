@@ -76,26 +76,23 @@ def build_l1():
     L.ent('player', 2, 13)
     sign(L, 3, 13, '← → 移动', '← →\nMove')
     sign(L, 8, 13, '空格 跳跃\n（筋斗云以后再学）', 'Space = jump\n(cloud later)')
-    sign(L, 13, 13, 'J 出拳打小妖', 'J = punch')
+    sign(L, 13, 13, 'J 出拳砸木箱', 'J = punch a crate')
     L.ent('peach', 16, 12); L.ent('peach', 17, 12)
     npc(L, 5, 13, 'elder', '石猴兄弟，跟我们到涧边玩耍罢！听说那瀑布后头，藏着个洞天福地呢。', 'Come bathe with us by the stream, brother! They say a blessed cave hides behind the waterfall.', voice='npc_elder')
     L.ent('tree', 20, 13); L.ent('bamboo', 21, 13); L.ent('rock', 19, 13)
     L.water(25, 27, 16); L.plat(26, 12, 3); L.ent('peach', 26, 10)
     L.ground(28, 47, 14)
-    L.ent('walker', 33, 13)
     L.ent('crate', 35, 13); L.ent('crate', 36, 13)
     L.spikes(38, 13, 1)
     L.ent('peach', 40, 10)
-    sign(L, 42, 13, '踩妖怪头顶\n也能打败它', 'Stomp demons\nto beat them')
+    sign(L, 42, 13, '井绳可荡\n深涧要跳准', 'Leap the gorges\none at a time')
     L.ent('checkpoint', 44, 13)
     L.water(48, 59, 16)
     L.plat(49, 12, 3); L.plat(53, 10, 3); L.plat(57, 8, 3)
     L.ent('peach', 50, 11); L.ent('peach', 54, 9); L.ent('peach', 58, 7)
-    L.ent('flyer', 52, 7); L.ent('jade', 56, 7)
     L.ground(60, 70, 10)
     L.ent('tree', 61, 9)
     L.ent('crate', 63, 9); L.ent('crate', 64, 9)
-    L.ent('walker', 66, 9); L.ent('jade', 69, 9)
     L.ground(71, 79, 12)
     L.spikes(74, 11, 1); L.ent('peach', 77, 11)
     L.ground(80, 84, 14)
@@ -103,33 +100,29 @@ def build_l1():
     L.water(85, 92, 16)
     L.ent('mover', 85, 12, axis='h', range=4, speed=70, w=3)
     L.ent('peach', 88, 9); L.ent('peach', 89, 9)
-    L.ent('flyer', 88, 7)
     L.ground(93, 99, 14)
-    L.ent('walker', 96, 13); L.ent('bamboo', 98, 13)
     L.ground(100, 105, 14)
     L.ground(106, 107, 12)
     L.ground(108, 111, 14)
     L.ground(112, 113, 12)
     L.ground(114, 119, 14)
-    L.ent('walker', 103, 13)
     L.ent('crate', 106, 11); L.ent('crate', 107, 11)
     L.spikes(109, 13, 1)
-    L.ent('flyer', 110, 8); L.ent('jade', 113, 10); L.ent('peach', 116, 12)
     L.ground(120, 126, 14)
     L.ent('checkpoint', 122, 13)
     L.water(127, 131, 16)
     L.plat(128, 12, 3)
     L.ent('peach', 129, 11); L.ent('peach', 130, 11)
-    L.ent('flyer', 129, 6)
     L.ground(132, 139, 12)
-    L.ent('walker', 136, 11); L.ent('tree', 138, 11)
     L.ground(140, 159, 14)
-    L.ent('bamboo', 141, 13); L.ent('crate', 142, 13); L.ent('walker', 144, 13)
     npc(L, 148, 13, 'kid_cheer', '谁敢跳进去，谁就是咱们的大王！', 'Whoever dares to leap through shall be our king!', voice='npc_kid1')
     npc(L, 150, 13, 'kid')
-    L.ent('heart', 147, 11); L.ent('flyer', 149, 8)
     sign(L, 152, 13, '水帘洞\n就在前面！', 'The Water Curtain\nCave is ahead!')
     L.ent('tree', 155, 13); L.ent('goal', 157, 13)
+    # 去妖后补回被连带删掉的收集物 / 装饰
+    L.ent('jade', 56, 7); L.ent('jade', 69, 9); L.ent('jade', 113, 10)
+    L.ent('peach', 116, 12); L.ent('bamboo', 98, 13); L.ent('tree', 138, 11)
+    L.ent('bamboo', 141, 13); L.ent('crate', 142, 13); L.ent('heart', 147, 11)
     return L
 
 
@@ -222,7 +215,7 @@ LEVELS_META = [
     {'id': 'l1', 'name': {'zh': '第一关 · 水帘洞', 'en': 'Level 1 · The Water Curtain Cave'},
      'theme': 'mountain',
      'rank': [5600, 4300, 2900],
-     'reward': ['item.cave'],
+     'reward': ['item.title'],
      'form': {'id': 'stone', 'armor': False, 'staff': False, 'cloud': False,
               'name': {'zh': '石猴', 'en': 'Stone Monkey'}}},
     {'id': 'l2', 'name': {'zh': '第二关 · 东海龙宫', 'en': 'Level 2 · The Dragon Palace'},
@@ -247,17 +240,19 @@ def main():
         d.update(L.data())
         levels.append(d)
 
-    js = ('// 关卡数据（由 tools/level_build.py 生成，改关卡请改 Python 脚本）\n'
-          'export const TILE = 32;\n'
-          'export const VIEW = { w: 1024, h: 576 };\n'
-          'export const LEVELS = ' + json.dumps(levels, ensure_ascii=False, indent=1) + ';\n')
-    out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'js', 'levels.js')
-    with open(out, 'w') as f:
-        f.write(js)
+    jsdir = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'js', 'levels')
+    out = ''
+    for lv in levels:
+        folder = os.path.join(jsdir, lv['id'])
+        os.makedirs(folder, exist_ok=True)
+        out = os.path.join(folder, 'level.js')
+        with open(out, 'w') as f:
+            f.write('// 关卡数据（由 tools/level_build.py 生成；改关卡请改 Python 脚本）\n')
+            f.write('export const LEVEL = ' + json.dumps(lv, ensure_ascii=False, indent=1) + ';\n')
     from collections import Counter
     for lv in levels:
         print(lv['id'], lv['width'], 'x', lv['height'], dict(Counter(e['type'] for e in lv['entities'])))
-    print('wrote', out, len(js), 'bytes')
+    print('wrote per-level level.js into', jsdir)
 
 
 if __name__ == '__main__':

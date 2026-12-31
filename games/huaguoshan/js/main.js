@@ -4,10 +4,9 @@
 import { CFG } from './config.js';
 import { Input, AudioEngine, clamp } from './engine.js';
 import { World } from './world.js';
-import { drawBackground, drawTiles, drawDecos, drawEntities, drawPopups, drawPrologue, drawUnderwaterFx } from './render.js';
-import { INTROS } from './story.js';
+import { drawBackground, drawTiles, drawDecos, drawEntities, drawPopups, drawPrologue, drawOutro, drawUnderwaterFx } from './render.js';
+import { LEVELS, INTROS, OUTROS, THEMES } from './levels/index.js';
 import { playVoice, stopVoices, setVoiceMuted } from './voices.js';
-import { LEVELS } from './levels.js';
 import { initLang, setLang, getLang, t, T, applyDom, t as trs } from './i18n.js';
 
 const STEP = 1 / 60;
@@ -30,6 +29,8 @@ class Game {
     this.state = 'title'; // title | intro | play | pause | win
     this.introIdx = 0;
     this.introLevel = 0;
+    this.outroIdx = 0;
+    this.outroT = 0;
     this.narration = null;
     this._barkAt = 0;
     this.introT = 0;
@@ -127,7 +128,7 @@ class Game {
     $('btnStart').addEventListener('click', () => this.beginIntro());
     const np = $('btnNextPanel');
     if (np) np.addEventListener('click', () => this.advanceIntro());
-    $('btnSkipIntro').addEventListener('click', () => this.skipIntro());
+    $('btnSkipIntro').addEventListener('click', () => (this.state === 'outro' ? this.skipOutro() : this.skipIntro()));
     this.canvas.addEventListener('pointerdown', () => {
       if (this.state === 'intro') this.advanceIntro();
     });
@@ -167,10 +168,10 @@ class Game {
     for (const k of Object.keys(this.el.screens)) {
       this.el.screens[k].classList.toggle('hidden', k !== name);
     }
-    this.el.hud.classList.toggle('hidden', name === 'title' || name === 'intro');
+    this.el.hud.classList.toggle('hidden', name === 'title' || name === 'intro' || name === 'outro');
     const padVisible = this.padOn && (name === null || name === 'pause');
     this.el.touch.classList.toggle('hidden', !padVisible);
-    this.el.introBar.classList.toggle('hidden', name !== 'intro');
+    this.el.introBar.classList.toggle('hidden', name !== 'intro' && name !== 'outro');
   }
 
   /* ---------------- 序幕 ---------------- */
@@ -178,6 +179,7 @@ class Game {
     this.audio.unlock();
     this.audio.stopMusic();
     this.introMusicMode = null;
+    $('btnSkipIntro').textContent = t('btn.skip');
     this.introLevel = clamp(levelIdx, 0, LEVELS.length - 1);
     this.introIdx = 0;
     this.introT = 0;
@@ -223,20 +225,21 @@ class Game {
   }
 
   /* 旁白：播这一段的语音，播完自动翻页；放不出来就按时间翻页 */
-  startNarration() {
+  startNarration(kind = 's', idx = this.introIdx, lvl = this.introLevel) {
     this.stopNarration();
     const lang = getLang();
     this.introAudioDone = false;
     this.introDur = this.audio.muted ? 9 : 16;
     if (this.audio.muted) return;
     try {
-      const a = new Audio(`audio/s${this.introLevel + 1}_${this.introIdx + 1}_${lang}.mp3`);
+      const a = new Audio(`audio/${kind}${lvl + 1}_${idx + 1}_${lang}.mp3`);
       a.preload = 'auto';
       this.narration = a;
       a.onended = () => {
         if (this.narration !== a) return;
         this.introAudioDone = true;
         if (this.state === 'intro') this.advanceIntro();
+        else if (this.state === 'outro') this.advanceOutro();
       };
       a.onloadedmetadata = () => {
         if (a.duration && isFinite(a.duration)) this.introDur = a.duration + 1.0;
@@ -290,6 +293,7 @@ class Game {
     this.syncHud(true);
     if (this.state === 'win' && this.lastStats) this.buildWin();
     if (this.state === 'intro') { this.introT = 0; this.startNarration(); }
+    if (this.state === 'outro') { this.outroT = 0; this.startNarration('o', this.outroIdx, this.levelIndex); }
   }
 
   /* ---------------- 全屏 ---------------- */
@@ -354,7 +358,7 @@ class Game {
     this.stopNarration();
     stopVoices();
     this.audio.stopPrologueMusic();
-    this.audio.startMusic();
+    this.audio.startMusic((THEMES[LEVELS[this.levelIndex].theme] || {}).music || 'theme');
     this.audio.sfx('ui');
     this.world.load(this.levelIndex);
     this.best = this.loadBest();
@@ -426,7 +430,76 @@ class Game {
     this.lastStats = st;
     this.buildWin();
     this.refreshTitle();
-    setTimeout(() => { if (this.state === 'win') this.showScreen('win'); }, 900);
+    if ((OUTROS[this.levelIndex] || []).length) {
+      this.beginOutro();
+    } else {
+      setTimeout(() => { if (this.state === 'win') this.showScreen('win'); }, 900);
+    }
+  }
+
+  /* ---------------- 结局幕（和序幕同一套，播完自动进下一关） ---------------- */
+  beginOutro() {
+    this.outroIdx = 0;
+    this.outroT = 0;
+    this.fadeT = 0.45;
+    this.state = 'outro';
+    this.showScreen('outro');
+    $('btnSkipIntro').textContent = t('btn.skipOutro');
+    this.audio.stopMusic();
+    this.audio.stopPrologueMusic();
+    this.audio.startPrologueMusic(true);
+    this.introMusicMode = 'cosmos';
+    this.startNarration('o', 0, this.levelIndex);
+  }
+
+  advanceOutro() {
+    if (this.state !== 'outro') return;
+    this.stopNarration();
+    this.outroIdx++;
+    this.outroT = 0;
+    this.fadeT = 0.45;
+    const list = OUTROS[this.levelIndex] || [];
+    if (this.outroIdx >= list.length) {
+      this.finishOutro();
+    } else {
+      this.startNarration('o', this.outroIdx, this.levelIndex);
+    }
+  }
+
+  finishOutro() {
+    this.audio.stopPrologueMusic();
+    if (this.levelIndex + 1 < LEVELS.length) {
+      this.beginIntro(this.levelIndex + 1);
+    } else {
+      this.state = 'win';
+      this.showScreen('win');
+    }
+  }
+
+  skipOutro() {
+    if (this.state !== 'outro') return;
+    this.stopNarration();
+    stopVoices();
+    this.finishOutro();
+  }
+
+  /* 结局幕文字条里的结算行 / 奖励 */
+  outroStats() {
+    const st = this.lastStats;
+    if (!st) return null;
+    const lv = LEVELS[this.levelIndex];
+    const w = this.world;
+    const keys = lv.reward || [];
+    return {
+      line: t('outro.stats', {
+        time: this.fmtTime(st.time),
+        peach: `${w.peaches}/${w.peachesTotal}`,
+        jade: `${w.jades}/${w.jadeTotal}`,
+        score: st.score,
+        rank: st.rank,
+      }),
+      reward: keys.length ? t('win.unlock', { items: keys.map((k) => t(k)).join(' + ') }) : '',
+    };
   }
 
   buildWin() {
@@ -501,6 +574,17 @@ class Game {
     if (this.state === 'title') {
       this.t += dt;
       if (this.input.hit('confirm') || this.input.hit('jump')) this.beginIntro();
+    } else if (this.state === 'outro') {
+      this.t += dt;
+      if (this.fadeT > 0) this.fadeT = Math.max(0, this.fadeT - dt);
+      this.outroT += dt;
+      if (this.outroT >= this.introDur) {
+        this.advanceOutro();
+      } else if (this.input.hit('confirm') || this.input.hit('jump')) {
+        this.advanceOutro();
+      } else if (this.input.hit('pause') || this.input.hit('restart')) {
+        this.skipOutro();
+      }
     } else if (this.state === 'intro') {
       this.t += dt;
       if (this.fadeT > 0) this.fadeT = Math.max(0, this.fadeT - dt);
@@ -548,6 +632,14 @@ class Game {
   render() {
     const ctx = this.ctx, w = this.world, t = this.t;
 
+    if (this.state === 'outro') {
+      drawOutro(ctx, this.levelIndex, this.outroIdx, t, clamp(this.outroT / Math.max(0.1, this.introDur), 0, 1), this.outroStats());
+      if (this.fadeT > 0) {
+        ctx.fillStyle = `rgba(6,8,12,${Math.min(1, this.fadeT / 0.45)})`;
+        ctx.fillRect(0, 0, CFG.W, CFG.H);
+      }
+      return;
+    }
     if (this.state === 'intro') {
       drawPrologue(ctx, this.introLevel, this.introIdx, t, clamp(this.introT / this.introDur, 0, 1));
       if (this.fadeT > 0) {

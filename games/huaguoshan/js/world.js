@@ -2,7 +2,7 @@
 //  world.js —— 关卡世界：瓦片网格、碰撞、实体管理、相机、计分
 // ============================================================
 import { CFG } from './config.js';
-import { LEVELS } from './levels.js';
+import { LEVELS } from './levels/index.js';
 import { t } from './i18n.js';
 import { clamp, lerp, rand, aabb, Particles } from './engine.js';
 import * as E from './entities.js';

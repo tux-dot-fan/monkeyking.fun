@@ -2,6 +2,8 @@
 //  engine.js —— 通用工具 / 输入 / 音频 / 粒子系统
 // ============================================================
 
+import { TRACKS } from './music.js';
+
 /* ---------------- 数学与工具 ---------------- */
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -412,21 +414,32 @@ export class AudioEngine {
     }
   }
 
-  startMusic() {
+  startMusic(track = 'theme') {
     this.unlock();
-    if (!this.ctx || this.musicOn) return;
+    if (!this.ctx) return;
+    if (this.musicOn && this.musicTrack === track) return;
+    if (this.musicOn) {
+      this.musicOn = false;
+      clearInterval(this.timer);
+    }
+    this.musicTrack = track;
     this.musicOn = true;
     this.step = 0;
+    const tr = TRACKS[track] || null;       // 关卡曲谱（levels/*/music.js）；没有就用默认曲
+    const dur = tr ? tr.stepDur : STEP_DUR;
+    const len = tr ? tr.length : MELODY.length;
     this.nextT = this.ctx.currentTime + 0.12;
     this.timer = setInterval(() => {
       if (!this.ctx || !this.musicOn) return;
       while (this.nextT < this.ctx.currentTime + 0.4) {
-        this.scheduleStep(this.step, this.nextT);
-        this.nextT += STEP_DUR;
-        this.step = (this.step + 1) % MELODY.length;
+        if (tr) tr.play(this, this.step, this.nextT);
+        else this.scheduleStep(this.step, this.nextT);
+        this.nextT += dur;
+        this.step = (this.step + 1) % len;
       }
     }, 60);
   }
+
 
   stopMusic() {
     this.musicOn = false;
