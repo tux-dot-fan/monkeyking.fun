@@ -1,0 +1,459 @@
+// ============================================================
+//  main.js —— 主循环 / 状态机 / HUD / 双语 / 全屏 / 屏幕按键
+// ============================================================
+import { CFG } from './config.js';
+import { Input, AudioEngine, clamp } from './engine.js';
+import { World } from './world.js';
+import { drawBackground, drawTiles, drawDecos, drawEntities, drawPopups } from './render.js';
+import { LEVELS } from './levels.js';
+import { initLang, setLang, getLang, t, T, applyDom } from './i18n.js';
+
+const STEP = 1 / 60;
+const $ = (id) => document.getElementById(id);
+
+class Game {
+  constructor() {
+    this.canvas = $('game');
+    this.stage = $('stage');
+    this.ctx = this.canvas.getContext('2d', { alpha: false });
+    initLang();
+
+    this.input = new Input();
+    this.input.attach(window);
+    this.audio = new AudioEngine();
+
+    this.levelIndex = 0;
+    this.world = new World(this);
+
+    this.state = 'title'; // title | play | pause | win
+    this.t = 0;
+    this.acc = 0;
+    this.last = performance.now();
+    this.dpr = 1;
+    this.hudCache = {};
+    this.lastStats = null;
+    this.padOn = true;
+    try { this.padOn = localStorage.getItem('mk_pad') !== '0'; } catch (e) { /* ignore */ }
+
+    this.el = {
+      hud: $('hud'),
+      hearts: $('hearts'),
+      peach: $('peachCount'),
+      jade: $('jadeCount'),
+      time: $('timeChip'),
+      score: $('scoreChip'),
+      levelName: $('levelName'),
+      btnPause: $('btnPause'),
+      btnMute: $('btnMute'),
+      btnFull: $('btnFull'),
+      btnPad: $('btnPad'),
+      btnLang: $('btnLang'),
+      btnLangTitle: $('btnLangTitle'),
+      btnFullTitle: $('btnFullTitle'),
+      screens: { title: $('screen-title'), pause: $('screen-pause'), win: $('screen-win') },
+      touch: $('touch'),
+      best: $('bestLine'),
+      bestEnd: $('bestEnd'),
+      winStats: $('winStats'),
+      winRank: $('winRank'),
+      winTitle: $('winTitle'),
+      winName: $('winName'),
+      btnNext: $('btnNext'),
+    };
+
+    this.best = this.loadBest();
+    this.bindUI();
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+    for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) {
+      document.addEventListener(ev, () => { this.resize(); this.updateFullBtn(); });
+    }
+
+    this.el.btnPad.classList.toggle('off', !this.padOn);
+    this.applyLang();
+    this.showScreen('title');
+    this.syncHud(true);
+
+    // rAF 兜底看门狗：某些 WebView / 后台标签会暂停 requestAnimationFrame，
+    // 发现 600ms 没有帧回调时改用定时器驱动主循环；rAF 恢复后自动切回。
+    this.lastTickAt = performance.now();
+    this.usingFallback = false;
+    setInterval(() => {
+      if (document.hidden) return;
+      const now = performance.now();
+      if (!this.usingFallback && now - this.lastTickAt > 600) this.usingFallback = true;
+      if (this.usingFallback) this.frame(now, true);
+    }, 60);
+
+    requestAnimationFrame((now) => this.frame(now));
+  }
+
+  /* ---------------- 尺寸 / DPR ---------------- */
+  resize() {
+    const dpr = this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.canvas.width = Math.round(CFG.W * dpr);
+    this.canvas.height = Math.round(CFG.H * dpr);
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.ctx.imageSmoothingEnabled = true;
+    const w = this.stage.clientWidth || CFG.W;
+    this.stage.style.setProperty('--u', `${w / CFG.W}px`);
+  }
+
+  /* ---------------- 存档（按关卡分开记） ---------------- */
+  bestKey() { return `mk_best_${LEVELS[this.levelIndex].id}_v2`; }
+  loadBest() {
+    try { return JSON.parse(localStorage.getItem(this.bestKey()) || 'null'); } catch (e) { return null; }
+  }
+  saveBest(rec) {
+    try { localStorage.setItem(this.bestKey(), JSON.stringify(rec)); } catch (e) { /* ignore */ }
+    this.best = rec;
+  }
+
+  /* ---------------- 界面事件 ---------------- */
+  bindUI() {
+    $('btnStart').addEventListener('click', () => this.start(0));
+    $('btnResume').addEventListener('click', () => this.resume());
+    $('btnRestartPause').addEventListener('click', () => this.restart());
+    $('btnAgain').addEventListener('click', () => this.restart());
+    $('btnNext').addEventListener('click', () => this.nextLevel());
+    $('btnTitle').addEventListener('click', () => this.toTitle());
+    this.el.btnPause.addEventListener('click', () => {
+      if (this.state === 'play') this.pause();
+      else if (this.state === 'pause') this.resume();
+    });
+    this.el.btnMute.addEventListener('click', () => this.toggleMute());
+    this.el.btnFull.addEventListener('click', () => this.toggleFullscreen());
+    this.el.btnFullTitle.addEventListener('click', () => this.toggleFullscreen());
+    this.el.btnPad.addEventListener('click', () => this.togglePad());
+    this.el.btnLang.addEventListener('click', () => this.toggleLang());
+    this.el.btnLangTitle.addEventListener('click', () => this.toggleLang());
+
+    for (const btn of this.el.touch.querySelectorAll('button')) {
+      const k = btn.dataset.k;
+      const down = (e) => { e.preventDefault(); this.audio.unlock(); this.input.press(k); };
+      const up = (e) => { e.preventDefault(); this.input.release(k); };
+      btn.addEventListener('pointerdown', down);
+      btn.addEventListener('pointerup', up);
+      btn.addEventListener('pointercancel', up);
+      btn.addEventListener('lostpointercapture', up);
+      btn.addEventListener('contextmenu', (e) => e.preventDefault());
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && this.state === 'play') this.pause();
+    });
+  }
+
+  showScreen(name) {
+    for (const k of Object.keys(this.el.screens)) {
+      this.el.screens[k].classList.toggle('hidden', k !== name);
+    }
+    this.el.hud.classList.toggle('hidden', name === 'title');
+    const padVisible = this.padOn && (name === null || name === 'pause');
+    this.el.touch.classList.toggle('hidden', !padVisible);
+  }
+
+  /* ---------------- 语言 ---------------- */
+  toggleLang() {
+    setLang(getLang() === 'zh' ? 'en' : 'zh');
+    this.applyLang();
+    this.audio.unlock();
+    this.audio.sfx('ui');
+  }
+
+  applyLang() {
+    applyDom();
+    this.el.btnLang.textContent = t('btn.lang');
+    this.el.btnLang.title = t('btn.langTitle');
+    this.el.btnLangTitle.textContent = t('btn.lang');
+    this.el.btnMute.textContent = this.audio.muted ? t('btn.soundOff') : t('btn.soundOn');
+    this.el.btnPause.textContent = this.state === 'pause' ? t('btn.resume2') : t('btn.pause');
+    this.el.btnPad.textContent = t('btn.pad');
+    this.updateFullBtn();
+    this.refreshTitle();
+    this.syncHud(true);
+    if (this.state === 'win' && this.lastStats) this.buildWin();
+  }
+
+  /* ---------------- 全屏 ---------------- */
+  updateFullBtn() {
+    const on = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    const label = on ? t('btn.fullExit') : t('btn.full');
+    this.el.btnFull.textContent = label;
+    this.el.btnFull.title = t('btn.fullTitle');
+    this.el.btnFull.title = t('btn.fullTitle');
+    if (this.el.btnFullTitle) {
+      this.el.btnFullTitle.textContent = label;
+      this.el.btnFullTitle.title = t('btn.fullTitle');
+    }
+  }
+
+  toggleFullscreen() {
+    const d = document;
+    const root = d.documentElement;
+    const on = !!(d.fullscreenElement || d.webkitFullscreenElement);
+    try {
+      if (!on) {
+        const fn = root.requestFullscreen || root.webkitRequestFullscreen;
+        if (fn) { const p = fn.call(root); if (p && p.catch) p.catch(() => {}); }
+      } else {
+        const fn = d.exitFullscreen || d.webkitExitFullscreen;
+        if (fn) { const p = fn.call(d); if (p && p.catch) p.catch(() => {}); }
+      }
+    } catch (e) { /* ignore */ }
+    setTimeout(() => { this.resize(); this.updateFullBtn(); }, 250);
+    this.audio.unlock();
+    this.audio.sfx('ui');
+  }
+
+  /* ---------------- 屏幕按键开关 ---------------- */
+  togglePad() {
+    this.padOn = !this.padOn;
+    try { localStorage.setItem('mk_pad', this.padOn ? '1' : '0'); } catch (e) { /* ignore */ }
+    this.el.btnPad.classList.toggle('off', !this.padOn);
+    const cur = this.state === 'title' ? 'title' : this.state === 'pause' ? 'pause' : this.state === 'win' ? 'win' : null;
+    this.showScreen(cur);
+    this.audio.unlock();
+    this.audio.sfx('ui');
+  }
+
+  refreshTitle() {
+    const b = this.best;
+    if (b) {
+      this.el.best.innerHTML = t('title.best', {
+        score: `<b>${b.score}</b>`,
+        rank: `<b>${b.rank}</b>`,
+        time: this.fmtTime(b.time),
+      });
+    } else {
+      this.el.best.textContent = t('title.noBest');
+    }
+  }
+
+  /* ---------------- 状态切换 ---------------- */
+  start(levelIndex = 0) {
+    this.levelIndex = clamp(levelIndex, 0, LEVELS.length - 1);
+    this.audio.unlock();
+    this.audio.startMusic();
+    this.audio.sfx('ui');
+    this.world.load(this.levelIndex);
+    this.best = this.loadBest();
+    this.lastStats = null;
+    this.acc = 0;
+    this.state = 'play';
+    this.el.btnPause.textContent = t('btn.pause');
+    this.showScreen(null);
+    this.refreshTitle();
+    this.syncHud(true);
+  }
+
+  nextLevel() {
+    const n = this.levelIndex + 1;
+    if (n < LEVELS.length) this.start(n);
+  }
+
+  restart() {
+    this.audio.sfx('ui');
+    this.start(this.levelIndex);
+  }
+
+  toTitle() {
+    this.audio.unlock();
+    this.audio.sfx('ui');
+    this.world.load(0);
+    this.levelIndex = 0;
+    this.best = this.loadBest();
+    this.state = 'title';
+    this.el.btnPause.textContent = t('btn.pause');
+    this.showScreen('title');
+    this.refreshTitle();
+    this.syncHud(true);
+  }
+
+  pause() {
+    if (this.state !== 'play') return;
+    this.state = 'pause';
+    this.el.btnPause.textContent = t('btn.resume2');
+    this.showScreen('pause');
+  }
+
+  resume() {
+    if (this.state !== 'pause') return;
+    this.audio.unlock();
+    this.audio.sfx('ui');
+    this.state = 'play';
+    this.acc = 0;
+    this.el.btnPause.textContent = t('btn.pause');
+    this.showScreen(null);
+  }
+
+  toggleMute() {
+    this.audio.unlock();
+    this.audio.setMuted(!this.audio.muted);
+    this.el.btnMute.textContent = this.audio.muted ? t('btn.soundOff') : t('btn.soundOn');
+    if (!this.audio.muted) this.audio.sfx('ui');
+  }
+
+  /* ---------------- 通关 ---------------- */
+  onLevelClear(st) {
+    this.state = 'win';
+    const lv = LEVELS[this.levelIndex];
+    const rk = lv.rank || [6000, 4500, 3000];
+    st.rank = st.score >= rk[0] ? 'S' : st.score >= rk[1] ? 'A' : st.score >= rk[2] ? 'B' : 'C';
+    st.isBest = !this.best || st.score > this.best.score;
+    if (st.isBest) this.saveBest({ score: st.score, time: st.time, rank: st.rank });
+    this.lastStats = st;
+    this.buildWin();
+    this.refreshTitle();
+    setTimeout(() => { if (this.state === 'win') this.showScreen('win'); }, 900);
+  }
+
+  buildWin() {
+    const st = this.lastStats;
+    if (!st) return;
+    const lv = LEVELS[this.levelIndex];
+    const hasNext = this.levelIndex + 1 < LEVELS.length;
+    this.el.winRank.textContent = st.rank;
+    this.el.winRank.dataset.rank = st.rank;
+    this.el.winTitle.textContent = !hasNext && st.isBest
+      ? t('win.allClear')
+      : (st.isBest ? t('win.newRecord') : t('win.clear'));
+    this.el.winName.textContent = T(lv.name);
+    this.el.winStats.innerHTML = [
+      [t('stat.time'), this.fmtTime(st.time)],
+      [t('stat.peach'), `${st.peaches} / ${st.peachesTotal}`],
+      [t('stat.jade'), `${st.jades} / ${st.jadesTotal}`],
+      [t('stat.kills'), `${st.kills}`],
+      [t('stat.deaths'), `${st.deaths}`],
+      [t('stat.bonus'), `+${st.timeBonus}`],
+    ].map(([k, v]) => `<div class="stat-row"><span>${k}</span><b>${v}</b></div>`).join('')
+      + `<div class="stat-row total"><span>${t('stat.total')}</span><b>${st.score}</b></div>`;
+    this.el.bestEnd.textContent = st.isBest
+      ? t('win.best')
+      : t('win.bestPrev', { score: this.best.score, rank: this.best.rank });
+    this.el.btnNext.classList.toggle('hidden', !hasNext);
+  }
+
+  /* ---------------- HUD ---------------- */
+  fmtTime(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  }
+
+  syncHud(force = false) {
+    const w = this.world, p = w.player;
+    const key = `${p.hp}|${w.peaches}|${w.jades}|${Math.floor(w.time)}|${w.score}|${w.jadeTotal}|${getLang()}|${this.levelIndex}`;
+    if (!force && this.hudCache.key === key) return;
+    this.hudCache.key = key;
+    this.el.hearts.innerHTML = '♥'.repeat(Math.max(0, p.hp))
+      + '<span class="off">' + '♥'.repeat(Math.max(0, p.maxHp - p.hp)) + '</span>';
+    this.el.peach.textContent = `${w.peaches}/${w.peachesTotal}`;
+    this.el.jade.textContent = `${w.jades}/${w.jadeTotal}`;
+    this.el.time.textContent = `${t('hud.time')} ${this.fmtTime(w.time)}`;
+    this.el.score.textContent = `${t('hud.score')} ${w.score}`;
+    this.el.levelName.textContent = T(LEVELS[this.levelIndex].name);
+  }
+
+  /* ---------------- 主循环 ---------------- */
+  frame(now, fromFallback) {
+    this.lastTickAt = performance.now();
+    if (!fromFallback) this.usingFallback = false;
+    let dt = (now - this.last) / 1000;
+    this.last = now;
+    if (!isFinite(dt)) dt = 0;
+    dt = clamp(dt, 0, 0.1);
+
+    if (this.input.hit('mute')) this.toggleMute();
+    if (this.input.hit('full')) this.toggleFullscreen();
+
+    if (this.state === 'title') {
+      this.t += dt;
+      if (this.input.hit('confirm') || this.input.hit('jump')) this.start(0);
+    } else if (this.state === 'play') {
+      if (this.input.hit('pause')) {
+        this.pause();
+      } else {
+        this.acc += dt;
+        let guard = 0;
+        while (this.acc >= STEP && guard++ < 6) {
+          this.world.update(STEP);
+          this.t += STEP;
+          this.acc -= STEP;
+          if (this.state !== 'play') break;
+        }
+        if (this.acc > STEP * 6) this.acc = 0;
+      }
+    } else if (this.state === 'pause') {
+      if (this.input.hit('pause')) this.resume();
+      if (this.input.hit('restart')) this.restart();
+    } else if (this.state === 'win') {
+      this.t += dt;
+      this.world.particles.update(dt);
+      if (this.input.hit('restart')) this.restart();
+      else if (this.input.hit('confirm')) {
+        if (this.levelIndex + 1 < LEVELS.length) this.nextLevel();
+        else this.restart();
+      }
+    }
+
+    this.render();
+    this.input.endFrame();
+    requestAnimationFrame((n) => this.frame(n));
+  }
+
+  render() {
+    const ctx = this.ctx, w = this.world, t = this.t;
+
+    ctx.fillStyle = '#58A9DC';
+    ctx.fillRect(0, 0, CFG.W, CFG.H);
+
+    ctx.save();
+    if (w.shakeT > 0) {
+      const k = w.shakeT / Math.max(0.001, w.shakePeak);
+      const m = w.shakeMag * k;
+      ctx.translate((Math.random() * 2 - 1) * m, (Math.random() * 2 - 1) * m);
+    }
+    drawBackground(ctx, t, w.cam.x);
+    drawDecos(ctx, w, t);
+    drawTiles(ctx, w, t);
+    drawEntities(ctx, w, t);
+    w.particles.draw(ctx, w.cam.x);
+    drawPopups(ctx, w);
+    ctx.restore();
+
+    // 受伤红晕
+    const p = w.player;
+    if (p.hurtT > 0 && !p.dead) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.45, p.hurtT * 1.1);
+      const g = ctx.createRadialGradient(CFG.W / 2, CFG.H / 2, CFG.H * 0.34, CFG.W / 2, CFG.H / 2, CFG.H * 0.78);
+      g.addColorStop(0, 'rgba(220,40,40,0)');
+      g.addColorStop(1, 'rgba(220,30,30,0.9)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, CFG.W, CFG.H);
+      ctx.restore();
+    }
+
+    // 倒地提示
+    if (this.state === 'play' && p.dead) {
+      ctx.save();
+      ctx.globalAlpha = 0.92;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = `800 ${getLang() === 'en' ? 26 : 30}px "PingFang SC","Microsoft YaHei",system-ui,sans-serif`;
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = 'rgba(40,20,6,0.8)';
+      ctx.strokeText(t('fx.respawn'), CFG.W / 2, 150);
+      ctx.fillStyle = '#FFF3B0';
+      ctx.fillText(t('fx.respawn'), CFG.W / 2, 150);
+      ctx.restore();
+    }
+
+    this.syncHud();
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  const game = new Game();
+  window.__MK = game;
+});

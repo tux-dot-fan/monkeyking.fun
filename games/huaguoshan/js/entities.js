@@ -1,0 +1,506 @@
+// ============================================================
+//  entities.js —— 美猴王 / 妖怪 / 仙桃灵石 / 存档点 / 水帘洞 / 移动平台
+// ============================================================
+import { CFG } from './config.js';
+import { clamp, approach, rand, aabb, hash } from './engine.js';
+
+const T = CFG.TILE;
+
+/* ============================================================
+   美猴王（玩家）
+   ============================================================ */
+export class Player {
+  constructor(world, tx, ty) {
+    const P = CFG.PLAYER;
+    this.kind = 'player';
+    this.w = P.W;
+    this.h = P.H;
+    this.x = (tx + 0.5) * T - this.w / 2;
+    this.y = (ty + 1) * T - this.h - 1;
+    this.vx = 0;
+    this.vy = 0;
+    this.facing = 1;
+    this.onGround = false;
+    this.groundMover = null;
+    this.coyote = 0;
+    this.buffer = 0;
+    this.airJumps = P.AIR_JUMPS;
+    this.jumping = false;
+    this.jumpCut = false;
+    this.hp = 3;
+    this.maxHp = 3;
+    this.invuln = 0;
+    this.hurtT = 0;
+    this.dead = false;
+    this.deadT = 0;
+    this.deathKind = '';
+    this.attackT = 0;
+    this.attackCd = 0;
+    this.attackHit = new Set();
+    this.animT = 0;
+    this.runPhase = 0;
+    this.sx = 1;
+    this.sy = 1;
+    this.blinkT = rand(1.2, 3.5);
+    this.blink = 0;
+    this.dustT = 0;
+    this.cloudT = 0;
+  }
+
+  attackBox() {
+    const P = CFG.PLAYER;
+    return {
+      x: this.facing > 0 ? this.x + this.w - 6 : this.x - P.ATTACK_REACH + 6,
+      y: this.y + this.h / 2 - P.ATTACK_H / 2,
+      w: P.ATTACK_REACH,
+      h: P.ATTACK_H,
+    };
+  }
+
+  update(dt, input, w) {
+    const P = CFG.PLAYER;
+    const a = w.game.audio;
+    this.animT += dt;
+
+    if (this.invuln > 0) this.invuln -= dt;
+    if (this.hurtT > 0) this.hurtT -= dt;
+    if (this.attackCd > 0) this.attackCd -= dt;
+    if (this.attackT > 0) this.attackT -= dt;
+    if (this.cloudT > 0) this.cloudT -= dt;
+    this.blinkT -= dt;
+    if (this.blinkT <= 0) { this.blink = 0.12; this.blinkT = rand(1.8, 4.5); }
+    if (this.blink > 0) this.blink -= dt;
+
+    // 站在移动平台上：被平台带着走
+    if (this.groundMover) {
+      this.x += this.groundMover.dx;
+      this.y += this.groundMover.dy;
+    }
+
+    /* ---- 水平移动 ---- */
+    const dir = input.moveX();
+    const accel = this.onGround ? P.ACCEL : P.AIR_ACCEL;
+    const fric = this.onGround ? P.FRICTION : P.AIR_FRICTION;
+    if (dir !== 0) {
+      this.vx = approach(this.vx, dir * P.SPEED, accel * dt);
+      this.facing = dir;
+    } else {
+      this.vx = approach(this.vx, 0, fric * dt);
+    }
+
+    /* ---- 跳跃（土狼时间 + 缓冲 + 筋斗云二段跳） ---- */
+    if (input.hit('jump')) this.buffer = P.BUFFER;
+    if (this.buffer > 0) this.buffer -= dt;
+    if (this.onGround) {
+      this.coyote = P.COYOTE;
+      this.airJumps = P.AIR_JUMPS;
+    } else if (this.coyote > 0) {
+      this.coyote -= dt;
+    }
+
+    if (this.buffer > 0) {
+      if (this.coyote > 0) {
+        this.vy = P.JUMP_V;
+        this.coyote = 0;
+        this.buffer = 0;
+        this.jumping = true;
+        this.jumpCut = false;
+        this.onGround = false;
+        this.sx = 0.82;
+        this.sy = 1.22;
+        a.sfx('jump');
+        w.particles.burst(this.x + this.w / 2, this.y + this.h, 5, {
+          color: ['#EFE0CB', '#F7EFE2'], spMax: 90, life: 0.34, size: 4,
+          angle: -Math.PI / 2, spread: 1.3, gravity: 260,
+        });
+      } else if (this.airJumps > 0) {
+        this.airJumps--;
+        this.vy = P.AIR_JUMP_V;
+        this.buffer = 0;
+        this.jumping = true;
+        this.jumpCut = false;
+        this.sx = 0.84;
+        this.sy = 1.2;
+        this.cloudT = 0.34;
+        a.sfx('djump');
+        w.particles.burst(this.x + this.w / 2, this.y + this.h - 2, 11, {
+          color: ['#FFFFFF', '#E8F6FF', '#CFE9F7'], spMax: 130, life: 0.5, size: 6, gravity: 40,
+        });
+      }
+    }
+
+    // 松手截断跳跃高度
+    if (this.jumping && this.vy < 0 && !input.down('jump') && !this.jumpCut) {
+      if (this.vy < P.JUMP_V * P.JUMP_CUT) this.vy = P.JUMP_V * P.JUMP_CUT;
+      this.jumpCut = true;
+    }
+    if (this.vy >= 0) this.jumping = false;
+
+    this.vy = Math.min(this.vy + CFG.GRAVITY * dt, CFG.MAX_FALL);
+
+    /* ---- 物理推进 ---- */
+    const wasGround = this.onGround;
+    const prevVy = this.vy;
+    w.moveX(this, this.vx * dt);
+    w.moveY(this, this.vy * dt);
+
+    if (!wasGround && this.onGround) {
+      if (prevVy > 200) {
+        const k = clamp(prevVy / 1000, 0.15, 0.55);
+        this.sy = 1 - k * 0.5;
+        this.sx = 1 + k * 0.45;
+        a.sfx('land');
+        w.particles.burst(this.x + this.w / 2, this.y + this.h, 7, {
+          color: ['#EFE0CB', '#DCC7A8'], spMax: 120, life: 0.36, size: 4, spread: 2.6, gravity: 200,
+        });
+      }
+    }
+
+    // 挤压弹性回归
+    this.sx = approach(this.sx, 1, 5 * dt);
+    this.sy = approach(this.sy, 1, 5 * dt);
+
+    /* ---- 跑步动画与尘土 ---- */
+    if (this.onGround && Math.abs(this.vx) > 25) {
+      this.runPhase += dt * (5 + Math.abs(this.vx) * 0.05);
+      this.dustT -= dt;
+      if (this.dustT <= 0 && Math.abs(this.vx) > 130) {
+        this.dustT = 0.15;
+        w.particles.add({
+          x: this.x + this.w / 2 - this.facing * 7,
+          y: this.y + this.h - 2,
+          vx: -this.facing * rand(10, 45),
+          vy: -rand(8, 34),
+          life: 0.34, size: rand(2, 4.5), color: '#EFE1CD', gravity: 150, drag: 2.4,
+        });
+      }
+    }
+
+    /* ---- 金箍棒攻击 ---- */
+    if (input.hit('attack') && this.attackCd <= 0) {
+      this.attackT = P.ATTACK_TIME;
+      this.attackCd = P.ATTACK_CD;
+      this.attackHit.clear();
+      a.sfx('swing');
+    }
+    if (this.attackT > 0) {
+      const prog = 1 - this.attackT / P.ATTACK_TIME;
+      if (prog > 0.16 && prog < 0.74) {
+        const box = this.attackBox();
+        for (const e of w.entities) {
+          if (e.dead) continue;
+          if ((e.kind === 'walker' || e.kind === 'flyer') && !this.attackHit.has(e) && aabb(box, e)) {
+            this.attackHit.add(e);
+            e.kill('staff', w);
+          } else if (e.kind === 'crate' && !this.attackHit.has(e) && aabb(box, e)) {
+            this.attackHit.add(e);
+            e.break(w);
+          }
+        }
+      }
+    }
+
+    /* ---- 与妖怪碰撞：踩头 / 受伤 ---- */
+    if (this.invuln <= 0) {
+      for (const e of w.entities) {
+        if (e.dead) continue;
+        if (e.kind !== 'walker' && e.kind !== 'flyer') continue;
+        if (!aabb(this, e)) continue;
+        const feet = this.y + this.h;
+        if (this.vy > 0 && feet - e.y < e.h * 0.62) {
+          e.kill('stomp', w);
+          this.vy = CFG.STOMP_V;
+          this.jumping = true;
+          this.jumpCut = true;
+          this.airJumps = P.AIR_JUMPS;
+          this.onGround = false;
+          this.sx = 0.86;
+          this.sy = 1.18;
+          break;
+        } else {
+          w.damagePlayer(1, e.x + e.w / 2, 'enemy');
+          break;
+        }
+      }
+    }
+
+    /* ---- 危险地形 / 掉出关卡 ---- */
+    const hz = w.hazardIn(this);
+    if (hz) w.damagePlayer(1, 0, hz);
+    else if (this.y > w.pxH + 24) w.damagePlayer(1, 0, 'fall');
+  }
+}
+
+/* ============================================================
+   小妖（地面巡逻）
+   ============================================================ */
+export class Walker {
+  constructor(world, tx, ty) {
+    const B = CFG.ENEMY_BOX;
+    this.kind = 'walker';
+    this.w = B.W;
+    this.h = B.H;
+    this.x = (tx + 0.5) * T - this.w / 2;
+    this.y = (ty + 1) * T - this.h;
+    this.vx = 0;
+    this.vy = 0;
+    this.onGround = false;
+    this.dir = hash(tx, ty) > 0.5 ? 1 : -1;
+    this.animT = rand(0, 6);
+    this.homeX = this.x;
+    this.dead = false;
+    this.deathT = 0;
+    this.deathKind = '';
+  }
+
+  update(dt, w) {
+    this.animT += dt;
+    this.vy = Math.min(this.vy + CFG.GRAVITY * dt, CFG.MAX_FALL);
+    this.vx = this.dir * CFG.ENEMY_PATROL;
+
+    w.moveX(this, this.vx * dt);
+    if (this.hitWall) this.dir *= -1;
+
+    w.moveY(this, this.vy * dt);
+
+    if (this.onGround) {
+      const fx = this.dir > 0 ? this.x + this.w + 2 : this.x - 2;
+      if (!w.standableAtPx(fx, this.y + this.h + 4)) this.dir *= -1;
+      if (Math.abs(this.x - this.homeX) > T * 4.5) {
+        this.dir = this.x > this.homeX ? -1 : 1;
+      }
+    }
+    if (this.y > w.pxH + 80) this.dead = true;
+  }
+
+  kill(how, w) {
+    if (this.dead) return;
+    this.dead = true;
+    this.deathT = 0.26;
+    this.deathKind = how;
+    w.onEnemyKilled(this, how);
+  }
+}
+
+/* ============================================================
+   蝙蝠精（空中巡逻）
+   ============================================================ */
+export class Flyer {
+  constructor(world, tx, ty) {
+    this.kind = 'flyer';
+    this.w = 26;
+    this.h = 22;
+    this.x = (tx + 0.5) * T - this.w / 2;
+    this.y = (ty + 1) * T - this.h;
+    this.baseX = this.x;
+    this.baseY = this.y;
+    this.spread = T * 3;
+    this.t = rand(0, 6);
+    this.facing = 1;
+    this.dead = false;
+    this.deathT = 0;
+    this.deathKind = '';
+  }
+
+  update(dt, w) {
+    this.t += dt;
+    const k = Math.sin(this.t * 1.15);
+    this.x = this.baseX + k * this.spread;
+    this.y = this.baseY + Math.sin(this.t * 2.6) * 14;
+    this.facing = Math.cos(this.t * 1.15) >= 0 ? 1 : -1;
+  }
+
+  kill(how, w) {
+    if (this.dead) return;
+    this.dead = true;
+    this.deathT = 0.26;
+    this.deathKind = how;
+    w.onEnemyKilled(this, how);
+  }
+}
+
+/* ============================================================
+   收集物：仙桃 / 灵石 / 仙露（回血）
+   ============================================================ */
+export class Pickup {
+  constructor(world, tx, ty, kind) {
+    this.kind = kind; // 'peach' | 'jade' | 'heart'
+    this.w = 22;
+    this.h = 22;
+    this.x = (tx + 0.5) * T - this.w / 2;
+    this.y = (ty + 0.5) * T - this.h / 2;
+    this.t = rand(0, 6);
+    this.dead = false;
+  }
+
+  update(dt, w) {
+    this.t += dt;
+    const p = w.player;
+    if (p.dead) return;
+    if (aabb(this, p)) {
+      w.collect(this);
+      this.dead = true;
+      return;
+    }
+    // 靠近时轻微吸附，小朋友不容易漏掉
+    const dx = p.x + p.w / 2 - (this.x + this.w / 2);
+    const dy = p.y + p.h / 2 - (this.y + this.h / 2);
+    const d = Math.hypot(dx, dy);
+    if (d < 54 && d > 1) {
+      this.x += (dx / d) * 170 * dt;
+      this.y += (dy / d) * 170 * dt;
+    }
+  }
+}
+
+/* ============================================================
+   木箱（金箍棒可以打碎，里面藏着仙桃）
+   ============================================================ */
+export class Crate {
+  constructor(world, tx, ty) {
+    this.kind = 'crate';
+    this.w = 28;
+    this.h = 28;
+    this.x = (tx + 0.5) * T - 14;
+    this.y = (ty + 1) * T - 28;
+    this.t = rand(0, 6);
+    this.wobble = 0;
+    this.dead = false;
+  }
+
+  update(dt) { this.t += dt; }
+
+  break(w) {
+    if (this.dead) return;
+    this.dead = true;
+    w.crateBreak(this);
+  }
+}
+
+/* ============================================================
+   存档点（旗帜）
+   ============================================================ */
+export class Checkpoint {
+  constructor(world, tx, ty) {
+    this.kind = 'checkpoint';
+    this.tx = tx;
+    this.ty = ty;
+    this.w = 26;
+    this.h = 46;
+    this.x = (tx + 0.5) * T - 8;
+    this.y = (ty + 1) * T - this.h;
+    this.active = false;
+    this.t = rand(0, 6);
+    this.dead = false;
+  }
+
+  update(dt, w) {
+    this.t += dt;
+    if (this.active) return;
+    const p = w.player;
+    if (p.dead) return;
+    const box = { x: this.x - 10, y: this.y, w: this.w + 28, h: this.h };
+    if (aabb(box, p)) w.setCheckpoint(this);
+  }
+}
+
+/* ============================================================
+   水帘洞（关卡终点）
+   ============================================================ */
+export class Goal {
+  constructor(world, tx, ty) {
+    this.kind = 'goal';
+    this.tx = tx;
+    this.ty = ty;
+    this.w = 3 * T;
+    this.h = 5 * T;
+    this.x = (tx + 0.5) * T - this.w / 2;
+    this.y = (ty + 1) * T - this.h;
+    this.trigger = {
+      x: this.x + this.w * 0.2,
+      y: (ty + 1) * T - 2.2 * T,
+      w: this.w * 0.6,
+      h: 2.2 * T,
+    };
+    this.t = 0;
+    this.taken = false;
+    this.dead = false;
+  }
+
+  update(dt, w) {
+    this.t += dt;
+    const p = w.player;
+    if (!this.taken && !p.dead && aabb(this.trigger, p)) {
+      this.taken = true;
+      w.finish();
+    }
+  }
+}
+
+/* ============================================================
+   路牌
+   ============================================================ */
+export class Sign {
+  // text 可以是字符串，也可以是 { zh, en } 双语对象
+  constructor(world, tx, ty, text) {
+    this.kind = 'sign';
+    this.text = text;
+    this.tx = tx;
+    this.ty = ty;
+    this.x = (tx + 0.5) * T;
+    this.y = (ty + 1) * T;
+    this.dead = false;
+  }
+  update() {}
+}
+
+/* ============================================================
+   装饰：树 / 竹子 / 石头
+   ============================================================ */
+export class Deco {
+  constructor(world, tx, ty, variant) {
+    this.kind = 'deco';
+    this.variant = variant;
+    this.x = (tx + 0.5) * T;
+    this.y = (ty + 1) * T;
+    this.t = rand(0, 6);
+    this.seed = hash(tx, ty);
+    this.dead = false;
+  }
+  update(dt) { this.t += dt; }
+}
+
+/* ============================================================
+   会动的云朵平台
+   ============================================================ */
+export class Mover {
+  constructor(world, def) {
+    this.kind = 'mover';
+    this.ox = def.x * T;
+    this.oy = def.y * T;
+    this.w = (def.w || 3) * T;
+    this.h = 14;
+    this.axis = def.axis || 'h';
+    this.span = (def.range || 3) * T;
+    this.speed = def.speed || 70;
+    this.t = 0;
+    this.x = this.ox;
+    this.y = this.oy;
+    this.dx = 0;
+    this.dy = 0;
+    this.dead = false;
+    this.def = def;
+  }
+
+  update(dt) {
+    this.t += dt;
+    const omega = (2 * this.speed) / this.span;
+    const k = 0.5 - 0.5 * Math.cos(this.t * omega);
+    const nx = this.axis === 'h' ? this.ox + this.span * k : this.ox;
+    const ny = this.axis === 'v' ? this.oy + this.span * k : this.oy;
+    this.dx = nx - this.x;
+    this.dy = ny - this.y;
+    this.x = nx;
+    this.y = ny;
+  }
+}
