@@ -23,6 +23,7 @@ export class World {
     const i = Math.max(0, Math.min(LEVELS.length - 1, idx));
     this.levelIndex = i;
     this.level = LEVELS[i];
+    this.form = this.level.form || { armor: true, staff: true, cloud: true };
     this.w = this.level.width;
     this.h = this.level.height;
     this.pxW = this.w * T;
@@ -80,7 +81,7 @@ export class World {
       case 'checkpoint': return new E.Checkpoint(this, def.x, def.y);
       case 'goal': return new E.Goal(this, def.x, def.y);
       case 'sign': return new E.Sign(this, def.x, def.y, def.text);
-      case 'npc': return new E.Npc(this, def.x, def.y, def.variant, def.lines);
+      case 'npc': return new E.Npc(this, def.x, def.y, def.variant, def.lines, def.voice);
       case 'tree': case 'bamboo': case 'rock': return new E.Deco(this, def.x, def.y, def.type);
       case 'mover': return new E.Mover(this, def);
       default: return null;
@@ -361,7 +362,7 @@ export class World {
     p.facing = 1;
     p.attackT = 0;
     p.attackCd = 0;
-    p.airJumps = CFG.PLAYER.AIR_JUMPS;
+    p.airJumps = p.canCloud ? CFG.PLAYER.AIR_JUMPS : 0;
     p.sx = 1; p.sy = 1;
     this.cam.x = clamp(p.x - CFG.W * 0.42, 0, this.pxW - CFG.W);
     this.particles.burst(p.x + p.w / 2, p.y + p.h / 2, 14, {

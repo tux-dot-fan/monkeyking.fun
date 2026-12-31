@@ -248,6 +248,14 @@ kbd {
 }
 .btn.ghost:active { transform: translateY(calc(2 * var(--u))); }
 
+.unlock {
+  font-size: calc(15 * var(--u));
+  font-weight: 800;
+  color: #2a1a05;
+  background: linear-gradient(180deg, #ffe6a0, #f0b02a);
+  border-radius: calc(999 * var(--u));
+  padding: calc(6 * var(--u)) calc(18 * var(--u));
+}
 .best-line { font-size: calc(12.5 * var(--u)); color: #8fa2b6; }
 .best-line b { color: #ffd54a; }
 
@@ -306,6 +314,19 @@ kbd {
   display: flex;
   gap: calc(8 * var(--u));
 }
+.intro-auto {
+  display: inline-flex;
+  align-items: center;
+  padding: calc(5 * var(--u)) calc(12 * var(--u));
+  border-radius: calc(999 * var(--u));
+  background: rgba(14, 19, 27, 0.5);
+  color: #ffe9a8;
+  font-size: calc(13.5 * var(--u));
+  font-weight: 600;
+  backdrop-filter: blur(4px);
+  animation: introPulse 2s ease-in-out infinite;
+}
+@keyframes introPulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
 .pill-btn.accent {
   background: linear-gradient(180deg, #ffe07a, #f0a81e);
   color: #3a2408;

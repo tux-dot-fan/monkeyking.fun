@@ -6,6 +6,7 @@ import { Input, AudioEngine, clamp } from './engine.js';
 import { World } from './world.js';
 import { drawBackground, drawTiles, drawDecos, drawEntities, drawPopups, drawPrologue } from './render.js';
 import { STORY } from './story.js';
+import { playVoice, stopVoices, setVoiceMuted } from './voices.js';
 import { LEVELS } from './levels.js';
 import { initLang, setLang, getLang, t, T, applyDom } from './i18n.js';
 
@@ -28,6 +29,9 @@ class Game {
 
     this.state = 'title'; // title | intro | play | pause | win
     this.introIdx = 0;
+    this.introT = 0;
+    this.introDur = 8.0;
+    this.fadeT = 0;
     this.t = 0;
     this.acc = 0;
     this.last = performance.now();
@@ -61,6 +65,7 @@ class Game {
       winTitle: $('winTitle'),
       winName: $('winName'),
       btnNext: $('btnNext'),
+      winUnlock: $('winUnlock'),
       introBar: $('intro-bar'),
     };
 
@@ -115,7 +120,8 @@ class Game {
   /* ---------------- 界面事件 ---------------- */
   bindUI() {
     $('btnStart').addEventListener('click', () => this.beginIntro());
-    $('btnNextPanel').addEventListener('click', () => this.advanceIntro());
+    const np = $('btnNextPanel');
+    if (np) np.addEventListener('click', () => this.advanceIntro());
     $('btnSkipIntro').addEventListener('click', () => this.skipIntro());
     this.canvas.addEventListener('pointerdown', () => {
       if (this.state === 'intro') this.advanceIntro();
@@ -165,25 +171,85 @@ class Game {
   /* ---------------- 序幕 ---------------- */
   beginIntro() {
     this.audio.unlock();
-    this.audio.sfx('ui');
+    this.audio.stopMusic();
+    this.audio.startPrologueMusic();
     this.introIdx = 0;
+    this.introT = 0;
+    this.fadeT = 0.5;
     this.state = 'intro';
     this.world.load(0);
     this.showScreen('intro');
     this.syncHud(true);
+    this.startNarration();
   }
 
   advanceIntro() {
     if (this.state !== 'intro') return;
-    this.audio.unlock();
-    this.audio.sfx('ui');
+    this.stopNarration();
     this.introIdx++;
-    if (this.introIdx >= STORY.length) this.start(0);
+    this.introT = 0;
+    this.fadeT = 0.45;
+    if (this.introIdx >= STORY.length) {
+      this.audio.stopPrologueMusic();
+      this.start(0);
+    } else {
+      this.startNarration();
+    }
   }
 
   skipIntro() {
     if (this.state !== 'intro') return;
+    this.stopNarration();
+    stopVoices();
+    this.audio.stopPrologueMusic();
     this.start(0);
+  }
+
+  /* 旁白：播这一段的语音，播完自动翻页；放不出来就按时间翻页 */
+  startNarration() {
+    this.stopNarration();
+    const lang = getLang();
+    this.introAudioDone = false;
+    this.introDur = this.audio.muted ? 9 : 16;
+    if (this.audio.muted) return;
+    try {
+      const a = new Audio(`audio/act${this.introIdx + 1}_${lang}.mp3`);
+      a.preload = 'auto';
+      this.narration = a;
+      a.onended = () => {
+        if (this.narration !== a) return;
+        this.introAudioDone = true;
+        if (this.state === 'intro') this.advanceIntro();
+      };
+      a.onloadedmetadata = () => {
+        if (a.duration && isFinite(a.duration)) this.introDur = a.duration + 1.0;
+      };
+      a.onerror = () => { this.introDur = 8; };
+      const pr = a.play();
+      if (pr && pr.catch) pr.catch(() => { this.introDur = 8; });
+    } catch (e) {
+      this.introDur = 8;
+    }
+  }
+
+  stopNarration() {
+    if (this.narration) {
+      try {
+        this.narration.onended = null;
+        this.narration.pause();
+      } catch (e) { /* ignore */ }
+      this.narration = null;
+    }
+  }
+
+  /* 主角 / NPC 的语音短句（带节流） */
+  bark(key, chance = 1) {
+    if (this.audio.muted) return;
+    const now = performance.now();
+    if (now - this._barkAt < 2000) return;
+    if (Math.random() > chance) return;
+    this._barkAt = now;
+    playVoice(key, getLang(), { volume: 0.95 });
   }
 
   /* ---------------- 语言 ---------------- */
@@ -206,6 +272,7 @@ class Game {
     this.refreshTitle();
     this.syncHud(true);
     if (this.state === 'win' && this.lastStats) this.buildWin();
+    if (this.state === 'intro') { this.introT = 0; this.startNarration(); }
   }
 
   /* ---------------- 全屏 ---------------- */
@@ -267,6 +334,9 @@ class Game {
   start(levelIndex = 0) {
     this.levelIndex = clamp(levelIndex, 0, LEVELS.length - 1);
     this.audio.unlock();
+    this.stopNarration();
+    stopVoices();
+    this.audio.stopPrologueMusic();
     this.audio.startMusic();
     this.audio.sfx('ui');
     this.world.load(this.levelIndex);
@@ -323,6 +393,7 @@ class Game {
   toggleMute() {
     this.audio.unlock();
     this.audio.setMuted(!this.audio.muted);
+    setVoiceMuted(this.audio.muted);
     this.el.btnMute.textContent = this.audio.muted ? t('btn.soundOff') : t('btn.soundOn');
     if (!this.audio.muted) this.audio.sfx('ui');
   }
@@ -365,6 +436,19 @@ class Game {
       ? t('win.best')
       : t('win.bestPrev', { score: this.best.score, rank: this.best.rank });
     this.el.btnNext.classList.toggle('hidden', !hasNext);
+    // 通关奖励：下一关解锁的新本事
+    if (this.el.winUnlock) {
+      const items = [];
+      if (hasNext) {
+        const fa = lv.form || { armor: true, staff: true, cloud: true };
+        const fb = LEVELS[this.levelIndex + 1].form || { armor: true, staff: true, cloud: true };
+        if (!fa.cloud && fb.cloud) items.push(t('item.cloud'));
+        if (!fa.staff && fb.staff) items.push(t('item.staff'));
+        if (!fa.armor && fb.armor) items.push(t('item.armor'));
+      }
+      this.el.winUnlock.textContent = items.length ? t('win.unlock', { items: items.join(' + ') }) : '';
+      this.el.winUnlock.classList.toggle('hidden', !items.length);
+    }
   }
 
   /* ---------------- HUD ---------------- */
@@ -404,8 +488,16 @@ class Game {
       if (this.input.hit('confirm') || this.input.hit('jump')) this.beginIntro();
     } else if (this.state === 'intro') {
       this.t += dt;
-      if (this.input.hit('confirm') || this.input.hit('jump') || this.input.hit('attack')) this.advanceIntro();
-      else if (this.input.hit('pause') || this.input.hit('restart')) this.skipIntro();
+      if (this.fadeT > 0) this.fadeT = Math.max(0, this.fadeT - dt);
+      // 自动播放：到时间自动翻页（有旁白时按旁白时长，旁白播完由 onended 翻页）
+      this.introT += dt;
+      if (this.introT >= this.introDur) {
+        this.advanceIntro();
+      } else if (this.input.hit('confirm') || this.input.hit('jump') || this.input.hit('attack')) {
+        this.advanceIntro();
+      } else if (this.input.hit('pause') || this.input.hit('restart')) {
+        this.skipIntro();
+      }
     } else if (this.state === 'play') {
       if (this.input.hit('pause')) {
         this.pause();
@@ -442,7 +534,11 @@ class Game {
     const ctx = this.ctx, w = this.world, t = this.t;
 
     if (this.state === 'intro') {
-      drawPrologue(ctx, this.introIdx, t);
+      drawPrologue(ctx, this.introIdx, t, clamp(this.introT / this.introDur, 0, 1));
+      if (this.fadeT > 0) {
+        ctx.fillStyle = `rgba(6,8,12,${Math.min(1, this.fadeT / 0.45)})`;
+        ctx.fillRect(0, 0, CFG.W, CFG.H);
+      }
       return;
     }
 

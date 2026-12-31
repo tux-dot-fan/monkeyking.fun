@@ -24,7 +24,12 @@ export class Player {
     this.groundMover = null;
     this.coyote = 0;
     this.buffer = 0;
-    this.airJumps = P.AIR_JUMPS;
+    const fm = world.form || { armor: true, staff: true, cloud: true };
+    this.form = fm;
+    this.hasStaff = fm.staff !== false;
+    this.canCloud = fm.cloud !== false;
+    this.attackDur = this.hasStaff ? P.ATTACK_TIME : P.PUNCH_TIME;
+    this.airJumps = this.canCloud ? P.AIR_JUMPS : 0;
     this.jumping = false;
     this.jumpCut = false;
     this.hp = 3;
@@ -54,6 +59,15 @@ export class Player {
 
   attackBox() {
     const P = CFG.PLAYER;
+    if (!this.hasStaff) {
+      // 石猴形态：空手出拳，范围短
+      return {
+        x: this.facing > 0 ? this.x + this.w - 4 : this.x - 36,
+        y: this.y + this.h / 2 - 14,
+        w: 40,
+        h: 28,
+      };
+    }
     return {
       x: this.facing > 0 ? this.x + this.w - 6 : this.x - P.ATTACK_REACH + 6,
       y: this.y + this.h / 2 - P.ATTACK_H / 2,
@@ -84,6 +98,7 @@ export class Player {
     if (this.blink > 0) this.blink -= dt;
 
     // 站在移动平台上：被平台带着走
+    if (this.ghostT !== 0 && !this.hasStaff && this.attackT <= 0) this.ghostT = 0;
     if (this.groundMover) {
       this.x += this.groundMover.dx;
       this.y += this.groundMover.dy;
@@ -95,7 +110,7 @@ export class Player {
       if (this.ghostT <= 0) {
         this.ghostT = 0.07;
         const fp = this.flipT > 0 ? 1 - this.flipT / 0.44 : 0;
-        const ap = this.attackT > 0 ? 1 - this.attackT / P.ATTACK_TIME : -1;
+        const ap = this.attackT > 0 && this.hasStaff ? 1 - this.attackT / this.attackDur : -1;
         this.ghosts.push({
           x: this.x, y: this.y, facing: this.facing, flip: fp,
           attack: ap >= 0, ang: ap >= 0 ? lerp(-1.55, 0.36, ap) : 0, age: 0,
@@ -122,7 +137,7 @@ export class Player {
     if (this.buffer > 0) this.buffer -= dt;
     if (this.onGround) {
       this.coyote = P.COYOTE;
-      this.airJumps = P.AIR_JUMPS;
+      this.airJumps = this.canCloud ? P.AIR_JUMPS : 0;
     } else if (this.coyote > 0) {
       this.coyote -= dt;
     }
@@ -142,7 +157,7 @@ export class Player {
           color: ['#EFE0CB', '#F7EFE2'], spMax: 90, life: 0.34, size: 4,
           angle: -Math.PI / 2, spread: 1.3, gravity: 260,
         });
-      } else if (this.airJumps > 0) {
+      } else if (this.canCloud && this.airJumps > 0) {
         this.airJumps--;
         this.vy = P.AIR_JUMP_V;
         this.buffer = 0;
@@ -155,6 +170,7 @@ export class Player {
         this.ghostT = 0;
         this.burstT = 0.3;
         a.sfx('djump');
+        if (w.game.bark) w.game.bark('hero_cloud', 0.9);
         w.particles.burst(this.x + this.w / 2, this.y + this.h - 2, 11, {
           color: ['#FFFFFF', '#E8F6FF', '#CFE9F7'], spMax: 130, life: 0.5, size: 6, gravity: 40,
         });
@@ -210,14 +226,18 @@ export class Player {
 
     /* ---- 金箍棒攻击 ---- */
     if (input.hit('attack') && this.attackCd <= 0) {
-      this.attackT = P.ATTACK_TIME;
-      this.attackCd = P.ATTACK_CD;
+      this.attackDur = this.hasStaff ? P.ATTACK_TIME : P.PUNCH_TIME;
+      this.attackT = this.attackDur;
+      this.attackCd = this.hasStaff ? P.ATTACK_CD : P.PUNCH_CD;
       this.attackHit.clear();
-      a.sfx('swing');
+      a.sfx(this.hasStaff ? 'swing' : 'punch');
+      if (w.game.bark) w.game.bark(this.hasStaff ? 'hero_attack' : 'hero_punch', 0.75);
     }
     if (this.attackT > 0) {
-      const prog = 1 - this.attackT / P.ATTACK_TIME;
-      if (prog > 0.2 && prog < 0.62) {
+      const prog = 1 - this.attackT / this.attackDur;
+      const w0 = this.hasStaff ? 0.2 : 0.12;
+      const w1 = this.hasStaff ? 0.62 : 0.8;
+      if (prog > w0 && prog < w1) {
         const box = this.attackBox();
         for (const e of w.entities) {
           if (e.dead) continue;
@@ -246,7 +266,7 @@ export class Player {
           this.vy = CFG.STOMP_V;
           this.jumping = true;
           this.jumpCut = true;
-          this.airJumps = P.AIR_JUMPS;
+          this.airJumps = this.canCloud ? P.AIR_JUMPS : 0;
           this.onGround = false;
           this.sx = 0.86;
           this.sy = 1.18;
@@ -492,10 +512,12 @@ export class Sign {
    NPC（带动作与台词：老猴 / 小猴 / 土地公）
    ============================================================ */
 export class Npc {
-  constructor(world, tx, ty, variant, lines) {
+  constructor(world, tx, ty, variant, lines, voice) {
     this.kind = 'npc';
     this.variant = variant || 'kid';
     this.lines = lines || null;
+    this.voice = voice || null;
+    this.spoken = false;
     this.x = (tx + 0.5) * T;
     this.y = (ty + 1) * T;
     this.w = 30;
@@ -504,7 +526,16 @@ export class Npc {
     this.bubble = 0;
     this.dead = false;
   }
-  update() {}
+  update(dt, w) {
+    const p = w.player;
+    const d = Math.hypot(p.x - this.x, p.y - this.y);
+    if (d < 130 && !this.spoken && this.voice && w.game.bark) {
+      this.spoken = true;
+      w.game.bark(this.voice, 1);
+    } else if (d > 280) {
+      this.spoken = false;
+    }
+  }
 }
 
 /* ============================================================

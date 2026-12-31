@@ -22,6 +22,8 @@ export const CFG = {
     AIR_JUMP_V: -400,
     ATTACK_TIME: 0.30,   // 挥棒动画时长
     ATTACK_CD: 0.36,     // 挥棒冷却
+    PUNCH_TIME: 0.24,    // 空手出拳（石猴形态）
+    PUNCH_CD: 0.28,
     ATTACK_REACH: 50,
     ATTACK_H: 36,
     INVULN: 1.35,        // 受伤无敌时间

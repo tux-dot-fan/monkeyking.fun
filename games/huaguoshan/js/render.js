@@ -534,14 +534,18 @@ const STAFF_LEN = 68;
 
 function drawMonkeyBody(ctx, p, t) {
   const P = CFG.PLAYER;
+  const fm = p.form || null;
+  const armored = !fm || fm.armor !== false;   // 披挂：黄金甲 / 披风 / 金箍 / 雉翎 / 虎皮裙
+  const hasStaff = !fm || fm.staff !== false;  // 金箍棒
+
   const run = p.runPhase;
   const moving = p.onGround && Math.abs(p.vx) > 25;
   const air = !p.onGround;
   let swing = moving ? Math.sin(run) : 0;
   if (air) swing = p.vy < 0 ? -0.5 : 0.4;
   const bob = moving ? Math.abs(Math.sin(run)) * 1.4 : Math.sin(p.animT * 2.2) * 0.7;
-  const atk = p.attackT > 0 ? 1 - p.attackT / P.ATTACK_TIME : -1;
-  const lean = atk >= 0 ? Math.sin(Math.min(1, atk / 0.95) * Math.PI) * 0.24 : 0;
+  const atk = p.attackT > 0 ? 1 - p.attackT / (p.attackDur || P.ATTACK_TIME) : -1;
+  const lean = atk >= 0 ? Math.sin(Math.min(1, atk / 0.95) * Math.PI) * (hasStaff ? 0.24 : 0.16) : 0;
 
   /* 挥棒轨迹角度：手在身体中心，棍子两头一起扫 —— 真·抡棍 */
   const back = -2.15;
@@ -566,27 +570,29 @@ function drawMonkeyBody(ctx, p, t) {
     ctx.stroke();
   }
 
-  /* ---------- 红披风（金边） ---------- */
-  const fl = Math.sin(t * 7 + (moving ? run * 2 : 0)) * 3.5;
-  ctx.beginPath();
-  ctx.moveTo(-1, -23);
-  ctx.bezierCurveTo(-12, -22 + fl, -20, -17 + fl * 1.3, -25, -9 + fl * 1.5);
-  ctx.bezierCurveTo(-17, -12 + fl, -10, -13 + fl * 0.6, -3, -15);
-  ctx.closePath();
-  ctx.fillStyle = RED;
-  ctx.fill();
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 1.3;
-  ctx.stroke();
-  ctx.strokeStyle = GOLD;
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(-3, -15);
-  ctx.quadraticCurveTo(-13, -13 + fl * 0.7, -24, -10 + fl * 1.4);
-  ctx.stroke();
+  /* ---------- 红披风（有披挂时才有） ---------- */
+  if (armored) {
+    const fl = Math.sin(t * 7 + (moving ? run * 2 : 0)) * 3.5;
+    ctx.beginPath();
+    ctx.moveTo(-1, -23);
+    ctx.bezierCurveTo(-12, -22 + fl, -20, -17 + fl * 1.3, -25, -9 + fl * 1.5);
+    ctx.bezierCurveTo(-17, -12 + fl, -10, -13 + fl * 0.6, -3, -15);
+    ctx.closePath();
+    ctx.fillStyle = RED;
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+    ctx.strokeStyle = GOLD;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(-3, -15);
+    ctx.quadraticCurveTo(-13, -13 + fl * 0.7, -24, -10 + fl * 1.4);
+    ctx.stroke();
+  }
 
   /* ---------- 腿 ---------- */
-  drawMonkeyLeg(ctx, -4.8, swing, FUR_D);
+  drawMonkeyLeg(ctx, -4.8, swing, armored ? FUR_D : FUR);
 
   /* ---------- 上身（绕腰部前倾） ---------- */
   ctx.save();
@@ -594,51 +600,89 @@ function drawMonkeyBody(ctx, p, t) {
   ctx.rotate(lean);
   ctx.translate(0, 9);
 
-  // 虎皮裙
-  ctx.beginPath();
-  ctx.moveTo(-8, -8);
-  ctx.lineTo(8, -8);
-  ctx.lineTo(10, 0);
-  ctx.lineTo(-10, 0);
-  ctx.closePath();
-  oEllipse(ctx, 0, -4, 1, 1, null, null);
-  ctx.fillStyle = '#F0C05A';
-  ctx.fill();
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 1.1;
-  ctx.stroke();
-  ctx.fillStyle = FUR_D;
-  for (let i = -1; i <= 1; i++) {
+  if (armored) {
+    // 虎皮裙
     ctx.beginPath();
-    ctx.moveTo(i * 5 - 1.2, -7.4);
-    ctx.lineTo(i * 5 + 1.2, -0.4);
-    ctx.lineTo(i * 5 + 3, -0.4);
-    ctx.lineTo(i * 5 + 0.6, -7.4);
+    ctx.moveTo(-8, -8);
+    ctx.lineTo(8, -8);
+    ctx.lineTo(10, 0);
+    ctx.lineTo(-10, 0);
     ctx.closePath();
+    ctx.fillStyle = '#F0C05A';
     ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+    ctx.fillStyle = FUR_D;
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      ctx.moveTo(i * 5 - 1.2, -7.4);
+      ctx.lineTo(i * 5 + 1.2, -0.4);
+      ctx.lineTo(i * 5 + 3, -0.4);
+      ctx.lineTo(i * 5 + 0.6, -7.4);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // 黄金甲躯干
+    oEllipse(ctx, 0, -15, 8.8, 9.2, GOLD, INK, 1.3);
+    oEllipse(ctx, 1, -17, 5.4, 5.6, '#FFE68C', null);
+    // 腰带
+    oRR(ctx, -9, -11.4, 18, 4.4, 2.2, RED, INK, 1.1);
+    oCircle(ctx, 0.6, -9.2, 2.3, GOLD, INK, 1);
+    // 肩甲
+    oEllipse(ctx, -7, -20.5, 4.2, 3.4, GOLD_D, INK, 1.1);
+    oEllipse(ctx, 7.2, -20.5, 4.2, 3.4, GOLD_D, INK, 1.1);
+  } else {
+    // 石猴：一身毛，腰间围树叶
+    ctx.beginPath();
+    ctx.moveTo(-8, -9);
+    ctx.lineTo(8, -9);
+    ctx.lineTo(10, 1);
+    ctx.lineTo(-10, 1);
+    ctx.closePath();
+    ctx.fillStyle = '#4FA83C';
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+    ctx.fillStyle = '#6FCB4E';
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      ctx.moveTo(i * 5 - 2.4, -8.4);
+      ctx.lineTo(i * 5, -1);
+      ctx.lineTo(i * 5 + 2.4, -8.4);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // 毛茸茸的躯干
+    oEllipse(ctx, 0, -15, 8.6, 9.2, FUR, INK, 1.3);
+    oEllipse(ctx, 1, -14, 5.2, 5.6, SKIN, null);
   }
-
-  // 黄金甲躯干
-  oEllipse(ctx, 0, -15, 8.8, 9.2, GOLD, INK, 1.3);
-  oEllipse(ctx, 1, -17, 5.4, 5.6, '#FFE68C', null);
-  // 腰带
-  oRR(ctx, -9, -11.4, 18, 4.4, 2.2, RED, INK, 1.1);
-  oCircle(ctx, 0.6, -9.2, 2.3, GOLD, INK, 1);
-
-  // 肩甲
-  oEllipse(ctx, -7, -20.5, 4.2, 3.4, GOLD_D, INK, 1.1);
-  oEllipse(ctx, 7.2, -20.5, 4.2, 3.4, GOLD_D, INK, 1.1);
 
   /* ---------- 头 ---------- */
   const hy = -27;
-  // 耳朵
   oCircle(ctx, -8.6, hy - 0.4, 3.3, FUR, INK, 1.2);
   oCircle(ctx, -8.6, hy - 0.2, 1.7, SKIN_D, null);
   oCircle(ctx, 8.8, hy - 0.4, 3.3, FUR, INK, 1.2);
   oCircle(ctx, 8.8, hy - 0.2, 1.7, SKIN_D, null);
-  // 头
   oCircle(ctx, 0.4, hy, 8.4, FUR, INK, 1.3);
-  // 脸（桃心形面罩）
+  // 头顶一撮毛（无金箍时）
+  if (!armored) {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 4.4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0.4, hy - 7.2);
+    ctx.quadraticCurveTo(-2.4, hy - 12, 1.6 + Math.sin(t * 5) * 1.2, hy - 13.4);
+    ctx.stroke();
+    ctx.strokeStyle = FUR_L;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(0.4, hy - 7.2);
+    ctx.quadraticCurveTo(-2.4, hy - 12, 1.6 + Math.sin(t * 5) * 1.2, hy - 13.4);
+    ctx.stroke();
+  }
+  // 脸
   ctx.beginPath();
   ctx.moveTo(1.4, hy - 6.4);
   ctx.bezierCurveTo(7.6, hy - 6.4, 8.6, hy + 0.4, 5, hy + 4.4);
@@ -697,7 +741,6 @@ function drawMonkeyBody(ctx, p, t) {
   ctx.moveTo(2, hy - 5.2);
   ctx.lineTo(5.6, hy - 4.4);
   ctx.stroke();
-
   // 嘴
   ctx.strokeStyle = '#8A4B2A';
   ctx.lineWidth = 1.1;
@@ -706,125 +749,182 @@ function drawMonkeyBody(ctx, p, t) {
   else ctx.arc(1.6, hy + 2.2, 1.8, 0.15 * Math.PI, 0.85 * Math.PI);
   ctx.stroke();
 
-  // 金箍（紧箍）+ 红宝石
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 3.6;
-  ctx.beginPath();
-  ctx.moveTo(-7.8, hy - 2.6);
-  ctx.quadraticCurveTo(0.4, hy - 7.4, 8.4, hy - 2.6);
-  ctx.stroke();
-  ctx.strokeStyle = GOLD;
-  ctx.lineWidth = 2.2;
-  ctx.beginPath();
-  ctx.moveTo(-7.8, hy - 2.6);
-  ctx.quadraticCurveTo(0.4, hy - 7.4, 8.4, hy - 2.6);
-  ctx.stroke();
-  oCircle(ctx, 1.2, hy - 5.6, 1.8, '#E23B3B', INK, 0.8);
-
-  // 两根雉鸡翎
-  const wob = Math.sin(t * 3.4 + (moving ? run : 0)) * 2.6;
-  for (const [ox, k, col] of [[-2.8, 1, '#E4572E'], [1.0, 1.2, '#F2A13C']]) {
+  if (armored) {
+    // 金箍 + 红宝石
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 3.4;
+    ctx.lineWidth = 3.6;
     ctx.beginPath();
-    ctx.moveTo(ox, hy - 7);
-    ctx.quadraticCurveTo(ox - 7, hy - 15 - k * 3, ox - 16 - k * 2, hy - 21 + wob);
+    ctx.moveTo(-7.8, hy - 2.6);
+    ctx.quadraticCurveTo(0.4, hy - 7.4, 8.4, hy - 2.6);
     ctx.stroke();
-    ctx.strokeStyle = col;
-    ctx.lineWidth = 1.9;
+    ctx.strokeStyle = GOLD;
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.moveTo(ox, hy - 7);
-    ctx.quadraticCurveTo(ox - 7, hy - 15 - k * 3, ox - 16 - k * 2, hy - 21 + wob);
+    ctx.moveTo(-7.8, hy - 2.6);
+    ctx.quadraticCurveTo(0.4, hy - 7.4, 8.4, hy - 2.6);
     ctx.stroke();
+    oCircle(ctx, 1.2, hy - 5.6, 1.8, '#E23B3B', INK, 0.8);
+    // 两根雉鸡翎
+    const wob = Math.sin(t * 3.4 + (moving ? run : 0)) * 2.6;
+    for (const [ox, k, col] of [[-2.8, 1, '#E4572E'], [1.0, 1.2, '#F2A13C']]) {
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      ctx.moveTo(ox, hy - 7);
+      ctx.quadraticCurveTo(ox - 7, hy - 15 - k * 3, ox - 16 - k * 2, hy - 21 + wob);
+      ctx.stroke();
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.9;
+      ctx.beginPath();
+      ctx.moveTo(ox, hy - 7);
+      ctx.quadraticCurveTo(ox - 7, hy - 15 - k * 3, ox - 16 - k * 2, hy - 21 + wob);
+      ctx.stroke();
+    }
   }
 
-  /* ---------- 金箍棒：以身体为中心，两头都伸出去 ---------- */
-  ctx.save();
-  ctx.translate(0, -16);
-  if (atk >= 0) {
-    // 弧月刀光（绕身体中心）
-    if (atk >= 0.18) {
-      const tailA = lerp(back, end, easeOutQuad(Math.max(0, sw - 0.42)));
-      if (ang - tailA > 0.03) {
-        const alpha = 1 - clamp((atk - 0.6) / 0.4, 0, 1);
+  /* ---------- 武器：金箍棒 / 空手 ---------- */
+  if (hasStaff) {
+    ctx.save();
+    ctx.translate(0, -16);
+    if (atk >= 0) {
+      if (atk >= 0.18) {
+        const tailA = lerp(back, end, easeOutQuad(Math.max(0, sw - 0.42)));
+        if (ang - tailA > 0.03) {
+          const alpha = 1 - clamp((atk - 0.6) / 0.4, 0, 1);
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const g = ctx.createRadialGradient(0, 0, 24, 0, 0, 52);
+          g.addColorStop(0, 'rgba(255,255,255,0)');
+          g.addColorStop(0.55, `rgba(255,240,170,${0.26 * alpha})`);
+          g.addColorStop(0.88, `rgba(255,196,60,${0.58 * alpha})`);
+          g.addColorStop(1, 'rgba(255,150,20,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(0, 0, 52, tailA, ang);
+          ctx.arc(0, 0, 24, ang, tailA, true);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = `rgba(255,252,230,${0.8 * alpha})`;
+          ctx.lineWidth = 2.6;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(0, 0, 46, tailA, ang);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+      for (let k = 3; k >= 1; k--) {
         ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        const g = ctx.createRadialGradient(0, 0, 24, 0, 0, 52);
-        g.addColorStop(0, 'rgba(255,255,255,0)');
-        g.addColorStop(0.55, `rgba(255,240,170,${0.26 * alpha})`);
-        g.addColorStop(0.88, `rgba(255,196,60,${0.58 * alpha})`);
-        g.addColorStop(1, 'rgba(255,150,20,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(0, 0, 52, tailA, ang);
-        ctx.arc(0, 0, 24, ang, tailA, true);
-        ctx.closePath();
+        ctx.rotate(ang - k * 0.22);
+        ctx.globalAlpha = 0.34 - k * 0.08;
+        ctx.fillStyle = '#FFE9A8';
+        rr(ctx, -STAFF_LEN / 2, -2.6, STAFF_LEN, 5.2, 2.6);
         ctx.fill();
-        ctx.strokeStyle = `rgba(255,252,230,${0.8 * alpha})`;
-        ctx.lineWidth = 2.6;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.arc(0, 0, 46, tailA, ang);
-        ctx.stroke();
         ctx.restore();
       }
     }
-    // 棒身残影：只画金色棒芯（不带深色描边，免得糊成一团灰）
-    for (let k = 3; k >= 1; k--) {
-      ctx.save();
-      ctx.rotate(ang - k * 0.22);
-      ctx.globalAlpha = 0.34 - k * 0.08;
-      ctx.fillStyle = '#FFE9A8';
-      rr(ctx, -STAFF_LEN / 2, -2.6, STAFF_LEN, 5.2, 2.6);
-      ctx.fill();
-      ctx.restore();
-    }
-  }
-
-  ctx.save();
-  ctx.rotate(ang);
-  drawStaff(ctx, STAFF_LEN);
-  // 双手握棒（一前一后，随棍子转）
-  oCircle(ctx, -10, 0, 2.6, SKIN, INK, 1);
-  oCircle(ctx, 10, 0, 2.8, SKIN, INK, 1);
-
-  // 命中星芒
-  if (p.hitFlash > 0) {
-    const hk = clamp(p.hitFlash / 0.16, 0, 1);
     ctx.save();
-    ctx.translate(STAFF_LEN / 2 + 4, 0);
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = hk * 0.9;
-    ctx.strokeStyle = '#FFF0A8';
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.arc(0, 0, 12 + (1 - hk) * 24, 0, TAU);
-    ctx.stroke();
-    ctx.globalAlpha = hk;
-    ctx.fillStyle = '#FFFDE8';
-    for (let i = 0; i < 5; i++) {
+    ctx.rotate(ang);
+    drawStaff(ctx, STAFF_LEN);
+    oCircle(ctx, -10, 0, 2.6, SKIN, INK, 1);
+    oCircle(ctx, 10, 0, 2.8, SKIN, INK, 1);
+    if (p.hitFlash > 0) {
+      const hk = clamp(p.hitFlash / 0.16, 0, 1);
       ctx.save();
-      ctx.rotate((i * Math.PI * 2) / 5 + 0.3);
+      ctx.translate(STAFF_LEN / 2 + 4, 0);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = hk * 0.9;
+      ctx.strokeStyle = '#FFF0A8';
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
-      ctx.moveTo(0, -2.6);
-      ctx.lineTo(24 * hk + 12, 0);
-      ctx.lineTo(0, 2.6);
-      ctx.closePath();
+      ctx.arc(0, 0, 12 + (1 - hk) * 24, 0, TAU);
+      ctx.stroke();
+      ctx.globalAlpha = hk;
+      ctx.fillStyle = '#FFFDE8';
+      for (let i = 0; i < 5; i++) {
+        ctx.save();
+        ctx.rotate((i * Math.PI * 2) / 5 + 0.3);
+        ctx.beginPath();
+        ctx.moveTo(0, -2.6);
+        ctx.lineTo(24 * hk + 12, 0);
+        ctx.lineTo(0, 2.6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.beginPath();
+      ctx.arc(0, 0, 7 * hk + 3, 0, TAU);
       ctx.fill();
       ctx.restore();
     }
+    ctx.restore();
+    ctx.restore();
+  } else {
+    /* 石猴：空手出拳 */
+    const pp = atk >= 0 ? clamp((atk - 0.06) / 0.5, 0, 1) : 0;
+    const ext = atk >= 0 ? Math.sin(Math.min(1, pp) * Math.PI) : 0;
+    if (atk >= 0.1) {
+      const k = 1 - clamp((atk - 0.5) / 0.5, 0, 1);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.55 * k;
+      ctx.strokeStyle = '#FFF6D0';
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(8, -18, 20 + (1 - k) * 12, -1.0, 1.0);
+      ctx.stroke();
+      ctx.restore();
+    }
+    const armLen = 15 + ext * 15;
+    ctx.save();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 8.6;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.arc(0, 0, 7 * hk + 3, 0, TAU);
-    ctx.fill();
+    ctx.moveTo(2, -19);
+    ctx.lineTo(2 + armLen, -19 + ext * 2);
+    ctx.stroke();
+    ctx.strokeStyle = FUR;
+    ctx.lineWidth = 5.6;
+    ctx.beginPath();
+    ctx.moveTo(2, -19);
+    ctx.lineTo(2 + armLen, -19 + ext * 2);
+    ctx.stroke();
+    oCircle(ctx, 4 + armLen, -19 + ext * 2, 5, SKIN, INK, 1.3);
+    if (p.hitFlash > 0) {
+      const hk = clamp(p.hitFlash / 0.16, 0, 1);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = hk;
+      ctx.fillStyle = '#FFFDE8';
+      for (let i = 0; i < 5; i++) {
+        ctx.save();
+        ctx.translate(4 + armLen, -19 + ext * 2);
+        ctx.rotate((i * Math.PI * 2) / 5 + 0.3);
+        ctx.beginPath();
+        ctx.moveTo(0, -2.4);
+        ctx.lineTo(18 * hk + 8, 0);
+        ctx.lineTo(0, 2.4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+    // 后手自然下垂
+    ctx.save();
+    ctx.translate(-6, -19);
+    ctx.rotate(0.5 + Math.sin(t * 3) * 0.12);
+    oRR(ctx, -2.4, 0, 4.8, 10, 2.4, FUR, INK, 1.1);
     ctx.restore();
   }
-  ctx.restore();
-  ctx.restore(); // 金箍棒 group
 
   ctx.restore(); // 上身 group
 
   // 前腿
-  drawMonkeyLeg(ctx, 4.8, -swing, FUR);
+  drawMonkeyLeg(ctx, 4.8, -swing, armored ? FUR : FUR_D);
 
   ctx.restore();
 }
@@ -2088,7 +2188,7 @@ function drawWaterfallScene(ctx, cx, baseY, w, h, t, glow) {
   ctx.restore();
 }
 
-export function drawPrologue(ctx, idx, t) {
+export function drawPrologue(ctx, idx, t, prog = 0) {
   const panel = STORY[Math.min(idx, STORY.length - 1)];
   const GY = 432;            // 地面线（角色站在这条线上，正好在文字条上方）
   const BAND = 148;
@@ -2188,7 +2288,7 @@ export function drawPrologue(ctx, idx, t) {
     ctx.save();
     ctx.translate(cx, GY - 26 - rise * 22 + Math.sin(t * 3) * 2);
     ctx.scale(3.1, 3.1);
-    drawMonkeyBody(ctx, pose({ animT: t, attackT: -1, forceAng: -1.2 }), t);
+    drawMonkeyBody(ctx, pose({ animT: t, attackT: -1, forceAng: -1.2, form: STORY[idx].form }), t);
     ctx.restore();
 
     // 金色星芒（只在上半屏）
@@ -2236,11 +2336,11 @@ export function drawPrologue(ctx, idx, t) {
       ctx.translate(px, py);
       ctx.rotate(jc * 5.2);
       ctx.scale(2.4, 2.4);
-      drawMonkeyBody(ctx, pose({ animT: t, onGround: false, vy: -100, forceAng: 0.4 }), t);
+      drawMonkeyBody(ctx, pose({ animT: t, onGround: false, vy: -100, forceAng: 0.4, form: STORY[idx].form }), t);
       ctx.restore();
       drawElderArt(ctx, 150, GY, t, 0.3);
       drawKidArt(ctx, 84, GY + 4, 1.05, t, 1.2, true);
-    } else {
+    } else if (idx === 3) {
       // 众猴拜王
       ctx.fillStyle = '#8E7658';
       ctx.beginPath();
@@ -2260,7 +2360,7 @@ export function drawPrologue(ctx, idx, t) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.restore();
-      drawMonkeyBody(ctx, pose({ animT: t, attackT: 0.3, forceAng: -1.35 }), t);
+      drawMonkeyBody(ctx, pose({ animT: t, attackT: 0.3, forceAng: -1.35, form: STORY[idx].form }), t);
       ctx.restore();
 
       drawKidArt(ctx, 140, GY + 4, 1.2, t, 0.2, true);
@@ -2293,6 +2393,44 @@ export function drawPrologue(ctx, idx, t) {
       ctx.arc(350, GY - 130, 150, 0, TAU);
       ctx.fill();
       ctx.restore();
+    } else {
+      // 第五幕：学艺归来，驾筋斗云
+      const cx5 = 470 + Math.sin(t * 0.9) * 26;
+      const cy5 = GY - 150 + Math.sin(t * 2.1) * 12;
+      // 速度线
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 6; i++) {
+        const ly = cy5 - 24 + i * 12;
+        const ph = (t * 1.6 + i * 0.17) % 1;
+        ctx.globalAlpha = 1 - ph;
+        ctx.beginPath();
+        ctx.moveTo(cx5 - 120 - ph * 90, ly);
+        ctx.lineTo(cx5 - 60 - ph * 90, ly);
+        ctx.stroke();
+      }
+      ctx.restore();
+      ctx.save();
+      ctx.translate(cx5, cy5);
+      ctx.scale(2.5, 2.5);
+      ctx.save();
+      ctx.translate(0, 10);
+      drawKinDouYun(ctx, 0, 8, 0.92, t, 1);
+      ctx.restore();
+      drawMonkeyBody(ctx, pose({ animT: t, onGround: false, forceAng: -0.35, attackT: -1, form: STORY[idx].form }), t);
+      ctx.restore();
+      // 七十二变的小星光
+      for (let i = 0; i < 10; i++) {
+        const ph = (t * 0.45 + i * 0.1) % 1;
+        ctx.globalAlpha = (1 - ph) * 0.9;
+        sparkle(ctx, cx5 - 110 + i * 26 + Math.sin(t + i) * 12, cy5 - 40 - ph * 110, 5 - ph * 2.5, '#FFF2C0');
+      }
+      ctx.globalAlpha = 1;
+      drawElderArt(ctx, 200, GY, t, 0.4);
+      drawKidArt(ctx, 130, GY + 4, 1.1, t, 1.3, true);
+      drawKidArt(ctx, 270, GY + 6, 1.0, t, 2.4, true);
     }
   }
 
@@ -2319,15 +2457,27 @@ export function drawPrologue(ctx, idx, t) {
   ctx.font = `400 13px ${FONT}`;
   ctx.fillStyle = 'rgba(206,220,234,0.78)';
   ctx.fillText(zh ? panel.text.en : panel.text.zh, W / 2, top + 68, W - 130);
+  // 分幕进度条：当前幕按时间填充
+  const segW = 74;
+  const gap = 10;
+  const total = STORY.length * segW + (STORY.length - 1) * gap;
+  const x0 = W / 2 - total / 2;
+  const y0 = by + 96;
   for (let i = 0; i < STORY.length; i++) {
-    ctx.beginPath();
-    ctx.arc(W / 2 - (STORY.length - 1) * 9 + i * 18, by + 98, i === idx ? 5 : 3.4, 0, TAU);
-    ctx.fillStyle = i === idx ? '#FFD54A' : 'rgba(255,255,255,0.32)';
+    const bx = x0 + i * (segW + gap);
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    rr(ctx, bx, y0, segW, 5, 2.5);
     ctx.fill();
+    const k = i < idx ? 1 : i === idx ? clamp(prog, 0, 1) : 0;
+    if (k > 0) {
+      ctx.fillStyle = '#FFD54A';
+      rr(ctx, bx, y0, segW * k, 5, 2.5);
+      ctx.fill();
+    }
   }
   ctx.font = `600 13.5px ${FONT}`;
-  ctx.fillStyle = 'rgba(255,232,168,0.85)';
-  ctx.fillText(trs('intro.hint'), W / 2, H - 18);
+  ctx.fillStyle = 'rgba(255,232,168,0.8)';
+  ctx.fillText(trs('intro.auto'), W / 2, H - 16);
   ctx.restore();
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';

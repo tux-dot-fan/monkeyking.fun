@@ -89,6 +89,32 @@ const MELODY = [
 const BASS = ['C3', 'C3', 'A3', 'G3'];
 const STEP_DUR = 60 / 108 / 2; // 108 BPM 的八分音符
 
+/* ---------------- 序幕配乐：致敬《云宫迅音》的合成器版本 ----------------
+   结构：电子鼓点 + 低音八分音琶音 + 号角式主旋律 + 起句上滑音，
+   全部用振荡器实时合成，无外部音频文件。A 羽五声音阶，120 BPM，8 小节循环。 */
+const PRO_LEAD = [
+  // 第 1 小节
+  329.63, null, 329.63, 392.00, 440.00, 392.00, 329.63, 293.66,
+  // 第 2 小节
+  293.66, 329.63, null, 440.00, 392.00, 329.63, 293.66, null,
+  // 第 3 小节
+  440.00, 523.25, 587.33, 523.25, 440.00, 392.00, 329.63, 392.00,
+  // 第 4 小节
+  587.33, 523.25, 440.00, 392.00, 329.63, 392.00, 440.00, null,
+  // 第 5 小节（高八度重复）
+  659.25, null, 659.25, 783.99, 880.00, 783.99, 659.25, 587.33,
+  // 第 6 小节
+  587.33, 659.25, null, 880.00, 783.99, 659.25, 587.33, null,
+  // 第 7 小节
+  880.00, 783.99, 659.25, 587.33, 523.25, 587.33, 659.25, 783.99,
+  // 第 8 小节
+  880.00, null, 783.99, 659.25, 587.33, 659.25, 880.00, null,
+];
+const PRO_BASS = [55, 82.41, 110, 82.41, 55, 82.41, 110, 82.41]; // A2 E3 A3 E3
+const PRO_STEP = 0.25; // 120 BPM 的八分音符
+
+for (const m of []) { /* noop */ }
+
 export class AudioEngine {
   constructor() {
     this.ctx = null;
@@ -211,6 +237,10 @@ export class AudioEngine {
       case 'land':
         A.noise({ type: 'lowpass', f0: 320, f1: 90, dur: 0.09, vol: 0.14 });
         break;
+      case 'punch':
+        A.noise({ type: 'bandpass', f0: 900, f1: 300, dur: 0.09, vol: 0.16, q: 0.7 });
+        A.tone({ type: 'triangle', f0: 220, f1: 120, dur: 0.08, vol: 0.1 });
+        break;
       case 'swing':
         A.noise({ type: 'bandpass', f0: 1800, f1: 420, dur: 0.16, vol: 0.16, q: 0.8 });
         A.tone({ type: 'square', f0: 180, f1: 90, dur: 0.1, vol: 0.06, lp: 900 });
@@ -268,7 +298,71 @@ export class AudioEngine {
     }
   }
 
+
   /* --- 背景音乐（循环调度） --- */
+  /* --- 序幕配乐（云宫迅音风格） --- */
+  startPrologueMusic() {
+    this.unlock();
+    if (!this.ctx) return;
+    this.stopPrologueMusic();
+    this.proOn = true;
+    this.proStep = 0;
+    this.proNext = this.ctx.currentTime + 0.12;
+    this.proTimer = setInterval(() => {
+      if (!this.ctx || !this.proOn) return;
+      while (this.proNext < this.ctx.currentTime + 0.5) {
+        this.prologueStep(this.proStep, this.proNext);
+        this.proNext += PRO_STEP;
+        this.proStep = (this.proStep + 1) % 64;
+      }
+    }, 50);
+  }
+
+  stopPrologueMusic() {
+    this.proOn = false;
+    if (this.proTimer) clearInterval(this.proTimer);
+    this.proTimer = null;
+  }
+
+  prologueStep(step, at) {
+    if (!this.ctx) return;
+    const rel = Math.max(0, at - this.ctx.currentTime);
+    const s = step % 8;
+    const dest = this.musicGain;
+
+    // 电子大鼓（每拍一下，重音在 1、3 拍）
+    if (s % 2 === 0) {
+      this.tone({ type: 'sine', f0: 150, f1: 48, dur: s === 0 || s === 4 ? 0.2 : 0.14, vol: s === 0 || s === 4 ? 0.34 : 0.2, at: rel, dest });
+    }
+    // 小鼓 / 边击
+    if (s === 2 || s === 6) this.noise({ type: 'bandpass', f0: 1800, f1: 900, dur: 0.07, vol: 0.1, at: rel, dest, q: 0.8 });
+    // 踩镲
+    if (s % 2 === 1) this.noise({ type: 'highpass', f0: 7000, dur: 0.035, vol: 0.045, at: rel, dest });
+
+    // 低音八分琶音
+    this.tone({ type: 'square', f0: PRO_BASS[s], dur: 0.22, vol: 0.085, at: rel, dest, lp: 620 });
+    this.tone({ type: 'triangle', f0: PRO_BASS[s] * 2, dur: 0.16, vol: 0.05, at: rel, dest });
+
+    // 主旋律（号角感：锯齿 + 低通 + 高八度三角叠音）
+    const lead = PRO_LEAD[step];
+    if (lead) {
+      this.tone({ type: 'sawtooth', f0: lead, dur: 0.44, vol: 0.105, at: rel, dest, lp: 2400, attack: 0.015 });
+      this.tone({ type: 'triangle', f0: lead * 2, dur: 0.3, vol: 0.045, at: rel, dest });
+      this.tone({ type: 'sine', f0: lead * 0.5, dur: 0.36, vol: 0.05, at: rel, dest });
+    }
+
+    // 句首上滑音（那个标志性的 "呜——" 电子音）
+    if (step === 0 || step === 32) {
+      this.tone({ type: 'triangle', f0: 180, f1: 1500, dur: 0.6, vol: 0.14, at: rel, dest });
+      this.noise({ type: 'bandpass', f0: 300, f1: 3200, dur: 0.6, vol: 0.07, at: rel, dest, q: 2 });
+    }
+    // 每两小节收一句：定音鼓 + 锣
+    if (step === 56) {
+      this.tone({ type: 'sine', f0: 220, f1: 110, dur: 0.9, vol: 0.2, at: rel, dest });
+      this.noise({ type: 'bandpass', f0: 900, f1: 400, dur: 0.8, vol: 0.08, at: rel, dest, q: 0.6 });
+    }
+  }
+
   startMusic() {
     this.unlock();
     if (!this.ctx || this.musicOn) return;

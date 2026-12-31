@@ -58,10 +58,12 @@ def sign(L, x, y, zh, en):
     L.ent('sign', x, y, text={'zh': zh, 'en': en})
 
 
-def npc(L, x, y, variant, zh=None, en=None):
+def npc(L, x, y, variant, zh=None, en=None, voice=None):
     kw = {'variant': variant}
     if zh:
         kw['lines'] = {'zh': zh, 'en': en}
+    if voice:
+        kw['voice'] = voice
     L.ent('npc', x, y, **kw)
 
 
@@ -73,12 +75,12 @@ def build_l1():
     L.ground(0, 24, 14)
     L.ent('player', 2, 13)
     sign(L, 3, 13, '← → 移动', '← → Move')
-    sign(L, 8, 13, '空格 跳跃 · 再按=筋斗云', 'Space to jump · again = cloud jump')
-    sign(L, 13, 13, 'J 挥金箍棒', 'J to swing the staff')
+    sign(L, 8, 13, '空格 跳跃（学艺后才有筋斗云）', 'Space to jump (cloud jump comes later)')
+    sign(L, 13, 13, 'J 出拳打小妖', 'J to throw a punch')
     L.ent('peach', 16, 12); L.ent('peach', 17, 12)
-    npc(L, 5, 13, 'elder', '孩儿们！跳过水帘，便是洞天福地！', 'Little ones! Leap the water curtain to find the blessed cave!')
+    npc(L, 5, 13, 'elder', '孩儿们！跳过水帘，便是洞天福地！', 'Little ones! Leap the water curtain to find the blessed cave!', voice='npc_elder')
     L.ent('tree', 20, 13); L.ent('bamboo', 21, 13); L.ent('rock', 19, 13)
-    L.water(25, 27, 16); L.plat(26, 12, 2); L.ent('peach', 26, 10)
+    L.water(25, 27, 16); L.plat(26, 12, 3); L.ent('peach', 26, 10)
     L.ground(28, 47, 14)
     L.ent('walker', 33, 13)
     L.ent('crate', 35, 13); L.ent('crate', 36, 13)
@@ -123,7 +125,7 @@ def build_l1():
     L.ent('walker', 136, 11); L.ent('tree', 138, 11)
     L.ground(140, 159, 14)
     L.ent('bamboo', 141, 13); L.ent('crate', 142, 13); L.ent('walker', 144, 13)
-    npc(L, 148, 13, 'kid_cheer', '大王回来啦！大王找到水帘洞啦！', 'The king is back! He found the Water Curtain Cave!')
+    npc(L, 148, 13, 'kid_cheer', '大王回来啦！大王找到水帘洞啦！', 'The king is back! He found the Water Curtain Cave!', voice='npc_kid1')
     npc(L, 150, 13, 'kid')
     L.ent('heart', 147, 11); L.ent('flyer', 149, 8)
     sign(L, 152, 13, '水帘洞就在前面！', 'The Water Curtain Cave is just ahead!')
@@ -140,7 +142,7 @@ def build_l2():
     L.ent('player', 2, 13)
     sign(L, 4, 13, '当心水坑！', 'Watch out for the water!')
     L.ent('peach', 8, 12); L.ent('peach', 9, 12)
-    npc(L, 6, 13, 'tudi', '前头水路漫长，大圣千万当心脚下！', 'The water road is long — watch your step, Great Sage!')
+    npc(L, 6, 13, 'tudi', '前头水路漫长，大圣千万当心脚下！', 'The water road is long — watch your step, Great Sage!', voice='npc_tudi')
     L.ent('tree', 12, 13); L.ent('bamboo', 14, 13); L.ent('rock', 11, 13)
     # B 第一段水路
     L.water(16, 20, 16)
@@ -193,7 +195,7 @@ def build_l2():
     L.ent('peach', 127, 11)
     L.ground(129, 149, 14)
     L.ent('walker', 133, 13)
-    npc(L, 135, 13, 'kid_cheer', '大王加油！龙宫就在前面！', 'Go on, Great Sage! The Dragon Palace is ahead!')
+    npc(L, 135, 13, 'kid_cheer', '大王加油！龙宫就在前面！', 'Go on, Great Sage! The Dragon Palace is ahead!', voice='npc_kid2')
     L.ent('heart', 136, 11)
     L.ent('crate', 138, 13)
     L.ent('walker', 140, 13)
@@ -206,9 +208,13 @@ def build_l2():
 
 LEVELS_META = [
     {'id': 'l1', 'name': {'zh': '第一关 · 水帘洞', 'en': 'Level 1 · Water Curtain Cave'},
-     'rank': [6000, 4500, 3000]},
+     'rank': [5600, 4300, 2900],
+     'form': {'id': 'stone', 'armor': False, 'staff': False, 'cloud': False,
+              'name': {'zh': '石猴', 'en': 'Stone Monkey'}}},
     {'id': 'l2', 'name': {'zh': '第二关 · 龙宫借宝', 'en': 'Level 2 · Dragon Palace'},
-     'rank': [7000, 5200, 3600]},
+     'rank': [7000, 5200, 3600],
+     'form': {'id': 'king', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '美猴王', 'en': 'Handsome Monkey King'}}},
 ]
 
 

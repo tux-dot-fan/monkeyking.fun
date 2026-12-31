@@ -9,10 +9,20 @@ export const LEVELS = [
    "en": "Level 1 · Water Curtain Cave"
   },
   "rank": [
-   6000,
-   4500,
-   3000
+   5600,
+   4300,
+   2900
   ],
+  "form": {
+   "id": "stone",
+   "armor": false,
+   "staff": false,
+   "cloud": false,
+   "name": {
+    "zh": "石猴",
+    "en": "Stone Monkey"
+   }
+  },
   "width": 160,
   "height": 18,
   "tiles": [
@@ -28,7 +38,7 @@ export const LEVELS = [
    "                                                                                                                                                                ",
    "                                                     ===    GGGGGGGGGGG                                                                                         ",
    "                                                            ###########   ^                                                                                     ",
-   "                          ==                     ===        ###########GGGGGGGGG                          GG    GG              === GGGGGGGG                    ",
+   "                          ===                    ===        ###########GGGGGGGGG                          GG    GG              === GGGGGGGG                    ",
    "                                      ^                     ####################                          ## ^  ##                  ########                    ",
    "GGGGGGGGGGGGGGGGGGGGGGGGG   GGGGGGGGGGGGGGGGGGGG            ####################GGGGG        GGGGGGGGGGGGG##GGGG##GGGGGGGGGGGGG     ########GGGGGGGGGGGGGGGGGGGG",
    "#########################   ####################            #########################        ##################################     ############################",
@@ -55,8 +65,8 @@ export const LEVELS = [
     "x": 8,
     "y": 13,
     "text": {
-     "zh": "空格 跳跃 · 再按=筋斗云",
-     "en": "Space to jump · again = cloud jump"
+     "zh": "空格 跳跃（学艺后才有筋斗云）",
+     "en": "Space to jump (cloud jump comes later)"
     }
    },
    {
@@ -64,8 +74,8 @@ export const LEVELS = [
     "x": 13,
     "y": 13,
     "text": {
-     "zh": "J 挥金箍棒",
-     "en": "J to swing the staff"
+     "zh": "J 出拳打小妖",
+     "en": "J to throw a punch"
     }
    },
    {
@@ -86,7 +96,8 @@ export const LEVELS = [
     "lines": {
      "zh": "孩儿们！跳过水帘，便是洞天福地！",
      "en": "Little ones! Leap the water curtain to find the blessed cave!"
-    }
+    },
+    "voice": "npc_elder"
    },
    {
     "type": "tree",
@@ -319,7 +330,8 @@ export const LEVELS = [
     "lines": {
      "zh": "大王回来啦！大王找到水帘洞啦！",
      "en": "The king is back! He found the Water Curtain Cave!"
-    }
+    },
+    "voice": "npc_kid1"
    },
    {
     "type": "npc",
@@ -369,6 +381,16 @@ export const LEVELS = [
    5200,
    3600
   ],
+  "form": {
+   "id": "king",
+   "armor": true,
+   "staff": true,
+   "cloud": true,
+   "name": {
+    "zh": "美猴王",
+    "en": "Handsome Monkey King"
+   }
+  },
   "width": 150,
   "height": 18,
   "tiles": [
@@ -424,7 +446,8 @@ export const LEVELS = [
     "lines": {
      "zh": "前头水路漫长，大圣千万当心脚下！",
      "en": "The water road is long — watch your step, Great Sage!"
-    }
+    },
+    "voice": "npc_tudi"
    },
    {
     "type": "tree",
@@ -612,7 +635,8 @@ export const LEVELS = [
     "lines": {
      "zh": "大王加油！龙宫就在前面！",
      "en": "Go on, Great Sage! The Dragon Palace is ahead!"
-    }
+    },
+    "voice": "npc_kid2"
    },
    {
     "type": "heart",
