@@ -382,3 +382,48 @@ kbd {
   .tips { display: none; }
   #stage { width: min(98vw, calc(100vh * 16 / 9)); }
 }
+
+/* ---------- 目录选关 ---------- */
+.lv-list {
+  margin: calc(10 * var(--u)) 0 calc(4 * var(--u));
+  width: min(760px, 92vw);
+  max-height: 46vh;
+  overflow-y: auto;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: calc(6 * var(--u));
+}
+.lv-group {
+  font-size: calc(13 * var(--u));
+  letter-spacing: 1px;
+  color: #ffd54a;
+  margin-top: calc(6 * var(--u));
+  padding-left: calc(4 * var(--u));
+  opacity: .95;
+}
+.lv-row {
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--u));
+  padding: calc(6 * var(--u)) calc(10 * var(--u));
+  border-radius: calc(12 * var(--u));
+  background: rgba(255,255,255,.07);
+  border: calc(1 * var(--u)) solid rgba(255,255,255,.10);
+}
+.lv-row:hover { background: rgba(255,255,255,.12); }
+.lv-no {
+  width: calc(22 * var(--u));
+  height: calc(22 * var(--u));
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: calc(12 * var(--u));
+  font-weight: 800;
+  background: #ffd54a;
+  color: #2a1b06;
+  flex: none;
+}
+.lv-name { flex: 1; font-size: calc(14 * var(--u)); font-weight: 700; color: #f2e6cf; }
+.lv-best { font-size: calc(12 * var(--u)); color: #8fa2b6; white-space: nowrap; }
+.lv-hint { font-size: calc(11.5 * var(--u)); color: #7f90a3; margin-bottom: calc(4 * var(--u)); }

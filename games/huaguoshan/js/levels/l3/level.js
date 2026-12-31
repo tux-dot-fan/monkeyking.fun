@@ -1,6 +1,7 @@
 // 关卡数据（由 tools/level_build.py 生成；改关卡请改 Python 脚本）
 export const LEVEL = {
  "id": "l3",
+ "chapter": "ch2",
  "name": {
   "zh": "第三关 · 东海龙宫",
   "en": "Level 3 · The Dragon Palace"

@@ -62,7 +62,13 @@ class Game {
       btnLang: $('btnLang'),
       btnLangTitle: $('btnLangTitle'),
       btnFullTitle: $('btnFullTitle'),
-      screens: { title: $('screen-title'), pause: $('screen-pause'), win: $('screen-win') },
+      screens: {
+        title: $('screen-title'),
+        levels: $('screen-levels'),
+        pause: $('screen-pause'),
+        win: $('screen-win'),
+      },
+      levelList: $('levelList'),
       touch: $('touch'),
       best: $('bestLine'),
       bestEnd: $('bestEnd'),
@@ -99,6 +105,16 @@ class Game {
       if (this.usingFallback) this.frame(now, true);
     }, 60);
 
+    // URL 直达：?level=2 直接开打；?level=2&intro=1 先播该关序幕
+    try {
+      const q = new URLSearchParams(location.search);
+      const ql = parseInt(q.get('level') || '', 10);
+      if (ql >= 1 && ql <= LEVELS.length) {
+        if (q.get('intro') === '1') this.beginIntro(ql - 1);
+        else this.start(ql - 1);
+      }
+    } catch (e) { /* ignore */ }
+
     requestAnimationFrame((now) => this.frame(now));
   }
 
@@ -114,9 +130,9 @@ class Game {
   }
 
   /* ---------------- 存档（按关卡分开记） ---------------- */
-  bestKey() { return `mk_best_${LEVELS[this.levelIndex].id}_v2`; }
-  loadBest() {
-    try { return JSON.parse(localStorage.getItem(this.bestKey()) || 'null'); } catch (e) { return null; }
+  bestKey(id = LEVELS[this.levelIndex].id) { return `mk_best_${id}_v2`; }
+  loadBest(id) {
+    try { return JSON.parse(localStorage.getItem(this.bestKey(id)) || 'null'); } catch (e) { return null; }
   }
   saveBest(rec) {
     try { localStorage.setItem(this.bestKey(), JSON.stringify(rec)); } catch (e) { /* ignore */ }
@@ -137,6 +153,15 @@ class Game {
     $('btnAgain').addEventListener('click', () => this.restart());
     $('btnNext').addEventListener('click', () => this.beginIntro(this.levelIndex + 1));
     $('btnTitle').addEventListener('click', () => this.toTitle());
+    $('btnLevels').addEventListener('click', () => this.openLevels());
+    $('btnLevelsBack').addEventListener('click', () => this.toTitle());
+    // 选关界面的键盘快捷：1–9 直达，Esc 返回
+    window.addEventListener('keydown', (e) => {
+      if (this.el.screens.levels.classList.contains('hidden')) return;
+      const n = parseInt(e.key, 10);
+      if (n >= 1 && n <= LEVELS.length) { e.preventDefault(); this.beginIntro(n - 1); }
+      else if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); this.toTitle(); }
+    });
     this.el.btnPause.addEventListener('click', () => {
       if (this.state === 'play') this.pause();
       else if (this.state === 'pause') this.resume();
@@ -168,10 +193,62 @@ class Game {
     for (const k of Object.keys(this.el.screens)) {
       this.el.screens[k].classList.toggle('hidden', k !== name);
     }
-    this.el.hud.classList.toggle('hidden', name === 'title' || name === 'intro' || name === 'outro');
+    this.el.hud.classList.toggle('hidden', name === 'title' || name === 'levels' || name === 'intro' || name === 'outro');
     const padVisible = this.padOn && (name === null || name === 'pause');
     this.el.touch.classList.toggle('hidden', !padVisible);
     this.el.introBar.classList.toggle('hidden', name !== 'intro' && name !== 'outro');
+  }
+
+  /* ---------------- 目录选关（测试用：按回目分组列出所有小关） ---------------- */
+  openLevels() {
+    this.audio.unlock();
+    this.audio.sfx('ui');
+    this.buildLevelList();
+    this.state = 'title';
+    this.showScreen('levels');
+  }
+
+  buildLevelList() {
+    const list = this.el.levelList;
+    list.innerHTML = '';
+    const order = [];
+    const groups = {};
+    LEVELS.forEach((lv, i) => {
+      const ch = lv.chapter || 'ch1';
+      if (!groups[ch]) { groups[ch] = []; order.push(ch); }
+      groups[ch].push(i);
+    });
+    for (const ch of order) {
+      const head = document.createElement('div');
+      head.className = 'lv-group';
+      head.textContent = t('chapter.' + ch);
+      list.appendChild(head);
+      for (const i of groups[ch]) {
+        const lv = LEVELS[i];
+        const best = this.loadBest(lv.id);
+        const row = document.createElement('div');
+        row.className = 'lv-row';
+        const no = document.createElement('span');
+        no.className = 'lv-no';
+        no.textContent = String(i + 1);
+        const nm = document.createElement('span');
+        nm.className = 'lv-name';
+        nm.textContent = T(lv.name);
+        const bs = document.createElement('span');
+        bs.className = 'lv-best';
+        bs.textContent = best ? `★ ${best.score} · ${best.rank}` : '—';
+        const bIntro = document.createElement('button');
+        bIntro.className = 'pill-btn';
+        bIntro.textContent = t('levels.intro');
+        bIntro.addEventListener('click', () => this.beginIntro(i));
+        const bPlay = document.createElement('button');
+        bPlay.className = 'pill-btn';
+        bPlay.textContent = t('levels.play');
+        bPlay.addEventListener('click', () => this.start(i));
+        row.append(no, nm, bs, bIntro, bPlay);
+        list.appendChild(row);
+      }
+    }
   }
 
   /* ---------------- 序幕 ---------------- */
@@ -294,6 +371,7 @@ class Game {
     if (this.state === 'win' && this.lastStats) this.buildWin();
     if (this.state === 'intro') { this.introT = 0; this.startNarration(); }
     if (this.state === 'outro') { this.outroT = 0; this.startNarration('o', this.outroIdx, this.levelIndex); }
+    if (this.el.screens.levels && !this.el.screens.levels.classList.contains('hidden')) this.buildLevelList();
   }
 
   /* ---------------- 全屏 ---------------- */

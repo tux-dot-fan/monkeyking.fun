@@ -1,6 +1,7 @@
 // 关卡数据（由 tools/level_build.py 生成；改关卡请改 Python 脚本）
 export const LEVEL = {
  "id": "l2",
+ "chapter": "ch1",
  "name": {
   "zh": "第二关 · 漂洋过海",
   "en": "Level 2 · Across the Sea"

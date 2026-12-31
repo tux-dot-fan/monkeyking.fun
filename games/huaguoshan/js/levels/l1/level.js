@@ -1,6 +1,7 @@
 // 关卡数据（由 tools/level_build.py 生成；改关卡请改 Python 脚本）
 export const LEVEL = {
  "id": "l1",
+ "chapter": "ch1",
  "name": {
   "zh": "第一关 · 水帘洞",
   "en": "Level 1 · The Water Curtain Cave"

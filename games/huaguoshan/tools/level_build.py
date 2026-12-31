@@ -277,19 +277,19 @@ def build_l3():
 
 
 LEVELS_META = [
-    {'id': 'l1', 'name': {'zh': '第一关 · 水帘洞', 'en': 'Level 1 · The Water Curtain Cave'},
+    {'id': 'l1', 'chapter': 'ch1', 'name': {'zh': '第一关 · 水帘洞', 'en': 'Level 1 · The Water Curtain Cave'},
      'theme': 'mountain',
      'rank': [5600, 4300, 2900],
      'reward': ['item.title'],
      'form': {'id': 'stone', 'armor': False, 'staff': False, 'cloud': False,
               'name': {'zh': '石猴', 'en': 'Stone Monkey'}}},
-    {'id': 'l2', 'name': {'zh': '第二关 · 漂洋过海', 'en': 'Level 2 · Across the Sea'},
+    {'id': 'l2', 'chapter': 'ch1', 'name': {'zh': '第二关 · 漂洋过海', 'en': 'Level 2 · Across the Sea'},
      'theme': 'sea',
      'rank': [6200, 4600, 3200],
      'reward': ['item.72', 'item.cloud'],
      'form': {'id': 'seeker', 'armor': False, 'staff': False, 'cloud': False,
               'name': {'zh': '寻道的美猴王', 'en': 'The Seeker'}}},
-    {'id': 'l3', 'name': {'zh': '第三关 · 东海龙宫', 'en': 'Level 3 · The Dragon Palace'},
+    {'id': 'l3', 'chapter': 'ch2', 'name': {'zh': '第三关 · 东海龙宫', 'en': 'Level 3 · The Dragon Palace'},
      'theme': 'underwater',
      'rank': [6800, 5000, 3400],
      'reward': ['item.staff', 'item.armor'],
