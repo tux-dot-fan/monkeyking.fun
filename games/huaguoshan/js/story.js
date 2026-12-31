@@ -48,8 +48,16 @@ export const INTROS = [
       },
     },
     {
+      scene: 'troop',
+      title: { zh: '第一回 · 六 · 猕猿为亲', en: 'Ch.1 · VI · Among the Apes' },
+      text: {
+        zh: '石猴出世，见风就长。他食草木，饮涧泉，采山花，觅树果；夜宿石崖之下，朝游峰洞之中。山中的猕猿见他灵性，便与他结为亲族——从此满山的猴子，都是他的伙伴。',
+        en: 'The stone monkey grew with the wind. He ate grass and fruit, drank from the spring and gathered mountain flowers; by night he slept beneath the cliffs, by day he roamed the caves. The mountain apes saw his spirit and took him as kin, and from that day the whole troop were his companions.',
+      },
+    },
+    {
       scene: 'waterfall',
-      title: { zh: '第一回 · 六 · 水帘洞前', en: 'Ch.1 · VI · Before the Waterfall' },
+      title: { zh: '第一回 · 七 · 水帘洞前', en: 'Ch.1 · VII · Before the Waterfall' },
       text: {
         zh: '群猴在涧边洗澡，忽见一股瀑布飞泉。老猴说：谁敢钻进去，寻个源头出来，不伤身体，就拜他为王。',
         en: 'The troop bathed by the stream when a waterfall came into view. Whoever dares leap through and find its source unharmed shall be king, said the old monkey.',

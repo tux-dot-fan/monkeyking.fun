@@ -98,8 +98,8 @@ export const LEVELS = [
     "y": 13,
     "variant": "elder",
     "lines": {
-     "zh": "孩儿们！跳过水帘，便是洞天福地！",
-     "en": "Little ones! Leap the water curtain to find the blessed cave!"
+     "zh": "石猴兄弟，跟我们到涧边玩耍罢！听说那瀑布后头，藏着个洞天福地呢。",
+     "en": "Come bathe with us by the stream, brother! They say a blessed cave hides behind the waterfall."
     },
     "voice": "npc_elder"
    },
@@ -332,8 +332,8 @@ export const LEVELS = [
     "y": 13,
     "variant": "kid_cheer",
     "lines": {
-     "zh": "大王回来啦！大王找到水帘洞啦！",
-     "en": "The king is back! He found the Water Curtain Cave!"
+     "zh": "谁敢跳进去，谁就是咱们的大王！",
+     "en": "Whoever dares to leap through shall be our king!"
     },
     "voice": "npc_kid1"
    },

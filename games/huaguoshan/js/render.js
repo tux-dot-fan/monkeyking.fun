@@ -4454,38 +4454,69 @@ export function drawPrologue(ctx, levelIdx, panelIdx, t, prog = 0) {
     }
     ctx.globalAlpha = 1;
   } else if (scene === 'troop') {
-    // 群猴在山上玩耍
+    // 石猴下山，遇见群猴，结为伙伴
+    const gy2 = 424;
     ctx.save();
-    ctx.translate(300, GY + 2);
-    ctx.scale(2.5, 2.5);
-    drawMonkeyBody(ctx, pose({ animT: t, onGround: true, vx: 60, runPhase: t * 7, forceAng: -0.9, form: bare }), t);
+    ctx.translate(250, gy2);
+    ctx.scale(2.4, 2.4);
+    drawMonkeyBody(ctx, pose({ animT: t, onGround: true, vx: 60, runPhase: t * 6, forceAng: -0.9, form: bare }), t);
     ctx.restore();
-    drawKidArt(ctx, 430, GY + 4, 1.25, t, 0.3, false);
-    drawKidArt(ctx, 500, GY + 8, 1.15, t, 1.5, true);
-    drawKidArt(ctx, 570, GY + 10, 1.2, t, 2.6, false);
-    drawKidArt(ctx, 660, GY + 6, 1.1, t, 3.7, true);
-    // 树和飘落的仙桃
+    // 群猴围上来：蹦跳、招手
+    const kids = [
+      [368, 0, 1.18, 0.3, true],
+      [444, 8, 1.05, 1.4, false],
+      [516, -4, 1.12, 2.5, true],
+      [598, 6, 1.02, 3.6, true],
+      [682, 12, 1.15, 4.7, false],
+    ];
+    for (let i = 0; i < kids.length; i++) {
+      const [kx, dy, sc, ph, cheer] = kids[i];
+      const hop = cheer ? Math.abs(Math.sin(t * 3.2 + ph)) * 12 : Math.sin(t * 2 + ph) * 2;
+      drawKidArt(ctx, kx, gy2 + dy - hop, sc, t, ph, cheer);
+    }
+    // 结为伙伴的小心心
+    for (let i = 0; i < 4; i++) {
+      const ph = (t * 0.35 + i * 0.25) % 1;
+      const hx = 326 + i * 52 + Math.sin(t * 2 + i) * 10;
+      const hy = gy2 - 92 - ph * 90;
+      ctx.save();
+      ctx.globalAlpha = (1 - ph) * 0.9;
+      ctx.translate(hx, hy);
+      const hs = 1.1 - ph * 0.3;
+      ctx.scale(hs, hs);
+      ctx.fillStyle = '#FF8FA3';
+      ctx.beginPath();
+      ctx.moveTo(0, 3);
+      ctx.bezierCurveTo(-11, -7, -4, -13, 0, -6);
+      ctx.bezierCurveTo(4, -13, 11, -7, 0, 3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+    // 桃树（桃子挂在树冠上）
+    const tx = 812;
     ctx.fillStyle = '#7A5230';
-    ctx.fillRect(770, GY - 86, 12, 90);
-    ctx.fillStyle = '#3E9A5F';
-    for (const b of [[0, -110, 40], [-30, -86, 26], [30, -88, 28], [2, -140, 28]]) {
+    ctx.fillRect(tx - 7, gy2 - 86, 14, 92);
+    for (const [ox, oy, r] of [[0, -108, 44], [-34, -84, 28], [34, -86, 30], [2, -144, 30]]) {
+      ctx.fillStyle = '#3E9A5F';
       ctx.beginPath();
-      ctx.arc(776 + b[0], GY + b[1], b[2], 0, TAU);
+      ctx.arc(tx + ox, gy2 + oy, r, 0, TAU);
       ctx.fill();
     }
-    ctx.fillStyle = '#FF8FA3';
-    for (let i = 0; i < 6; i++) {
-      const ph = ((t * 0.22 + i * 0.17) % 1);
-      ctx.globalAlpha = 1 - ph * 0.5;
+    for (const [ox, oy] of [[-22, -104], [8, -126], [30, -96], [-8, -84], [18, -150]]) {
+      ctx.fillStyle = '#FF8FA3';
       ctx.beginPath();
-      ctx.arc(748 + i * 12 + Math.sin(t * 2 + i) * 6, GY - 104 + i * 8 + ph * 90, 6, 0, TAU);
+      ctx.arc(tx + ox, gy2 + oy, 6.4, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,220,230,0.9)';
+      ctx.beginPath();
+      ctx.arc(tx + ox - 2, gy2 + oy - 2, 2.2, 0, TAU);
       ctx.fill();
     }
-    ctx.globalAlpha = 1;
-    for (let i = 0; i < 8; i++) {
-      const ph = (t * 0.35 + i * 0.125) % 1;
+    for (let i = 0; i < 10; i++) {
+      const ph = (t * 0.3 + i * 0.1) % 1;
       ctx.globalAlpha = (1 - ph) * 0.7;
-      sparkle(ctx, 250 + i * 70, GY - 120 - ph * 90, 4 - ph * 2, '#FFF6C8');
+      sparkle(ctx, 200 + i * 66, gy2 - 150 - ph * 70, 4 - ph * 2, '#FFF6C8');
     }
     ctx.globalAlpha = 1;
   } else if (scene === 'waterfall') {
