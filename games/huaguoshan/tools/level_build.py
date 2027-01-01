@@ -446,6 +446,11 @@ LEVELS_META = [
      'theme': 'liangjie', 'rank': [9000, 6200, 3900], 'reward': ['item.disciple'],
      'form': {'id': 'tangseng', 'armor': True, 'staff': True, 'cloud': True,
               'name': {'zh': '唐僧 · 江流儿', 'en': 'Tang Sanzang'}}},
+    {'id': 'l19', 'chapter': 'ch15', 'goalKind': 'pool', 'hero': 'dragon',
+     'name': {'zh': '7-2 · 鹰愁涧', 'en': '7-2 · Eagle-Grief Ravine'},
+     'theme': 'yingchou', 'rank': [9000, 6200, 3900], 'reward': ['item.disciple2'],
+     'form': {'id': 'dragon', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '白龙马', 'en': 'The White Dragon Horse'}}},
 ]
 
 
@@ -1034,8 +1039,63 @@ def build_l18():
     return L
 
 
+def build_l19():
+    L = Level(100)
+    # A 蛇盘山道
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 扬蹄踏击\n涉水无伤', 'J = trample with hooves\nwater cannot drown you')
+    L.ent('flyer', 7, 10)
+    L.ent('crate', 10, 13)
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('bamboo', 15, 13)
+    L.ent('walker', 17, 13)
+    # B 涧水一跃（白龙入水不伤 → 水面可直接走，浮台辅助）
+    L.water(19, 24, 16)
+    L.plat(20, 12, 3); L.ent('jade', 21, 10)
+    L.plat(23, 11, 2); L.ent('peach', 23, 9)
+    # C 涧边栈道
+    L.ground(25, 42, 13)
+    L.ent('flyer', 28, 9)
+    L.ent('walker', 31, 12)
+    L.ent('crate', 33, 12)
+    L.spikes(35, 12, 1)
+    L.ent('walker', 38, 12)
+    L.plat(39, 11, 3); L.ent('peach', 40, 9)
+    L.ent('checkpoint', 41, 12)
+    L.ent('bamboo', 27, 12)
+    # D 深涧二段
+    L.water(43, 48, 16)
+    L.plat(44, 11, 3); L.ent('peach', 45, 9)
+    L.plat(47, 10, 3); L.ent('jade', 48, 8)
+    # E 鹰愁涧崖
+    L.ground(49, 68, 12)
+    L.ent('walker', 52, 11)
+    L.ent('flyer', 55, 9)
+    L.spikes(58, 11, 1)
+    L.ent('walker', 61, 11)
+    L.ent('crate', 51, 11)
+    L.plat(64, 10, 3); L.ent('peach', 65, 8)
+    L.ent('checkpoint', 68, 11)
+    L.ent('bamboo', 54, 11); L.ent('bamboo', 62, 11)
+    # F 涧上三跳
+    L.water(69, 73, 16)
+    L.plat(70, 11, 3); L.ent('peach', 71, 9)
+    # G 鹰愁涧深潭
+    L.ground(74, 99, 13)
+    L.ent('heart', 78, 11)
+    npc(L, 82, 12, 'tudi', '这涧中有一条白龙，吞了长老的白马，潜回水底不肯出来。', 'A white dragon dwells in this ravine — it swallowed the master\'s horse and hides at the bottom.')
+    L.ent('peach', 86, 12); L.ent('peach', 87, 12)
+    L.ent('crate', 89, 12)
+    sign(L, 91, 12, '鹰愁涧', 'Eagle-Grief Ravine')
+    L.ent('goal', 95, 12)
+    L.ent('tree', 76, 12); L.ent('tree', 97, 12)
+    L.ent('bamboo', 84, 12); L.ent('bamboo', 93, 12)
+    return L
+
+
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()
