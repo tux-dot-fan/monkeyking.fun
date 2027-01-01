@@ -119,7 +119,8 @@ function drawTangsengBody(ctx, p, t) {
   ctx.beginPath(); ctx.arc(0, 4.4, 2.6, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
   ctx.restore();
 
-  // 九环锡杖（右手持，挥击时横扫）
+  // 九环锡杖（右手持，挥击时横扫）—— 剧情同框时可用 p.noSword 隐藏
+  if (p.noSword) { ctx.restore(); return; }
   const back = -2.0, end = 0.9;
   let ang = atk < 0 ? -0.62 : (atk < 0.18 ? -0.62 + (atk / 0.18) * (back + 0.62) : back + (end - back) * Math.min(1, (atk - 0.18) / 0.5));
   // 挥击时手臂前伸

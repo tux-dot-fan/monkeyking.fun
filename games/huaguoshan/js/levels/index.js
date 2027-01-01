@@ -61,6 +61,9 @@ import { LEVEL as L56 } from './l56/level.js';
 import { LEVEL as L57 } from './l57/level.js';
 import { LEVEL as L58 } from './l58/level.js';
 import { LEVEL as L59 } from './l59/level.js';
+import { LEVEL as L60 } from './l60/level.js';
+import { LEVEL as L61 } from './l61/level.js';
+import { LEVEL as L62 } from './l62/level.js';
 import { LEVEL as S1 } from './s1/level.js';
 import { LEVEL as S2 } from './s2/level.js';
 import { LEVEL as S3 } from './s3/level.js';
@@ -126,6 +129,9 @@ import { INTRO as I56, OUTRO as O56 } from './l56/story.js';
 import { INTRO as I57, OUTRO as O57 } from './l57/story.js';
 import { INTRO as I58, OUTRO as O58 } from './l58/story.js';
 import { INTRO as I59, OUTRO as O59 } from './l59/story.js';
+import { INTRO as I60, OUTRO as O60 } from './l60/story.js';
+import { INTRO as I61, OUTRO as O61 } from './l61/story.js';
+import { INTRO as I62, OUTRO as O62 } from './l62/story.js';
 import { INTRO as SI1, OUTRO as SO1 } from './s1/story.js';
 import { INTRO as SI2, OUTRO as SO2 } from './s2/story.js';
 import { INTRO as SI3, OUTRO as SO3 } from './s3/story.js';
@@ -188,15 +194,18 @@ import { art as ART56 } from './l56/art.js';
 import { art as ART57 } from './l57/art.js';
 import { art as ART58 } from './l58/art.js';
 import { art as ART59 } from './l59/art.js';
+import { art as ART60 } from './l60/art.js';
+import { art as ART61 } from './l61/art.js';
+import { art as ART62 } from './l62/art.js';
 import { art as ART_S1 } from './s1/art.js';
 import { art as ART_S2 } from './s2/art.js';
 import { art as ART_S3 } from './s3/art.js';
 import { art as ART_S4 } from './s4/art.js';
 import { art as ART_S5 } from './s5/art.js';
 
-export const LEVELS = [L1, L2, L3, L4, L5, L6, L7, L8, L9, L10, L11, L12, L13, L14, L15, L16, L17, L18, L19, L20, L21, L22, L23, L24, L25, L26, L27, L28, L29, L30, L31, L32, L33, L34, L35, L36, L37, L38, L39, L40, L41, L42, L43, L44, L45, L46, L47, L48, L49, L50, L51, L52, L53, L54, L55, L56, L57, L58, L59, S1, S2, S3, S4, S5];
-export const INTROS = [I1, I2, I3, I4, I5, I6, I7, I8, I9, I10, I11, I12, I13, I14, I15, I16, I17, I18, I19, I20, I21, I22, I23, I24, I25, I26, I27, I28, I29, I30, I31, I32, I33, I34, I35, I36, I37, I38, I39, I40, I41, I42, I43, I44, I45, I46, I47, I48, I49, I50, I51, I52, I53, I54, I55, I56, I57, I58, I59, SI1, SI2, SI3, SI4, SI5];
-export const OUTROS = [O1, O2, O3, O4, O5, O6, O7, O8, O9, O10, O11, O12, O13, O14, O15, O16, O17, O18, O19, O20, O21, O22, O23, O24, O25, O26, O27, O28, O29, O30, O31, O32, O33, O34, O35, O36, O37, O38, O39, O40, O41, O42, O43, O44, O45, O46, O47, O48, O49, O50, O51, O52, O53, O54, O55, O56, O57, O58, O59, SO1, SO2, SO3, SO4, SO5];
+export const LEVELS = [L1, L2, L3, L4, L5, L6, L7, L8, L9, L10, L11, L12, L13, L14, L15, L16, L17, L18, L19, L20, L21, L22, L23, L24, L25, L26, L27, L28, L29, L30, L31, L32, L33, L34, L35, L36, L37, L38, L39, L40, L41, L42, L43, L44, L45, L46, L47, L48, L49, L50, L51, L52, L53, L54, L55, L56, L57, L58, L59, L60, L61, L62, S1, S2, S3, S4, S5];
+export const INTROS = [I1, I2, I3, I4, I5, I6, I7, I8, I9, I10, I11, I12, I13, I14, I15, I16, I17, I18, I19, I20, I21, I22, I23, I24, I25, I26, I27, I28, I29, I30, I31, I32, I33, I34, I35, I36, I37, I38, I39, I40, I41, I42, I43, I44, I45, I46, I47, I48, I49, I50, I51, I52, I53, I54, I55, I56, I57, I58, I59, I60, I61, I62, SI1, SI2, SI3, SI4, SI5];
+export const OUTROS = [O1, O2, O3, O4, O5, O6, O7, O8, O9, O10, O11, O12, O13, O14, O15, O16, O17, O18, O19, O20, O21, O22, O23, O24, O25, O26, O27, O28, O29, O30, O31, O32, O33, O34, O35, O36, O37, O38, O39, O40, O41, O42, O43, O44, O45, O46, O47, O48, O49, O50, O51, O52, O53, O54, O55, O56, O57, O58, O59, O60, O61, O62, SO1, SO2, SO3, SO4, SO5];
 
 // 主题 → 美术模块（l3 竹筏渡海、l5 方寸山复用 sea 主题；场景按名跨主题查）
 export const THEMES = {
@@ -256,6 +265,9 @@ export const THEMES = {
   jindou: ART57,
   jingang: ART58,
   qingniu: ART59,
+  zimu: ART60,
+  nvguo: ART61,
+  pipa: ART62,
   changan: ART_S1,
   jiangliu: ART_S2,
   difu: ART_S3,

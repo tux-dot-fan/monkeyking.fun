@@ -651,6 +651,21 @@ LEVELS_META = [
      'theme': 'qingniu', 'rank': [43400, 27800, 17000], 'reward': ['item.oxhorn'],
      'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
               'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l60', 'chapter': 'ch53', 'goalKind': 'spring', 'hero': 'tangseng',
+     'name': {'zh': '53-1 · 子母河', 'en': '53-1 · The Mother-Child River'},
+     'theme': 'zimu', 'rank': [44900, 28700, 17600], 'reward': ['item.springwater'],
+     'form': {'id': 'tangseng', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '唐僧 · 三藏', 'en': 'Tang Sanzang'}}},
+    {'id': 'l61', 'chapter': 'ch54', 'goalKind': 'queenpalace', 'hero': 'tangseng',
+     'name': {'zh': '54-1 · 西梁女国', 'en': '54-1 · The Women\'s Kingdom'},
+     'theme': 'nvguo', 'rank': [46400, 29600, 18200], 'reward': ['item.passport'],
+     'form': {'id': 'tangseng', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '唐僧 · 三藏', 'en': 'Tang Sanzang'}}},
+    {'id': 'l62', 'chapter': 'ch55', 'goalKind': 'scorpion', 'hero': 'wukong',
+     'name': {'zh': '55-1 · 琵琶洞', 'en': '55-1 · The Pipa Cave'},
+     'theme': 'pipa', 'rank': [47900, 30500, 18800], 'reward': ['item.scorpiontail'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
 # ---- 支线（唐僧前传，可跳过、随时可回头打，不进主线顺序）----
     {'id': 's1', 'chapter': 'side', 'side': True, 'goalKind': 'market', 'hero': 'guanyin',
      'name': {'zh': '支线 1 · 观音寻人', 'en': 'Side 1 · Guanyin Seeks the Pilgrim'},
@@ -4285,8 +4300,131 @@ def build_l59():
     return L
 
 
+def build_l60():
+    """53-1 · 子母河（第53回） —— 158 格大关"""
+    L = Level(158)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥九环锡杖\\n子母河边', 'J = swing the nine-ring staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 157, 13)
+    _fill(L, 109, 144, 12, 4)
+    npc(L, 111, 12, 'tudi', '这河名叫子母河，喝了河水便要怀胎。前头解阳山破儿洞有眼落胎泉，泉主是如意真仙。', 'This river is the Mother-Child River: drink of it and you bear a child. On Jieyang Mountain ahead is the Abortion Spring, kept by the Immortal Ruyi.')
+    L.ent('peach', 141, 12); L.ent('peach', 142, 12)
+    L.plat(139, 10, 4); L.ent('jade', 140, 8)
+    L.ent('checkpoint', 148, 12)
+    L.ent('heart', 145, 9)
+    sign(L, 150, 12, '解阳山 · 落胎泉', 'Jieyang Mountain · The Spring')
+    L.ent('goal', 154, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 157, 12)
+    return L
+
+
+def build_l61():
+    """54-1 · 西梁女国（第54回） —— 160 格大关"""
+    L = Level(160)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥九环锡杖\\n女王宫中', 'J = swing the nine-ring staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 159, 13)
+    _fill(L, 109, 146, 12, 4)
+    npc(L, 111, 12, 'tudi', '这便是西梁女国，国中无男。女王要招你师父为王，你须设法脱身，莫被温柔困住。', "This is the Western Liang Women's Kingdom, where no man lives. The Queen would marry your master and make him king; you must find a way out — softness is a snare.")
+    L.ent('peach', 143, 12); L.ent('peach', 144, 12)
+    L.plat(141, 10, 4); L.ent('jade', 142, 8)
+    L.ent('checkpoint', 150, 12)
+    L.ent('heart', 147, 9)
+    sign(L, 152, 12, '西梁女国 · 金殿', "Western Liang · The Queen's Hall")
+    L.ent('goal', 156, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 159, 12)
+    return L
+
+
+def build_l62():
+    """55-1 · 琵琶洞（第55回） —— 162 格大关"""
+    L = Level(162)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n琵琶洞毒桩', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 161, 13)
+    _fill(L, 109, 148, 12, 4)
+    npc(L, 111, 12, 'tudi', '那蝎子精的倒马毒桩厉害，你与八戒都吃了亏。须请昴日星官来，他原是只大公鸡。', "The scorpion's venom sting is fierce — both you and Bajie felt it. Send for the Star Lord of Mao — he is a great rooster.")
+    L.ent('peach', 145, 12); L.ent('peach', 146, 12)
+    L.plat(143, 10, 4); L.ent('jade', 144, 8)
+    L.ent('checkpoint', 152, 12)
+    L.ent('heart', 149, 9)
+    sign(L, 154, 12, '毒敌山 · 琵琶洞', 'Dudi Mountain · The Pipa Cave')
+    L.ent('goal', 158, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 161, 12)
+    return L
+
+
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_l45, build_l46, build_l47, build_l48, build_l49, build_l50, build_l51, build_l52, build_l53, build_l54, build_l55, build_l56, build_l57, build_l58, build_l59, build_s1, build_s2, build_s3, build_s4, build_s5]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_l45, build_l46, build_l47, build_l48, build_l49, build_l50, build_l51, build_l52, build_l53, build_l54, build_l55, build_l56, build_l57, build_l58, build_l59, build_l60, build_l61, build_l62, build_s1, build_s2, build_s3, build_s4, build_s5]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()
