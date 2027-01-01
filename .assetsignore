@@ -1,0 +1,15 @@
+# 不随静态资源上传到 Cloudflare 的仓库文件（只剩真正的站点内容）
+.git
+.gitignore
+.assetsignore
+.github
+README.md
+wrangler.jsonc
+worker.js
+functions/
+tools/
+package.json
+package-lock.json
+node_modules/
+*.md
+.DS_Store
