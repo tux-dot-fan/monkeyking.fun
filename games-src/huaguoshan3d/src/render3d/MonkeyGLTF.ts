@@ -139,8 +139,9 @@ export class MonkeyModel {
     // ---- 外层：前空翻旋转 / 倒地倾斜 / 跑动上下弹跳 ----
     let flipRot = 0;
     if (p.flipT > 0) {
+      // 筋斗云二段跳：不再整圈翻跟头，只给个小前倾，动作交给 Flip clip 的四肢姿态
       const k = 1 - p.flipT / 0.44;
-      flipRot = -k * Math.PI * 2 * p.facing;
+      flipRot = -Math.sin(Math.PI * k) * 0.45 * p.facing;
     }
     g.rotation.z = p.dead ? -1.45 * p.facing : flipRot;
     const running = p.onGround && Math.abs(p.vx) > 20;

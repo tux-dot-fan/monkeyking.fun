@@ -32,9 +32,9 @@ def bone_defs():
         'spine': ((0, 0, 0.95), (0, 0, 1.10), 'pelvis'),
         'chest': ((0, 0, 1.10), (0, 0, 1.24), 'spine'),
         'head': ((0.01, 0, 1.24), (0.02, 0, 1.62), 'chest'),
-        'tail1': ((-0.20, 0, 0.89), (-0.42, 0, 0.96), 'pelvis'),
-        'tail2': ((-0.42, 0, 0.96), (-0.56, 0, 1.18), 'tail1'),
-        'tail3': ((-0.56, 0, 1.18), (-0.38, 0, 1.46), 'tail2'),
+        'tail1': ((-0.18, 0, 0.765), (-0.41, 0, 0.80), 'pelvis'),
+        'tail2': ((-0.41, 0, 0.80), (-0.57, 0, 1.05), 'tail1'),
+        'tail3': ((-0.57, 0, 1.05), (-0.38, 0, 1.40), 'tail2'),
         'feather.L': ((0.02, 0.08, 1.62), (-0.45, 0.23, 2.40), 'head'),
         'feather.R': ((0.02, -0.08, 1.62), (-0.45, -0.23, 2.40), 'head'),
     }
@@ -91,7 +91,9 @@ def candidates_for(name: str):
         return ['chest', 'head']
     if name.startswith('Scarf'):
         return ['chest']
-    if name.startswith(('TailMesh', 'TailTuft')):
+    if name == 'Rump':
+        return ['pelvis']
+    if name.startswith(('TailMesh', 'TailTuft', 'TailRoot')):
         return ['tail1', 'tail2', 'tail3']
     if s:
         if name.startswith(('Shoulder', 'UpperArm')):
@@ -267,6 +269,10 @@ def _mix(a: float, b: float, k: float) -> float:
     return a + (b - a) * k
 
 
+def _blend(a: dict, b: dict, k: float) -> dict:
+    return {key: _mix(a[key], b[key], k) for key in a}
+
+
 def clips(rig):
     TAU = math.tau
 
@@ -356,25 +362,58 @@ def clips(rig):
         }
     make_action(rig, 'Fall', [1, 4, 7, 10], pose_fall)
 
-    # ---- Flip：筋斗云团身（整体翻转由 JS 做，这里做快速团身）
-    def pose_flip(t):
-        k = _sm(min(1.0, t * 4.0))
+    # ---- Flip：筋斗云二段跳（下蹲蓄力 → 腾空团身 → 伸腿准备落地 → 落地缓冲）
+    #      整体旋转不再整圈翻跟头（JS 只给一个小前倾），全靠四肢和身体姿态演
+    BASE = dict(pelvis=0.0, spine=0.04, chestY=0.02, chestZ=0.0, headY=-0.03,
+                thighL=0.0, thighR=0.0, shinL=0.05, shinR=0.05, footL=0.0, footR=0.0,
+                armLY=0.06, armLX=0.08, armRY=-0.30, armRX=0.0, foreLY=-0.30, foreRY=-0.45,
+                tail=0.0, feather=0.0)
+    CROUCH = dict(pelvis=0.22, spine=0.30, chestY=0.18, chestZ=0.0, headY=-0.20,
+                  thighL=-0.85, thighR=-0.80, shinL=1.15, shinR=1.10, footL=-0.35, footR=-0.35,
+                  armLY=0.85, armLX=0.10, armRY=0.75, armRX=0.0, foreLY=-0.35, foreRY=-0.45,
+                  tail=0.35, feather=0.30)
+    TUCK = dict(pelvis=0.30, spine=0.40, chestY=0.26, chestZ=0.0, headY=-0.06,
+                thighL=-1.45, thighR=-1.35, shinL=1.70, shinR=1.60, footL=-0.30, footR=-0.30,
+                armLY=-1.15, armLX=0.50, armRY=-1.20, armRX=-0.50, foreLY=-1.05, foreRY=-1.05,
+                tail=0.75, feather=0.85)
+    EXTEND = dict(pelvis=-0.10, spine=-0.14, chestY=-0.10, chestZ=0.0, headY=0.14,
+                  thighL=-0.55, thighR=-0.20, shinL=0.55, shinR=0.35, footL=0.25, footR=0.25,
+                  armLY=-1.75, armLX=0.65, armRY=-1.55, armRX=-0.60, foreLY=-0.35, foreRY=-0.30,
+                  tail=-0.30, feather=-0.25)
+    LAND = dict(pelvis=0.18, spine=0.26, chestY=0.16, chestZ=0.0, headY=-0.16,
+                thighL=-0.70, thighR=-0.65, shinL=0.95, shinR=0.90, footL=-0.30, footR=-0.30,
+                armLY=0.45, armLX=0.30, armRY=0.35, armRX=-0.10, foreLY=-0.45, foreRY=-0.45,
+                tail=0.30, feather=0.25)
+
+    def rel(v):
         return {
-            'pelvis': [('Y', 0.30 * k)],
-            'spine': [('Y', 0.45 * k)],
-            'chest': [('Y', 0.30 * k)],
-            'head': [('Y', 0.30 * k)],
-            'thigh.L': [('Y', -1.45 * k)], 'thigh.R': [('Y', -1.35 * k)],
-            'shin.L': [('Y', 1.70 * k)], 'shin.R': [('Y', 1.60 * k)],
-            'foot.L': [('Y', -0.30 * k)], 'foot.R': [('Y', -0.30 * k)],
-            'upperarm.L': [('Y', -1.25 * k), ('X', 0.45 * k)],
-            'forearm.L': [('Y', -1.15 * k)],
-            'upperarm.R': [('Y', -1.20 * k), ('X', -0.45 * k)],
-            'forearm.R': [('Y', -1.10 * k)],
-            'tail1': [('Y', 0.70 * k)], 'tail2': [('Y', 0.60 * k)], 'tail3': [('Y', 0.55 * k)],
-            'feather.L': [('Y', 0.85 * k)], 'feather.R': [('Y', 0.85 * k)],
+            'pelvis': [('Y', v['pelvis'])],
+            'spine': [('Y', v['spine'])],
+            'chest': [('Y', v['chestY']), ('Z', v['chestZ'])],
+            'head': [('Y', v['headY'])],
+            'thigh.L': [('Y', v['thighL'])], 'thigh.R': [('Y', v['thighR'])],
+            'shin.L': [('Y', v['shinL'])], 'shin.R': [('Y', v['shinR'])],
+            'foot.L': [('Y', v['footL'])], 'foot.R': [('Y', v['footR'])],
+            'upperarm.L': [('Y', v['armLY']), ('X', v['armLX'])],
+            'upperarm.R': [('Y', v['armRY']), ('X', v['armRX'])],
+            'forearm.L': [('Y', v['foreLY'])], 'forearm.R': [('Y', v['foreRY'])],
+            'tail1': [('Y', v['tail'])], 'tail2': [('Y', v['tail'] * 0.85)], 'tail3': [('Y', v['tail'] * 0.7)],
+            'feather.L': [('Y', v['feather'])], 'feather.R': [('Y', v['feather'])],
         }
-    make_action(rig, 'Flip', [1, 4, 7, 10, 12], pose_flip)
+
+    def pose_flip(t):
+        if t < 0.22:
+            v = _blend(BASE, CROUCH, _sm(t / 0.22))
+        elif t < 0.46:
+            v = _blend(CROUCH, TUCK, _sm((t - 0.22) / 0.24))
+        elif t < 0.66:
+            v = _blend(TUCK, EXTEND, _sm((t - 0.46) / 0.20))
+        elif t < 0.86:
+            v = _blend(EXTEND, LAND, _sm((t - 0.66) / 0.20))
+        else:
+            v = _blend(LAND, BASE, _sm((t - 0.86) / 0.14))
+        return rel(v)
+    make_action(rig, 'Flip', [1, 3, 5, 7, 9, 11, 13], pose_flip)
 
     # ---- Attack：举棒过顶 → 劈下 → 收势（带躯干扭转）
     HOLD = {'spine': 0.04, 'chestY': 0.02, 'chestZ': 0.0, 'headY': -0.03, 'headZ': 0.0,
@@ -390,16 +429,13 @@ def clips(rig):
               'thighL': 0.22, 'thighR': -0.26, 'shinL': 0.22, 'shinR': 0.30,
               'tail': -0.45, 'feather': -0.35}
 
-    def blend(a, b, k):
-        return {key: _mix(a[key], b[key], k) for key in a}
-
     def pose_attack(t):
         if t < 0.30:
-            v = blend(HOLD, WIND, _sm(t / 0.30))
+            v = _blend(HOLD, WIND, _sm(t / 0.30))
         elif t < 0.55:
-            v = blend(WIND, STRIKE, 1 - (1 - (t - 0.30) / 0.25) ** 3)
+            v = _blend(WIND, STRIKE, 1 - (1 - (t - 0.30) / 0.25) ** 3)
         else:
-            v = blend(STRIKE, HOLD, _sm((t - 0.55) / 0.45))
+            v = _blend(STRIKE, HOLD, _sm((t - 0.55) / 0.45))
         return {
             'pelvis': [('Y', 0.12 * v['spine'])],
             'spine': [('Y', v['spine'])],

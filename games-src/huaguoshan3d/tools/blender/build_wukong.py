@@ -49,11 +49,11 @@ def init_mats():
     M['fur_d'] = mat('FurDark', '#9c5c26', 0.78)
     M['skin'] = mat('Skin', '#ffe3c4', 0.55)
     M['skin_d'] = mat('SkinDark', '#e9b78c', 0.62)
-    M['gold'] = mat('Gold', '#f3bd3a', 0.34, 0.6)
+    M['gold'] = mat('Gold', '#e8a92e', 0.42, 0.45)
     M['red'] = mat('Red', '#c0281f', 0.55)
     M['dark'] = mat('Dark', '#2a1a0c', 0.45)
     M['white'] = mat('White', '#fdfdf3', 0.35)
-    M['cloth'] = mat('Cloth', '#e39a2b', 0.82)
+    M['cloth'] = mat('Cloth', '#dd9426', 0.85)
     M['boot'] = mat('Boot', '#3b2a1a', 0.7)
     M['stripe'] = mat('Stripe', '#3a2410', 0.75)
 
@@ -193,6 +193,7 @@ def build():
         ('ELLIPSOID', (0.01, 0, 0.03), 0.29, (0.29, 0.32, 0.30)),
         ('ELLIPSOID', (-0.01, 0, -0.14), 0.25, (0.25, 0.28, 0.21)),
         ('ELLIPSOID', (0.01, 0, -0.25), 0.20, (0.22, 0.24, 0.15)),
+        ('ELLIPSOID', (-0.035, 0, -0.205), 0.225, (0.225, 0.25, 0.185)),   # 臀/胯（尾巴从这长出来）
     ])
     sph('Belly', M['skin'], body, loc=(0.155, 0, -0.06), scale=(0.075, 0.145, 0.13), seg=16, ring=10)
     cyl('Neck', M['fur'], body, loc=(0, 0, 0.29), radius=0.098, depth=0.10)
@@ -269,12 +270,12 @@ def build():
     # ============ 腿 ============
     def build_leg(side, nm):
         thigh = empty('Thigh' + nm, (0, side * 0.135, -0.195), body)
-        sph('ThighMesh' + nm, M['fur'], thigh, loc=(0, 0, -0.105), scale=(0.086, 0.092, 0.150))
+        sph('ThighMesh' + nm, M['fur'], thigh, loc=(0, 0, -0.105), scale=(0.094, 0.100, 0.155))
         shin = empty('Shin' + nm, (0, 0, -0.225), thigh)
-        sph('ShinMesh' + nm, M['fur_d'], shin, loc=(0, 0, -0.080), scale=(0.074, 0.078, 0.112))
-        sph('Boot' + nm, M['boot'], shin, loc=(0.010, 0, -0.175), scale=(0.080, 0.084, 0.090))
-        sph('BootToe' + nm, M['boot'], shin, loc=(0.078, 0, -0.206), scale=(0.112, 0.074, 0.060))
-        sph('BootSole' + nm, M['dark'], shin, loc=(0.030, 0, -0.250), scale=(0.125, 0.080, 0.022), seg=14, ring=8)
+        sph('ShinMesh' + nm, M['fur_d'], shin, loc=(0, 0, -0.080), scale=(0.080, 0.084, 0.118))
+        sph('Boot' + nm, M['boot'], shin, loc=(0.010, 0, -0.175), scale=(0.086, 0.090, 0.094))
+        sph('BootToe' + nm, M['boot'], shin, loc=(0.082, 0, -0.206), scale=(0.118, 0.078, 0.064))
+        sph('BootSole' + nm, M['dark'], shin, loc=(0.030, 0, -0.252), scale=(0.132, 0.086, 0.022), seg=14, ring=8)
         torus('BootTrim' + nm, M['gold'], shin, loc=(0.006, 0, -0.142), major=0.074, minor=0.015, mj=18, mn=6)
         torus('BootFur' + nm, M['fur_d'], shin, loc=(0.004, 0, -0.118), major=0.070, minor=0.026, mj=16, mn=6)
         return thigh, shin
@@ -283,9 +284,11 @@ def build():
     thighR, shinR = build_leg(-1, 'R')
 
     # ============ 尾巴 ============
-    tail = empty('Tail', (-0.20, 0, -0.03), body)
+    sph('Rump', M['fur'], body, loc=(-0.145, 0, -0.165), scale=(0.150, 0.215, 0.155), seg=20, ring=14)
+    tail = empty('Tail', (-0.175, 0, -0.155), body)
+    sph('TailRoot', M['fur'], tail, loc=(0.0, 0, 0.0), scale=(0.095, 0.095, 0.095), seg=14, ring=10)
     curve_tube('TailMesh', M['fur_d'], tail, [
-        ((0, 0, 0), 0.50),
+        ((0, 0, 0), 0.70),
         ((-0.22, 0, 0.04), 1.0),
         ((-0.36, 0, 0.26), 0.92),
         ((-0.33, 0, 0.48), 0.80),
@@ -297,49 +300,50 @@ def build():
 
     # ============ 护甲 ============
     armor = empty('Armor', (0, 0, 0), body)
-    # 胸甲：前护板 + 后护板 + 肩带 + 领圈 + 护心镜
-    sph('ChestPlate', M['gold'], armor, loc=(0.150, 0, 0.040), scale=(0.145, 0.250, 0.200), seg=24, ring=16)
-    sph('ChestPlateEdge', M['gold'], armor, loc=(0.110, 0, 0.040), scale=(0.185, 0.268, 0.222), seg=20, ring=12)
-    sph('BackPlate', M['gold'], armor, loc=(-0.150, 0, 0.040), scale=(0.130, 0.240, 0.185), seg=20, ring=14)
+    # 胸甲：metaball 融合软甲（贴身的金色软甲背心，不再是两块硬壳）
+    metaball_blob('Cuirass', M['gold'], armor, [
+        ('ELLIPSOID', (0.00, 0, 0.055), 0.295, (0.295, 0.325, 0.235)),
+        ('ELLIPSOID', (0.00, 0, -0.075), 0.255, (0.262, 0.292, 0.185)),
+    ], resolution=0.06)
+    torus('Collar', M['gold'], armor, loc=(0, 0, 0.266), major=0.128, minor=0.030, scale=(1, 1, 0.55), mj=28, mn=8)
+    sph('ChestGem', M['red'], armor, loc=(0.296, 0, 0.062), scale=(0.028, 0.050, 0.056), seg=14, ring=10)
+    torus('ChestGemRing', M['gold'], armor, loc=(0.288, 0, 0.062), major=0.062, minor=0.014, rot=(0, math.radians(90), 0), mj=18, mn=6)
+    # 肩甲：贴肩软弧片 + 细金边 + 红珠
     for s, nm in ((1, 'L'), (-1, 'R')):
-        curve_tube('Strap' + nm, M['gold'], armor, [
-            ((0.10, s * 0.20, 0.16), 0.9), ((0.02, s * 0.24, 0.26), 1.0), ((-0.10, s * 0.20, 0.16), 0.9),
-        ], radius=0.030, bevel=3)
-    torus('Collar', M['gold'], armor, loc=(0, 0, 0.272), major=0.128, minor=0.028, mj=24, mn=8)
-    sph('ChestGem', M['red'], armor, loc=(0.292, 0, 0.070), scale=(0.026, 0.048, 0.056), seg=14, ring=10)
-    torus('ChestGemRing', M['gold'], armor, loc=(0.286, 0, 0.070), major=0.062, minor=0.014, rot=(0, math.radians(90), 0), mj=18, mn=6)
-    # 肩甲：穹顶 + 金边 + 尖刺红珠
+        sph('Pauldron' + nm, M['gold'], armor, loc=(0.02, s * 0.325, 0.172), scale=(0.138, 0.128, 0.086), seg=22, ring=14)
+        torus('PauldronRim' + nm, M['gold'], armor, loc=(0.02, s * 0.325, 0.124), major=0.118, minor=0.015, scale=(1, 1, 0.6), mj=24, mn=6)
+        sph('PauldronGem' + nm, M['red'], armor, loc=(0.02, s * 0.396, 0.212), scale=(0.028, 0.028, 0.026), seg=12, ring=8)
+    # 护腕：扁金箍 + 红绳
     for s, nm in ((1, 'L'), (-1, 'R')):
-        sph('Pauldron' + nm, M['gold'], armor, loc=(0.02, s * 0.330, 0.170), scale=(0.125, 0.118, 0.098), seg=20, ring=12)
-        torus('PauldronRim' + nm, M['gold'], armor, loc=(0.02, s * 0.330, 0.118), major=0.108, minor=0.020, mj=22, mn=6)
-        sph('PauldronGem' + nm, M['red'], armor, loc=(0.02, s * 0.405, 0.222), scale=(0.030, 0.030, 0.030), seg=12, ring=8)
-    # 护腕（金环 + 红带）
-    for s, nm in ((1, 'L'), (-1, 'R')):
-        cyl('Bracer' + nm, M['gold'], armor, loc=(0.016, s * 0.295, -0.150), radius=0.080, depth=0.095, verts=18)
-        torus('BracerRim' + nm, M['gold'], armor, loc=(0.016, s * 0.295, -0.102), major=0.080, minor=0.016, mj=18, mn=6)
-        torus('BracerBand' + nm, M['red'], armor, loc=(0.016, s * 0.295, -0.195), major=0.075, minor=0.014, mj=18, mn=6)
-    # 腰带 + 腰甲片
-    torus('Belt', M['gold'], armor, loc=(0, 0, -0.112), major=0.262, minor=0.040, mj=30, mn=8)
-    sph('BeltGem', M['red'], armor, loc=(0.255, 0, -0.112), scale=(0.030, 0.050, 0.050), seg=12, ring=8)
-    for s, nm in ((1, 'L'), (-1, 'R')):
-        sph('Tasset' + nm, M['gold'], armor, loc=(0.02, s * 0.255, -0.190), scale=(0.105, 0.055, 0.105), seg=14, ring=10)
-    # 虎皮裙（短、下摆不规则）+ 9 条虎纹
-    sk = cone('Skirt', M['cloth'], armor, loc=(0, 0, -0.250), r1=0.340, r2=0.268, depth=0.195, verts=32)
+        cyl('Bracer' + nm, M['gold'], armor, loc=(0.016, s * 0.295, -0.150), radius=0.084, depth=0.082, verts=20)
+        torus('BracerBand' + nm, M['red'], armor, loc=(0.016, s * 0.295, -0.190), major=0.080, minor=0.012, scale=(1, 1, 0.7), mj=20, mn=6)
+    # 腰带：扁平软带（不是硬圆环）
+    torus('Belt', M['gold'], armor, loc=(0, 0, -0.108), major=0.258, minor=0.042, scale=(1, 1, 0.55), mj=36, mn=10)
+    sph('BeltGem', M['red'], armor, loc=(0.250, 0, -0.108), scale=(0.030, 0.048, 0.040), seg=12, ring=8)
+    # 虎皮裙：钟形（上收腰下微喇）+ 不规则下摆 + 虎纹
+    sk = cone('Skirt', M['cloth'], armor, loc=(0, 0, -0.248), r1=0.332, r2=0.258, depth=0.205, verts=48)
+    hz = 0.205
     for v in sk.data.vertices:
-        if v.co.z < -sk.dimensions.z * 0.35:
+        t = (v.co.z + hz / 2) / hz
+        r = math.hypot(v.co.x, v.co.y)
+        if r > 1e-4:
+            f = 1.0 + 0.075 * math.sin(math.pi * t)
+            v.co.x *= f
+            v.co.y *= f
+        if t < 0.32:
             ang = math.atan2(v.co.y, v.co.x)
-            v.co.z += math.sin(ang * 9 + 0.6) * 0.028 - 0.012
+            v.co.z += math.sin(ang * 9 + 0.6) * 0.024 - 0.010
     solid = sk.modifiers.new('Solid', 'SOLIDIFY')
-    solid.thickness = 0.018
+    solid.thickness = 0.016
     for i in range(9):
         a = i / 9 * math.tau + 0.15
         a2 = a + (0.10 if i % 2 == 0 else -0.10)
         pts_s = [
-            ((math.cos(a) * 0.270, math.sin(a) * 0.270, -0.170), 0.45),
-            ((math.cos(a2) * 0.302, math.sin(a2) * 0.302, -0.250), 1.0),
-            ((math.cos(a) * 0.332, math.sin(a) * 0.332, -0.325), 0.55),
+            ((math.cos(a) * 0.262, math.sin(a) * 0.262, -0.168), 0.40),
+            ((math.cos(a2) * 0.306, math.sin(a2) * 0.306, -0.250), 1.0),
+            ((math.cos(a) * 0.340, math.sin(a) * 0.340, -0.322), 0.50),
         ]
-        curve_tube(f'Stripe{i}', M['stripe'], armor, pts_s, radius=0.030, bevel=3)
+        curve_tube(f'Stripe{i}', M['stripe'], armor, pts_s, radius=0.028, bevel=3)
     # 凤翅（两根长翎：金杆 + 红翎尖 + 中段羽节）
     for s, nm in ((1, 'L'), (-1, 'R')):
         curve_tube('Feather' + nm, M['gold'], armor, [

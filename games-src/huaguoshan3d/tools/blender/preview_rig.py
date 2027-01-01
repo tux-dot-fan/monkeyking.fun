@@ -84,6 +84,9 @@ def main():
             render(os.path.join(OUT, f'model-{"armor" if armor_on else "noarmor"}-{nm}.png'))
 
     # ---------- 动作帧 ----------
+    if '--model-only' in sys.argv:
+        print('[preview] model-only done')
+        return
     armor.hide_render = False  # 看动作时带护甲（真实游戏状态）
     if rig.animation_data is None:
         rig.animation_data_create()
