@@ -576,6 +576,21 @@ LEVELS_META = [
      'theme': 'shancai', 'rank': [22400, 14600, 8700], 'reward': ['item.goldband'],
      'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
               'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l45', 'chapter': 'ch43', 'goalKind': 'boat', 'hero': 'tangseng',
+     'name': {'zh': '43-1 · 黑水河', 'en': '43-1 · The Black Water River'},
+     'theme': 'heishui', 'rank': [24000, 15600, 9200], 'reward': ['item.blackwater'],
+     'form': {'id': 'tangseng', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '唐僧 · 三藏', 'en': 'Tang Sanzang'}}},
+    {'id': 'l46', 'chapter': 'ch43', 'goalKind': 'waterpalace', 'hero': 'sha',
+     'name': {'zh': '44-1 · 黑水河府', 'en': '44-1 · The Black-Water Mansion'},
+     'theme': 'heifu', 'rank': [25600, 16600, 9800], 'reward': ['item.casket'],
+     'form': {'id': 'sha', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '沙悟净', 'en': 'Sha Wujing'}}},
+    {'id': 'l47', 'chapter': 'ch43', 'goalKind': 'bind', 'hero': 'wukong',
+     'name': {'zh': '45-1 · 西海缚鼍龙', 'en': '45-1 · The Tuolong Bound'},
+     'theme': 'xihei', 'rank': [26800, 17400, 10300], 'reward': ['item.crocscale'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
 # ---- 支线（唐僧前传，可跳过、随时可回头打，不进主线顺序）----
     {'id': 's1', 'chapter': 'side', 'side': True, 'goalKind': 'market', 'hero': 'guanyin',
      'name': {'zh': '支线 1 · 观音寻人', 'en': 'Side 1 · Guanyin Seeks the Pilgrim'},
@@ -3595,8 +3610,131 @@ def build_l44():
     return L
 
 
+def build_l45():
+    """43-1 · 衡阳峪黑水河（第43回） —— 128 格大关"""
+    L = Level(128)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥九环锡杖\\n黑水河宽不可渡', 'J = swing the nine-ring staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（跨度 3 格，勿加宽）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(108, 127, 13)
+    _fill(L, 110, 115, 12, 4)
+    npc(L, 112, 12, 'tudi', '前头是黑水河，水色如墨，鹅毛不浮。河上只有一只小舟，小心那艄公。', 'This is the Black Water River — its water is black as ink and even a feather will not float. Only one small boat, and beware the boatman.')
+    L.ent('peach', 111, 12); L.ent('peach', 112, 12)
+    L.plat(109, 10, 4); L.ent('jade', 110, 8)
+    L.ent('checkpoint', 118, 12)
+    L.ent('heart', 115, 9)
+    sign(L, 120, 12, '黑水河', 'Black Water River')
+    L.ent('goal', 124, 12)
+    L.ent('tree', 109, 12); L.ent('tree', 127, 12)
+    return L
+
+
+def build_l46():
+    """44-1 · 黑水河府（第43回） —— 140 格大关"""
+    L = Level(140)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 泽月牙铲\\n水府森严', 'J = swing the crescent spade')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 5)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（跨度 3 格，勿加宽）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 6)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 139, 13)
+    _fill(L, 109, 127, 12, 7)
+    npc(L, 111, 12, 'tudi', '河底有座黑水河府，鼍龙把师父困在石匣里，正等他舅爷来同吃长生。', 'On the river bed stands the Black-Water Mansion. The Tuolong has your master in a stone casket, waiting for his uncle to share the feast.')
+    L.ent('peach', 123, 12); L.ent('peach', 124, 12)
+    L.plat(121, 10, 4); L.ent('jade', 122, 8)
+    L.ent('checkpoint', 130, 12)
+    L.ent('heart', 127, 9)
+    sign(L, 132, 12, '黑水河府', 'The Black-Water Mansion')
+    L.ent('goal', 136, 12)
+    L.ent('tree', 121, 12); L.ent('tree', 139, 12)
+    return L
+
+
+def build_l47():
+    """45-1 · 西海缚鼍龙（第43回） —— 145 格大关"""
+    L = Level(145)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n摩昂太子将至', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（跨度 3 格，勿加宽）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 144, 13)
+    _fill(L, 109, 133, 12, 4)
+    npc(L, 128, 12, 'tudi', '鼍龙是西海龙王的外甥。摩昂太子带了金绳来，只在岸边等那孽畜出头。', "The Tuolong is the West Sea Dragon King's nephew. Prince Mo'ang has come with a golden cord — he waits on the bank for the beast to show itself.")
+    L.ent('peach', 128, 12); L.ent('peach', 129, 12)
+    L.plat(126, 10, 4); L.ent('jade', 127, 8)
+    L.ent('checkpoint', 135, 12)
+    L.ent('heart', 132, 9)
+    sign(L, 137, 12, '西海 · 缚鼍龙', 'West Sea · Binding the Tuolong')
+    L.ent('goal', 141, 12)
+    L.ent('tree', 125, 12); L.ent('tree', 144, 12)
+    return L
+
+
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_s1, build_s2, build_s3, build_s4, build_s5]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_l45, build_l46, build_l47, build_s1, build_s2, build_s3, build_s4, build_s5]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()
