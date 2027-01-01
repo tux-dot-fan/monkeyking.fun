@@ -561,6 +561,21 @@ LEVELS_META = [
      'theme': 'qingshi', 'rank': [17600, 11500, 6900], 'reward': ['item.mane'],
      'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
               'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l42', 'chapter': 'ch40', 'goalKind': 'hanging', 'hero': 'tangseng',
+     'name': {'zh': '40-1 · 号山枯松涧', 'en': '40-1 · Withered-Pine Ravine'},
+     'theme': 'haoshan', 'rank': [19400, 12500, 7400], 'reward': ['item.boyfire'],
+     'form': {'id': 'tangseng', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '唐僧 · 三藏', 'en': 'Tang Sanzang'}}},
+    {'id': 'l43', 'chapter': 'ch41', 'goalKind': 'fire', 'hero': 'wukong',
+     'name': {'zh': '41-1 · 三昧真火', 'en': '41-1 · The True Fire'},
+     'theme': 'huoyan', 'rank': [21000, 13600, 8100], 'reward': ['item.flame'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l44', 'chapter': 'ch42', 'goalKind': 'shancai', 'hero': 'wukong',
+     'name': {'zh': '42-1 · 观音收圣婴', 'en': '42-1 · Guanyin Tames the Child'},
+     'theme': 'shancai', 'rank': [22400, 14600, 8700], 'reward': ['item.goldband'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
 # ---- 支线（唐僧前传，可跳过、随时可回头打，不进主线顺序）----
     {'id': 's1', 'chapter': 'side', 'side': True, 'goalKind': 'market', 'hero': 'guanyin',
      'name': {'zh': '支线 1 · 观音寻人', 'en': 'Side 1 · Guanyin Seeks the Pilgrim'},
@@ -3423,8 +3438,165 @@ def build_l41():
     return L
 
 
+def _fill(L, x0, x1, row, seed=0):
+    """批量填充常规地形：飞妖/行妖/箱/桃/竹/台，保证大关有内容但不空白。"""
+    i = 0
+    x = x0 + 3
+    while x < x1 - 3:
+        m = (x + seed) % 4
+        if m == 0:
+            L.ent('flyer', x, row - 3)
+            L.ent('walker', x + 2, row - 1)
+        elif m == 1:
+            L.ent('walker', x, row - 1)
+            if (x + seed) % 8 < 4:
+                L.ent('walker', x + 3, row - 1)
+        elif m == 2:
+            L.ent('crate', x, row - 1)
+            L.ent('peach', x, row - 2)
+            L.ent('walker', x + 2, row - 1)
+        else:
+            L.ent('bamboo', x, row - 1)
+            L.plat(x + 1, row - 2, 3)
+            L.ent('peach', x + 2, row - 4)
+            L.ent('walker', x + 4, row - 1)
+        if i % 5 == 3:
+            L.spikes(x, row - 1, 1)
+        x += 5
+        i += 1
+
+
+def build_l42():
+    """40-1 · 号山枯松涧（第40回）—— 128 格大关，唐僧救红孩儿"""
+    L = Level(128)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥九环锡杖\n(莫信路边孩童)', 'J = swing the nine-ring staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段：号山道
+    L.ground(19, 44, 13)
+    _fill(L, 20, 43, 12, 2)
+    L.plat(22, 10, 4); L.ent('jade', 23, 8)
+    L.ent('checkpoint', 41, 12)
+    # 断崖 + 深涧
+    L.water(46, 56, 16)
+    L.plat(47, 12, 3); L.ent('jade', 48, 10)
+    L.plat(51, 11, 4); L.ent('peach', 52, 9)
+    L.plat(55, 12, 2)
+    # 第二段：枯松林
+    L.ground(58, 86, 12)
+    _fill(L, 59, 85, 11, 3)
+    L.ent('heart', 66, 8)
+    L.plat(70, 9, 4); L.ent('jade', 71, 7)
+    L.ent('checkpoint', 82, 11)
+    L.ent('bamboo', 60, 11); L.ent('bamboo', 84, 11)
+    # 第三段：另一条涧
+    L.water(88, 96, 16)
+    L.plat(89, 12, 3); L.ent('peach', 90, 10)
+    L.plat(93, 12, 3); L.ent('jade', 94, 10)
+    # 第四段：枯松涧
+    L.ground(98, 127, 13)
+    _fill(L, 100, 118, 12, 4)
+    npc(L, 104, 12, 'tudi', '前面枯松涧上吊着个孩童——那是妖怪变的，专等师父心软。', 'A child hangs from a tree in the withered-pine ravine ahead — a monster in disguise, waiting for a soft heart.')
+    L.ent('peach', 112, 12); L.ent('peach', 113, 12)
+    L.plat(110, 10, 4); L.ent('jade', 111, 8)
+    L.ent('checkpoint', 120, 12)
+    L.ent('heart', 116, 9)
+    sign(L, 122, 12, '号山 · 枯松涧', 'Howl Mountain · Withered-Pine Ravine')
+    L.ent('goal', 125, 12)
+    L.ent('tree', 101, 12); L.ent('tree', 127, 12)
+    return L
+
+
+def build_l43():
+    """41-1 · 三昧真火（第41回）—— 140 格大关，悟空斗红孩儿"""
+    L = Level(140)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\n三昧真火不可近', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 号山火道
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 火焰涧
+    L.water(50, 60, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 11, 4); L.ent('peach', 56, 9)
+    L.plat(59, 12, 2)
+    # 中段：火林
+    L.ground(62, 94, 12)
+    _fill(L, 63, 93, 11, 3)
+    L.ent('heart', 70, 8)
+    L.plat(74, 9, 4); L.ent('jade', 75, 7)
+    L.plat(84, 9, 4); L.ent('peach', 85, 7)
+    L.ent('checkpoint', 90, 11)
+    # 第二道涧
+    L.water(96, 105, 16)
+    L.plat(97, 12, 3); L.ent('peach', 98, 10)
+    L.plat(101, 11, 3); L.ent('jade', 102, 9)
+    L.plat(104, 12, 2)
+    # 火云坡
+    L.ground(107, 139, 13)
+    _fill(L, 108, 130, 12, 4)
+    npc(L, 112, 12, 'tudi', '红孩儿口喷三昧真火，凡水浇它反而更旺。要请观音菩萨的净瓶甘露才压得住。', 'The Red Boy spits true fire; common water only feeds it. Only Guanyin\'s vase of sweet dew can put it out.')
+    L.ent('peach', 122, 12); L.ent('peach', 123, 12)
+    L.plat(120, 10, 4); L.ent('jade', 121, 8)
+    L.ent('checkpoint', 132, 12)
+    L.ent('heart', 128, 9)
+    sign(L, 134, 12, '号山 · 火云洞', 'Howl Mountain · Fire-Cloud Cave')
+    L.ent('goal', 137, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 139, 12)
+    return L
+
+
+def build_l44():
+    """42-1 · 观音收圣婴（第42回）—— 150 格大关"""
+    L = Level(150)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\n(菩萨自有道理)', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 火云洞外
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧
+    L.water(50, 60, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 11, 4); L.ent('peach', 56, 9)
+    L.plat(59, 12, 2)
+    # 中段：火林
+    L.ground(62, 96, 12)
+    _fill(L, 63, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 107, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 11, 3); L.ent('jade', 104, 9)
+    L.plat(106, 12, 2)
+    # 普陀路
+    L.ground(109, 149, 13)
+    _fill(L, 110, 138, 12, 4)
+    npc(L, 114, 12, 'tudi', '菩萨已把天罡刀化作莲台。那孩儿若坐上去，便脱身不得了。', 'The Bodhisattva has turned her heaven-forged blades into a lotus seat. Once the boy sits on it, he is caught.')
+    L.ent('peach', 126, 12); L.ent('peach', 127, 12)
+    L.plat(124, 10, 4); L.ent('jade', 125, 8)
+    L.ent('checkpoint', 140, 12)
+    L.ent('heart', 134, 9)
+    L.plat(136, 10, 4); L.ent('jade', 137, 8)
+    sign(L, 143, 12, '莲台 · 善财童子', 'The Lotus Seat · Child of Wealth')
+    L.ent('goal', 147, 12)
+    L.ent('tree', 110, 12); L.ent('tree', 149, 12)
+    return L
+
+
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_s1, build_s2, build_s3, build_s4, build_s5]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_s1, build_s2, build_s3, build_s4, build_s5]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()
