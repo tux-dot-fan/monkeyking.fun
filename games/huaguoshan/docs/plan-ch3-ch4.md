@@ -26,7 +26,9 @@
 > ✅ s4 水陆大会（第11-12回 · hero: tangseng；theme shuilu 派生；三层法坛 goalKind=altar；序幕「玄奘登坛」（三排僧众合十捧卷+幡杆+香炉香烟）9/10 + 结局幕「观音赠宝」8/10；reward=item.dharma）
 > ✅ s5 双叉岭遇虎（第13回 · hero: tangseng；theme shuangcha 派生（荒岭枯草+乱石兽骨）；终点「双叉岭口」goalKind=ridge（双山夹道+界碑「双叉岭」+岭上虎眼）；序幕「寅将军拿人」（大虎+熊山君/特处士剪影+唐僧缚树+随从被绑）8/10 + 结局幕「太白金星解厄」（金星踏云持发光杖+金色光束+落地绳索+随从魂魄升天）8/10；reward=item.venus）
 > ✅ **唐僧前传支线（第8-13回）完结**：s1 观音寻人 / s2 江流儿 / s3 唐王游地府 / s4 水陆大会 / s5 双叉岭
-> ⬜ l20 高老庄（第18-19回 · hero: bajie 猪八戒）/ l21 流沙河（第22回 · hero: sha 沙僧）
+> ✅ l20 高老庄（第18-19回 · hero: bajie 猪八戒；theme gaolao = town 派生；终点 goalKind=estate 门楼；序幕「高太公诉苦」6.5→修正，结局幕「云栈洞收八戒」7→8/10；reward=item.rake 九齿钉耙）
+> ✅ 语音文件命名改为按关卡 id：audio/<s|o><levelId>_<n>_<lang>.mp3（插关/支线不再错位），旧序号文件已清理
+> ⬜ l21 流沙河（第22回 · hero: sha 沙僧）
 >
 > 【发布约定】用户定：不要每关 push+deploy，攒 4–5 关一起发。当前本地已做未发布：l16、l17（发布后清空此条）
 
