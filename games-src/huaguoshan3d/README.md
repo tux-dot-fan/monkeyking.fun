@@ -55,3 +55,13 @@ cd games-src/huaguoshan3d && npm ci && npm run build
 `/games/huaguoshan/`（2D 原版）与 `/games/huaguoshan-next/`（3D 版）。
 
 `.assetsignore` 已排除 `games-src/`，源码与 node_modules 不会被上传。
+
+## 建模 / 动效调试台（showcase）
+
+`/games/huaguoshan-next/showcase.html` —— 独立页面，专门看和调模型/动效：
+
+- 左边放大的玩家孙悟空，键盘控制：`A/D` 跑、`Space` 跳（空中再按=筋斗云前空翻）、
+  `J` 挥棒（斩击弧+火星+飘字）、`H` 受击闪红、`K` 倒地、`B` 眨眼、`1` 护甲（胸甲/虎皮裙/凤翅）、
+  `2` 金箍棒、`[` `]` 体型、`G` 模型廊开关、`T` 主题配色、`E` 特效测试、`R` 复位
+- 右边两层展架：NPC（老猴/小猴/土地公）、敌人（小妖/蝙蝠精）、道具（仙桃/灵石/仙露/存档旗/路牌/水帘洞）、装饰（树/竹/石/筋斗云），都带名字标签
+- 源码：`showcase.html` + `src/showcase.ts`（vite 多页面入口）

@@ -5,6 +5,12 @@ export default defineConfig({
   base: '/games/huaguoshan-next/',
   publicDir: 'public',
   build: {
+    rollupOptions: {
+      input: {
+        main: 'index.html',
+        showcase: 'showcase.html',
+      },
+    },
     outDir: '../../games/huaguoshan-next',
     emptyOutDir: true,
     target: 'es2022',
