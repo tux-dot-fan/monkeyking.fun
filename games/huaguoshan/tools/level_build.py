@@ -726,6 +726,21 @@ LEVELS_META = [
      'theme': 'mile', 'rank': [65900, 41300, 26000], 'reward': ['item.seedbag'],
      'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
               'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l75', 'chapter': 'ch67', 'goalKind': 'python', 'hero': 'wukong',
+     'name': {'zh': '67-1 · 七绝山', 'en': '67-1 · Qijue Mountain'},
+     'theme': 'qijue', 'rank': [67400, 42200, 26600], 'reward': ['item.pythonskin'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l76', 'chapter': 'ch68', 'goalKind': 'palace', 'hero': 'wukong',
+     'name': {'zh': '68-1 · 朱紫国', 'en': '68-1 · Zhuzi Kingdom'},
+     'theme': 'zhuzi', 'rank': [68900, 43100, 27200], 'reward': ['item.kingpill'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l77', 'chapter': 'ch71', 'goalKind': 'bell', 'hero': 'wukong',
+     'name': {'zh': '71-1 · 紫金铃', 'en': '71-1 · The Purple-Gold Bells'},
+     'theme': 'jinmaohou', 'rank': [70400, 44000, 27800], 'reward': ['item.purplebell'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
 # ---- 支线（唐僧前传，可跳过、随时可回头打，不进主线顺序）----
     {'id': 's1', 'chapter': 'side', 'side': True, 'goalKind': 'market', 'hero': 'guanyin',
      'name': {'zh': '支线 1 · 观音寻人', 'en': 'Side 1 · Guanyin Seeks the Pilgrim'},
@@ -4975,8 +4990,131 @@ def build_l74():
     return L
 
 
+def build_l75():
+    """67-1 · 七绝山（第67回） —— 184 格大关"""
+    L = Level(184)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n红鳞大蟒', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 183, 13)
+    _fill(L, 109, 170, 12, 4)
+    npc(L, 111, 12, 'tudi', '这驼罗庄外有条红鳞大蟒，年年吃人。斩了它还要过七绝山，那山沟里尽是烂柿子。', 'Beyond Tuoluo Village lurks a red-scaled python that eats a man a year. Kill it, and you still must pass Qijue Mountain, whose gully is choked with rotten persimmons.')
+    L.ent('peach', 167, 12); L.ent('peach', 168, 12)
+    L.plat(165, 10, 4); L.ent('jade', 166, 8)
+    L.ent('checkpoint', 174, 12)
+    L.ent('heart', 171, 9)
+    sign(L, 176, 12, '七绝山 · 驼罗庄', 'Qijue Mountain · Tuoluo Village')
+    L.ent('goal', 180, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 183, 12)
+    return L
+
+
+def build_l76():
+    """68-1 · 朱紫国（第68回） —— 186 格大关"""
+    L = Level(186)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n朱紫国金殿', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 185, 13)
+    _fill(L, 109, 172, 12, 4)
+    npc(L, 111, 12, 'tudi', '朱紫国王病了三年，是「双鸟失群」之症——他心爱的金圣宫娘娘被赛太岁抢去了。', "The King of Zhuzi has been sick three years — the sickness of 'two birds parted': his beloved queen was carried off by Sai Taisui.")
+    L.ent('peach', 169, 12); L.ent('peach', 170, 12)
+    L.plat(167, 10, 4); L.ent('jade', 168, 8)
+    L.ent('checkpoint', 176, 12)
+    L.ent('heart', 173, 9)
+    sign(L, 178, 12, '朱紫国 · 金殿', 'Zhuzi Kingdom · The Palace')
+    L.ent('goal', 182, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 185, 12)
+    return L
+
+
+def build_l77():
+    """71-1 · 紫金铃（第71回） —— 188 格大关"""
+    L = Level(188)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n三个紫金铃', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 187, 13)
+    _fill(L, 109, 174, 12, 4)
+    npc(L, 111, 12, 'tudi', '赛太岁有三个紫金铃，摇一摇出火、出烟、出黄沙。那原是观音菩萨的金毛犼。', "Sai Taisui has three purple-gold bells: shake one for fire, one for smoke, one for yellow sand. He is Guanyin's own golden-haired hou.")
+    L.ent('peach', 171, 12); L.ent('peach', 172, 12)
+    L.plat(169, 10, 4); L.ent('jade', 170, 8)
+    L.ent('checkpoint', 178, 12)
+    L.ent('heart', 175, 9)
+    sign(L, 180, 12, '麒麟山 · 紫金铃', 'Qilin Mountain · The Purple Bells')
+    L.ent('goal', 184, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 187, 12)
+    return L
+
+
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_l45, build_l46, build_l47, build_l48, build_l49, build_l50, build_l51, build_l52, build_l53, build_l54, build_l55, build_l56, build_l57, build_l58, build_l59, build_l60, build_l61, build_l62, build_l63, build_l64, build_l65, build_l66, build_l67, build_l68, build_l69, build_l70, build_l71, build_l72, build_l73, build_l74, build_s1, build_s2, build_s3, build_s4, build_s5]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_l45, build_l46, build_l47, build_l48, build_l49, build_l50, build_l51, build_l52, build_l53, build_l54, build_l55, build_l56, build_l57, build_l58, build_l59, build_l60, build_l61, build_l62, build_l63, build_l64, build_l65, build_l66, build_l67, build_l68, build_l69, build_l70, build_l71, build_l72, build_l73, build_l74, build_l75, build_l76, build_l77, build_s1, build_s2, build_s3, build_s4, build_s5]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()
