@@ -35,7 +35,7 @@ python3 -m http.server 8099 --bind 127.0.0.1     # 站点
 
 | 项 | 值 |
 |---|---|
-| Worker 名 | `monkeyking-fun`（https://monkeyking-fun.dean-sinaean.workers.dev） |
+| Worker 名 | `monkeyking-fun`（自定义域 `monkeyking.fun`、`www.monkeyking.fun`→301 到裸域；备用 https://monkeyking-fun.dean-sinaean.workers.dev） |
 | 触发分支 | `master`（仓库根即部署根，Build command 留空，Deploy command `npx wrangler deploy`） |
 | 配置 | `wrangler.jsonc`（`assets.directory = "."`，`_headers` / `_redirects` / `404.html` 原生生效） |
 | 回源 | `worker.js` 把 `/remark42 /api /auth /web /img /upload` 前缀转发到 `ORIGIN_HOST`（在 `wrangler.jsonc` 的 `vars` 改） |

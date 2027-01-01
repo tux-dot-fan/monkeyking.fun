@@ -1,26 +1,35 @@
-# Cloudflare Pages 响应头
+# Cloudflare 响应头（Pages / Workers 静态资源都支持）
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Cache-Control: public, max-age=0, must-revalidate
 
+# 注意：Workers 静态资源里多条规则匹配时头部会合并，
+# 想覆盖 /* 的 Cache-Control 必须先 `! Cache-Control` detach（规则按 UTF-8 字节序执行，这里子规则都排在 /* 之后）
 /games/huaguoshan/audio/*
+  ! Cache-Control
   Cache-Control: public, max-age=2592000
 
 /games/huaguoshan/js/*
+  ! Cache-Control
   Cache-Control: public, max-age=900
 
 /games/huaguoshan/*
+  ! Cache-Control
   Cache-Control: public, max-age=900
 
 /images/*
+  ! Cache-Control
   Cache-Control: public, max-age=604800
 
 /gallery/*
+  ! Cache-Control
   Cache-Control: public, max-age=604800
 
 /ebooks/*
+  ! Cache-Control
   Cache-Control: public, max-age=604800
 
 /assets/*
+  ! Cache-Control
   Cache-Control: public, max-age=604800
