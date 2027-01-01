@@ -606,6 +606,21 @@ LEVELS_META = [
      'theme': 'yunti', 'rank': [30600, 19800, 11800], 'reward': ['item.bug'],
      'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
               'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l51', 'chapter': 'ch46', 'goalKind': 'cabinet', 'hero': 'wukong',
+     'name': {'zh': '46-2 · 隔板猜枚', 'en': '46-2 · The Guessing Cabinet'},
+     'theme': 'caimei', 'rank': [32000, 20700, 12300], 'reward': ['item.raggedrobe'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l52', 'chapter': 'ch46', 'goalKind': 'cauldron', 'hero': 'wukong',
+     'name': {'zh': '46-3 · 油锅', 'en': '46-3 · The Cauldron'},
+     'theme': 'youguo', 'rank': [33600, 21600, 12900], 'reward': ['item.beasthair'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l53', 'chapter': 'ch47', 'goalKind': 'village', 'hero': 'tangseng',
+     'name': {'zh': '47-1 · 通天河', 'en': '47-1 · The Tongtian River'},
+     'theme': 'tongtian', 'rank': [34800, 22400, 13400], 'reward': ['item.boyclothes'],
+     'form': {'id': 'tangseng', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '唐僧 · 三藏', 'en': 'Tang Sanzang'}}},
 # ---- 支线（唐僧前传，可跳过、随时可回头打，不进主线顺序）----
     {'id': 's1', 'chapter': 'side', 'side': True, 'goalKind': 'market', 'hero': 'guanyin',
      'name': {'zh': '支线 1 · 观音寻人', 'en': 'Side 1 · Guanyin Seeks the Pilgrim'},
@@ -3871,8 +3886,131 @@ def build_l50():
     return L
 
 
+def build_l51():
+    """46-2 · 隔板猜枚（第46回） —— 134 格大关"""
+    L = Level(134)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n猜枚斗法', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 133, 13)
+    _fill(L, 109, 120, 12, 4)
+    npc(L, 111, 12, 'tudi', '国王命抬出一只红漆大柜，藏物其中，要你师父猜。悟空早变作小虫钻进去了。', 'The King has a great red lacquer cabinet brought out with something hidden inside, for your master to guess. Wukong has already slipped in as a bug.')
+    L.ent('peach', 117, 12); L.ent('peach', 118, 12)
+    L.plat(115, 10, 4); L.ent('jade', 116, 8)
+    L.ent('checkpoint', 124, 12)
+    L.ent('heart', 121, 9)
+    sign(L, 126, 12, '车迟国 · 隔板猜枚', 'Cart-Slow Kingdom · The Guessing Cabinet')
+    L.ent('goal', 130, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 133, 12)
+    return L
+
+
+def build_l52():
+    """46-3 · 油锅（第46回） —— 146 格大关"""
+    L = Level(146)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n滚油锅也不怕', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 145, 13)
+    _fill(L, 109, 132, 12, 4)
+    npc(L, 111, 12, 'tudi', '砍头、剖腹、下油锅——三场都比过了。那三个道士一进油锅，就现了原形。', 'Beheading, belly-opened, the boiling cauldron — three bouts done. Once those three Taoists enter the oil, their true shapes show.')
+    L.ent('peach', 129, 12); L.ent('peach', 130, 12)
+    L.plat(127, 10, 4); L.ent('jade', 128, 8)
+    L.ent('checkpoint', 136, 12)
+    L.ent('heart', 133, 9)
+    sign(L, 138, 12, '车迟国 · 滚油锅', 'Cart-Slow Kingdom · The Cauldron')
+    L.ent('goal', 142, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 145, 12)
+    return L
+
+
+def build_l53():
+    """47-1 · 通天河（第47回） —— 148 格大关"""
+    L = Level(148)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥九环锡杖\\n河边童男童女事', 'J = swing the nine-ring staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 147, 13)
+    _fill(L, 109, 134, 12, 4)
+    npc(L, 111, 12, 'tudi', '这通天河年年要一对童男童女祭灵感大王。今年轮到陈老官家——你师父心软，定要管。', "This Tongtian River takes a boy and a girl for the Great King of Numinous Power every year. This year it is Old Chen's turn — and your soft-hearted master means to stop it.")
+    L.ent('peach', 131, 12); L.ent('peach', 132, 12)
+    L.plat(129, 10, 4); L.ent('jade', 130, 8)
+    L.ent('checkpoint', 138, 12)
+    L.ent('heart', 135, 9)
+    sign(L, 140, 12, '通天河 · 陈家庄', 'Tongtian River · Chen Village')
+    L.ent('goal', 144, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 147, 12)
+    return L
+
+
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_l45, build_l46, build_l47, build_l48, build_l49, build_l50, build_s1, build_s2, build_s3, build_s4, build_s5]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_l45, build_l46, build_l47, build_l48, build_l49, build_l50, build_l51, build_l52, build_l53, build_s1, build_s2, build_s3, build_s4, build_s5]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()
