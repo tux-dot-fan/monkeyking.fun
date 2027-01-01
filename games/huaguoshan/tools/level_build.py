@@ -741,6 +741,21 @@ LEVELS_META = [
      'theme': 'jinmaohou', 'rank': [70400, 44000, 27800], 'reward': ['item.purplebell'],
      'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
               'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l78', 'chapter': 'ch72', 'goalKind': 'web', 'hero': 'wukong',
+     'name': {'zh': '72-1 · 盘丝洞', 'en': '72-1 · The Web Cave'},
+     'theme': 'pansi', 'rank': [71900, 44900, 28400], 'reward': ['item.spidersilk'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l79', 'chapter': 'ch73', 'goalKind': 'goldweb', 'hero': 'wukong',
+     'name': {'zh': '73-1 · 黄花观', 'en': '73-1 · Yellow-Flower Abbey'},
+     'theme': 'huanghua', 'rank': [73400, 45800, 29000], 'reward': ['item.yellowflower'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l80', 'chapter': 'ch73', 'goalKind': 'needle', 'hero': 'wukong',
+     'name': {'zh': '73-2 · 毗蓝婆收蜈蚣', 'en': '73-2 · Pilanpo Takes the Centipede'},
+     'theme': 'pilan', 'rank': [74500, 46500, 29600], 'reward': ['item.needle'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
 # ---- 支线（唐僧前传，可跳过、随时可回头打，不进主线顺序）----
     {'id': 's1', 'chapter': 'side', 'side': True, 'goalKind': 'market', 'hero': 'guanyin',
      'name': {'zh': '支线 1 · 观音寻人', 'en': 'Side 1 · Guanyin Seeks the Pilgrim'},
@@ -5113,8 +5128,131 @@ def build_l77():
     return L
 
 
+def build_l78():
+    """72-1 · 盘丝洞（第72回） —— 190 格大关"""
+    L = Level(190)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n盘丝洞蛛网', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 189, 13)
+    _fill(L, 109, 176, 12, 4)
+    npc(L, 111, 12, 'tudi', '这山叫盘丝岭，岭下有个濯垢泉，泉里常有七个女妖洗澡。那洞里蛛网密布，进去要小心。', 'This is Coiling Silk Ridge; below it lies the Bathing Spring, where seven women-demons bathe. The cave is choked with webs — go carefully.')
+    L.ent('peach', 173, 12); L.ent('peach', 174, 12)
+    L.plat(171, 10, 4); L.ent('jade', 172, 8)
+    L.ent('checkpoint', 180, 12)
+    L.ent('heart', 177, 9)
+    sign(L, 182, 12, '盘丝岭 · 盘丝洞', 'Coiling Silk Ridge · The Web Cave')
+    L.ent('goal', 186, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 189, 12)
+    return L
+
+
+def build_l79():
+    """73-1 · 黄花观（第73回） —— 192 格大关"""
+    L = Level(192)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n黄花观金光', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 191, 13)
+    _fill(L, 109, 178, 12, 4)
+    npc(L, 111, 12, 'tudi', '这黄花观的道士与那七个蜘蛛精认了兄妹。他奉上的茶里有毒，还要小心他肋下千只眼睛放的金光。', 'The Taoist of Yellow-Flower Abbey is sworn brother to the seven spiders. His tea is poisoned — and beware the golden light from the thousand eyes at his ribs.')
+    L.ent('peach', 175, 12); L.ent('peach', 176, 12)
+    L.plat(173, 10, 4); L.ent('jade', 174, 8)
+    L.ent('checkpoint', 182, 12)
+    L.ent('heart', 179, 9)
+    sign(L, 184, 12, '黄花观', 'Yellow-Flower Abbey')
+    L.ent('goal', 188, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 191, 12)
+    return L
+
+
+def build_l80():
+    """73-2 · 毗蓝婆收蜈蚣（第73回） —— 194 格大关"""
+    L = Level(194)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n千花洞绣花针', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 193, 13)
+    _fill(L, 109, 180, 12, 4)
+    npc(L, 111, 12, 'tudi', '这多目怪原是个蜈蚣精。只有紫云山千花洞的毗蓝婆菩萨，她那一根绣花针能破他金光。', 'The Many-Eyed demon is a centipede. Only Pilanpo of Thousand-Flower Cave on Purple Cloud Mountain has the embroidering needle that can break his golden light.')
+    L.ent('peach', 177, 12); L.ent('peach', 178, 12)
+    L.plat(175, 10, 4); L.ent('jade', 176, 8)
+    L.ent('checkpoint', 184, 12)
+    L.ent('heart', 181, 9)
+    sign(L, 186, 12, '紫云山 · 千花洞', 'Purple Cloud Mountain · Thousand-Flower Cave')
+    L.ent('goal', 190, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 193, 12)
+    return L
+
+
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_l45, build_l46, build_l47, build_l48, build_l49, build_l50, build_l51, build_l52, build_l53, build_l54, build_l55, build_l56, build_l57, build_l58, build_l59, build_l60, build_l61, build_l62, build_l63, build_l64, build_l65, build_l66, build_l67, build_l68, build_l69, build_l70, build_l71, build_l72, build_l73, build_l74, build_l75, build_l76, build_l77, build_s1, build_s2, build_s3, build_s4, build_s5]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_l45, build_l46, build_l47, build_l48, build_l49, build_l50, build_l51, build_l52, build_l53, build_l54, build_l55, build_l56, build_l57, build_l58, build_l59, build_l60, build_l61, build_l62, build_l63, build_l64, build_l65, build_l66, build_l67, build_l68, build_l69, build_l70, build_l71, build_l72, build_l73, build_l74, build_l75, build_l76, build_l77, build_l78, build_l79, build_l80, build_s1, build_s2, build_s3, build_s4, build_s5]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()
