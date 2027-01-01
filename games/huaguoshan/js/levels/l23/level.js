@@ -2,20 +2,20 @@
 export const LEVEL = {
  "id": "l23",
  "chapter": "ch27",
- "goalKind": "cave",
+ "goalKind": "girl",
  "hero": "wukong",
  "name": {
-  "zh": "27-1 · 白虎岭",
-  "en": "27-1 · White Tiger Ridge"
+  "zh": "27-1 · 白虎岭 · 村姑送斋",
+  "en": "27-1 · The Girl with the Rice"
  },
- "theme": "baigujing",
+ "theme": "baigujing1",
  "rank": [
-  10600,
-  7200,
-  4500
+  6400,
+  4200,
+  2800
  ],
  "reward": [
-  "item.eyes2"
+  "item.village"
  ],
  "form": {
   "id": "wukong",
@@ -27,27 +27,27 @@ export const LEVEL = {
    "en": "Sun Wukong"
   }
  },
- "width": 108,
+ "width": 64,
  "height": 18,
  "tiles": [
-  "                                                                                                            ",
-  "                                                                                                            ",
-  "                                                                                                            ",
-  "                                                                                                            ",
-  "                                                                                                            ",
-  "                                                                                                            ",
-  "                                                                                                            ",
-  "                                                                                                            ",
-  "                                                                                                            ",
-  "                                                               ===                                          ",
-  "                                      ===       ===                                                         ",
-  "                                             ===              ^            ===                 ===          ",
-  "                    ===              ^            GGGGGGGGGGGGGGGGGGGGGGGG                         ^        ",
-  "                        GGGGGGGGGGGGGGGGGGGG      ########################     GGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
-  "GGGGGGGGGGGGGGGGGGG     ####################      ########################     #############################",
-  "###################     ####################      ########################     #############################",
-  "###################~~~~~####################~~~~~~########################~~~~~#############################",
-  "###################~~~~~####################~~~~~~########################~~~~~#############################"
+  "                                                                ",
+  "                                                                ",
+  "                                                                ",
+  "                                                                ",
+  "                                                                ",
+  "                                                                ",
+  "                                                                ",
+  "                                                                ",
+  "                                                                ",
+  "                                                                ",
+  "                                                                ",
+  "                               ===                  ===         ",
+  "                 ===              ^                             ",
+  "                     GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
+  "GGGGGGGGGGGGGGGG     ###########################################",
+  "################     ###########################################",
+  "################~~~~~###########################################",
+  "################~~~~~###########################################"
  ],
  "entities": [
   {
@@ -60,7 +60,7 @@ export const LEVEL = {
    "x": 4,
    "y": 13,
    "text": {
-    "zh": "J 挥金箍棒\n识破妖变",
+    "zh": "J 挥金箍棒\n火眼识妖",
     "en": "J = swing the golden staff"
    }
   },
@@ -90,187 +90,102 @@ export const LEVEL = {
    "y": 13
   },
   {
-   "type": "walker",
-   "x": 17,
-   "y": 13
-  },
-  {
    "type": "jade",
-   "x": 21,
+   "x": 18,
    "y": 10
   },
   {
    "type": "flyer",
-   "x": 27,
+   "x": 24,
    "y": 9
   },
   {
    "type": "walker",
+   "x": 27,
+   "y": 12
+  },
+  {
+   "type": "crate",
    "x": 30,
    "y": 12
   },
   {
-   "type": "crate",
-   "x": 33,
-   "y": 12
-  },
-  {
    "type": "walker",
-   "x": 40,
+   "x": 37,
    "y": 12
   },
   {
    "type": "peach",
+   "x": 32,
+   "y": 9
+  },
+  {
+   "type": "bamboo",
+   "x": 23,
+   "y": 12
+  },
+  {
+   "type": "checkpoint",
    "x": 39,
-   "y": 8
-  },
-  {
-   "type": "checkpoint",
-   "x": 42,
    "y": 12
-  },
-  {
-   "type": "bamboo",
-   "x": 26,
-   "y": 12
-  },
-  {
-   "type": "peach",
-   "x": 46,
-   "y": 9
-  },
-  {
-   "type": "jade",
-   "x": 49,
-   "y": 8
-  },
-  {
-   "type": "walker",
-   "x": 53,
-   "y": 11
-  },
-  {
-   "type": "flyer",
-   "x": 56,
-   "y": 9
-  },
-  {
-   "type": "crate",
-   "x": 58,
-   "y": 11
-  },
-  {
-   "type": "walker",
-   "x": 65,
-   "y": 11
-  },
-  {
-   "type": "walker",
-   "x": 69,
-   "y": 11
-  },
-  {
-   "type": "peach",
-   "x": 64,
-   "y": 7
-  },
-  {
-   "type": "checkpoint",
-   "x": 72,
-   "y": 11
-  },
-  {
-   "type": "bamboo",
-   "x": 52,
-   "y": 11
-  },
-  {
-   "type": "bamboo",
-   "x": 70,
-   "y": 11
-  },
-  {
-   "type": "heart",
-   "x": 66,
-   "y": 9
-  },
-  {
-   "type": "peach",
-   "x": 76,
-   "y": 9
   },
   {
    "type": "npc",
-   "x": 82,
+   "x": 44,
    "y": 12,
    "variant": "tudi",
    "lines": {
-    "zh": "此山名叫白虎岭，岭上有个白骨洞，洞里那妖精会变作村姑、老妇、老翁骗人。",
-    "en": "This is White Tiger Ridge. In the Bone Cave lives a fiend who takes the shape of a girl, an old woman or an old man to deceive travellers."
+    "zh": "长老，这岭上荒无人烟，哪里来的村姑送斋？莫要上当。",
+    "en": "Elder, no one lives on this ridge — where would a village girl bring rice from? Be careful."
    }
   },
   {
    "type": "peach",
-   "x": 86,
-   "y": 12
-  },
-  {
-   "type": "peach",
-   "x": 87,
+   "x": 48,
    "y": 12
   },
   {
    "type": "crate",
-   "x": 90,
+   "x": 51,
    "y": 12
   },
   {
    "type": "walker",
-   "x": 94,
+   "x": 55,
    "y": 12
   },
   {
    "type": "jade",
-   "x": 96,
-   "y": 9
-  },
-  {
-   "type": "flyer",
-   "x": 102,
+   "x": 53,
    "y": 9
   },
   {
    "type": "sign",
-   "x": 101,
+   "x": 56,
    "y": 12,
    "text": {
-    "zh": "白虎岭 · 白骨洞",
-    "en": "White Tiger Ridge · Bone Cave"
+    "zh": "白虎岭",
+    "en": "White Tiger Ridge"
    }
   },
   {
    "type": "goal",
-   "x": 105,
+   "x": 61,
    "y": 12
   },
   {
    "type": "tree",
-   "x": 80,
-   "y": 12
-  },
-  {
-   "type": "tree",
-   "x": 106,
+   "x": 43,
    "y": 12
   },
   {
    "type": "bamboo",
-   "x": 88,
+   "x": 47,
    "y": 12
   },
   {
    "type": "bamboo",
-   "x": 97,
+   "x": 57,
    "y": 12
   }
  ]

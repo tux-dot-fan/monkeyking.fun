@@ -466,9 +466,24 @@ LEVELS_META = [
      'theme': 'wuzhuang', 'rank': [10400, 7000, 4400], 'reward': ['item.ginseng'],
      'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
               'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
-    {'id': 'l23', 'chapter': 'ch27', 'goalKind': 'cave', 'hero': 'wukong',
-     'name': {'zh': '27-1 · 白虎岭', 'en': '27-1 · White Tiger Ridge'},
+    {'id': 'l23', 'chapter': 'ch27', 'goalKind': 'girl', 'hero': 'wukong',
+     'name': {'zh': '27-1 · 白虎岭 · 村姑送斋', 'en': '27-1 · The Girl with the Rice'},
+     'theme': 'baigujing1', 'rank': [6400, 4200, 2800], 'reward': ['item.village'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l24', 'chapter': 'ch27', 'goalKind': 'oldwoman', 'hero': 'wukong',
+     'name': {'zh': '27-2 · 白虎岭 · 老妇寻女', 'en': '27-2 · The Old Woman Weeping'},
+     'theme': 'baigujing2', 'rank': [7200, 4700, 3000], 'reward': ['item.crone'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l25', 'chapter': 'ch27', 'goalKind': 'cave', 'hero': 'wukong',
+     'name': {'zh': '27-3 · 白虎岭 · 老翁与白骨洞', 'en': '27-3 · The Old Man and the Bone Cave'},
      'theme': 'baigujing', 'rank': [10600, 7200, 4500], 'reward': ['item.eyes2'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l26', 'chapter': 'ch27', 'goalKind': 'letter', 'hero': 'wukong',
+     'name': {'zh': '27-4 · 恨逐美猴王', 'en': '27-4 · The Monkey King Is Sent Away'},
+     'theme': 'baigujing4', 'rank': [8200, 5400, 3400], 'reward': ['item.exile'],
      'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
               'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
 # ---- 支线（唐僧前传，可跳过、随时可回头打，不进主线顺序）----
@@ -2407,8 +2422,8 @@ def build_l22():
     return L
 
 
-def build_l23():
-    """27-1 · 白虎岭（第27回 尸魔三戏唐三藏 圣僧恨逐美猴王）—— 108 格"""
+def build_l25():
+    """27-3 · 白虎岭·老翁（白骨现形）—— 108 格"""
     L = Level(108)
     # A 白虎岭外
     L.ground(0, 18, 14)
@@ -2467,8 +2482,134 @@ def build_l23():
     return L
 
 
+def build_l23():
+    """27-1 · 白虎岭·村姑送斋 —— 短关（64 格）：引路 + 第一次变化"""
+    L = Level(64)
+    L.ground(0, 15, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\n火眼识妖', 'J = swing the golden staff')
+    L.ent('flyer', 7, 10)
+    L.ent('crate', 10, 13)
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('bamboo', 15, 13)
+    # 枯涧
+    L.water(16, 20, 16)
+    L.plat(17, 12, 3); L.ent('jade', 18, 10)
+    # 岭下荒坡
+    L.ground(21, 40, 13)
+    L.ent('flyer', 24, 9)
+    L.ent('walker', 27, 12)
+    L.ent('crate', 30, 12)
+    L.spikes(34, 12, 1)
+    L.ent('walker', 37, 12)
+    L.plat(31, 11, 3); L.ent('peach', 32, 9)
+    L.ent('bamboo', 23, 12)
+    L.ent('checkpoint', 39, 12)
+    # 岭口（村姑站在前面）
+    L.ground(41, 63, 13)
+    npc(L, 44, 12, 'tudi', '长老，这岭上荒无人烟，哪里来的村姑送斋？莫要上当。', 'Elder, no one lives on this ridge — where would a village girl bring rice from? Be careful.')
+    L.ent('peach', 48, 12)
+    L.ent('crate', 51, 12)
+    L.ent('walker', 55, 12)
+    L.plat(52, 11, 3); L.ent('jade', 53, 9)
+    sign(L, 56, 12, '白虎岭', 'White Tiger Ridge')
+    L.ent('goal', 61, 12)
+    L.ent('tree', 43, 12)
+    L.ent('bamboo', 47, 12); L.ent('bamboo', 57, 12)
+    return L
+
+
+def build_l24():
+    """27-2 · 白虎岭·老妇寻女 —— 中短关（72 格）：第二次变化"""
+    L = Level(72)
+    L.ground(0, 16, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\n莫信假面', 'J = swing the golden staff')
+    L.ent('flyer', 7, 10)
+    L.ent('crate', 10, 13)
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('bamboo', 15, 13)
+    L.ent('walker', 16, 13)
+    # 岭腰石梁
+    L.ground(17, 34, 13)
+    L.ent('flyer', 20, 9)
+    L.ent('walker', 23, 12)
+    L.ent('crate', 26, 12)
+    L.spikes(30, 12, 1)
+    L.ent('walker', 33, 12)
+    L.plat(27, 11, 3); L.ent('peach', 28, 9)
+    L.ent('checkpoint', 34, 12)
+    L.ent('bamboo', 19, 12)
+    # 涧
+    L.water(35, 40, 16)
+    L.plat(36, 11, 3); L.ent('jade', 37, 9)
+    L.plat(39, 10, 2); L.ent('peach', 39, 8)
+    # 岭上
+    L.ground(41, 71, 12)
+    npc(L, 44, 11, 'tudi', '这老妇说是寻女儿——她女儿早被妖怪吃了，哪还有女儿可寻？', 'She says she seeks her daughter — but her daughter was eaten by the fiend long ago.')
+    L.ent('walker', 48, 11)
+    L.ent('flyer', 52, 9)
+    L.ent('crate', 55, 11)
+    L.spikes(59, 11, 1)
+    L.ent('walker', 62, 11)
+    L.plat(56, 10, 3); L.ent('peach', 57, 8)
+    L.plat(64, 10, 3); L.ent('jade', 65, 8)
+    sign(L, 65, 11, '白虎岭 · 岭上', 'White Tiger Ridge')
+    L.ent('goal', 68, 11)
+    L.ent('tree', 43, 11); L.ent('tree', 70, 11)
+    L.ent('bamboo', 50, 11); L.ent('bamboo', 60, 11)
+    return L
+
+
+def build_l26():
+    """27-4 · 恨逐美猴王 —— 短关（80 格）：唐僧写贬书"""
+    L = Level(80)
+    L.ground(0, 16, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\n(师傅不信你)', 'J = swing the golden staff')
+    L.ent('flyer', 7, 10)
+    L.ent('crate', 10, 13)
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('bamboo', 15, 13)
+    L.ent('walker', 16, 13)
+    # 岭下大道
+    L.ground(17, 36, 13)
+    L.ent('flyer', 20, 9)
+    L.ent('walker', 23, 12)
+    L.ent('crate', 26, 12)
+    L.spikes(30, 12, 1)
+    L.ent('walker', 33, 12)
+    L.plat(27, 11, 3); L.ent('peach', 28, 9)
+    L.ent('checkpoint', 35, 12)
+    L.ent('bamboo', 19, 12)
+    # 涧
+    L.water(37, 42, 16)
+    L.plat(38, 11, 3); L.ent('jade', 39, 9)
+    L.plat(41, 10, 2); L.ent('peach', 41, 8)
+    # 荒坡
+    L.ground(43, 62, 12)
+    L.ent('walker', 46, 11)
+    L.ent('flyer', 50, 9)
+    L.ent('crate', 53, 11)
+    L.spikes(57, 11, 1)
+    L.ent('walker', 60, 11)
+    L.plat(54, 10, 3); L.ent('peach', 55, 8)
+    L.ent('checkpoint', 62, 11)
+    L.ent('bamboo', 45, 11); L.ent('bamboo', 59, 11)
+    # 濯垢泉边（唐僧一念紧箍咒之地）
+    L.ground(63, 79, 13)
+    npc(L, 66, 12, 'tudi', '长老息怒……大师兄打的真是妖怪啊。', 'Master, calm yourself… what he struck really was a fiend.')
+    L.ent('peach', 69, 12); L.ent('peach', 70, 12)
+    L.ent('walker', 73, 12)
+    sign(L, 72, 12, '白虎岭 · 西坡', 'White Tiger Ridge')
+    L.ent('goal', 76, 12)
+    L.ent('tree', 64, 12); L.ent('tree', 79, 12)
+    L.ent('bamboo', 68, 12)
+    return L
+
+
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_s1, build_s2, build_s3, build_s4, build_s5]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_s1, build_s2, build_s3, build_s4, build_s5]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()
