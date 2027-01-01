@@ -696,6 +696,21 @@ LEVELS_META = [
      'theme': 'niumo', 'rank': [56900, 35900, 22400], 'reward': ['item.realfan'],
      'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
               'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l69', 'chapter': 'ch62', 'goalKind': 'pagoda', 'hero': 'tangseng',
+     'name': {'zh': '62-1 · 金光寺', 'en': '62-1 · Jin Guang Temple'},
+     'theme': 'jinjing', 'rank': [58400, 36800, 23000], 'reward': ['item.broom'],
+     'form': {'id': 'tangseng', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '唐僧 · 三藏', 'en': 'Tang Sanzang'}}},
+    {'id': 'l70', 'chapter': 'ch62', 'goalKind': 'jiutou', 'hero': 'wukong',
+     'name': {'zh': '62-2 · 碧波潭', 'en': '62-2 · Bibo Pool'},
+     'theme': 'bibo', 'rank': [59900, 37700, 23600], 'reward': ['item.wormhead'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l71', 'chapter': 'ch63', 'goalKind': 'shari', 'hero': 'wukong',
+     'name': {'zh': '63-1 · 二郎助战', 'en': '63-1 · Erlang Joins the Fight'},
+     'theme': 'erlang', 'rank': [61400, 38600, 24200], 'reward': ['item.shari'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
 # ---- 支线（唐僧前传，可跳过、随时可回头打，不进主线顺序）----
     {'id': 's1', 'chapter': 'side', 'side': True, 'goalKind': 'market', 'hero': 'guanyin',
      'name': {'zh': '支线 1 · 观音寻人', 'en': 'Side 1 · Guanyin Seeks the Pilgrim'},
@@ -4699,8 +4714,131 @@ def build_l68():
     return L
 
 
+def build_l69():
+    """62-1 · 金光寺（第62回） —— 172 格大关"""
+    L = Level(172)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥九环锡杖\\n祭赛国金光寺', 'J = swing the nine-ring staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 171, 13)
+    _fill(L, 109, 158, 12, 4)
+    npc(L, 111, 12, 'tudi', '祭赛国金光寺的舍利子被盗，国王却把罪加在众僧头上。塔有十三层，你师父今夜要去扫塔。', 'The relic of Jin Guang Temple in Jisai Kingdom was stolen, and the king lays the blame on the monks. The pagoda has thirteen storeys, and your master means to sweep it tonight.')
+    L.ent('peach', 155, 12); L.ent('peach', 156, 12)
+    L.plat(153, 10, 4); L.ent('jade', 154, 8)
+    L.ent('checkpoint', 162, 12)
+    L.ent('heart', 159, 9)
+    sign(L, 164, 12, '祭赛国 · 金光寺', 'Jisai Kingdom · Jin Guang Temple')
+    L.ent('goal', 168, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 171, 12)
+    return L
+
+
+def build_l70():
+    """62-2 · 碧波潭（第62-63回） —— 174 格大关"""
+    L = Level(174)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n乱石山碧波潭', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 173, 13)
+    _fill(L, 109, 160, 12, 4)
+    npc(L, 111, 12, 'tudi', '偷宝的是乱石山碧波潭的万圣龙王，还有个九头虫。那妖怪九个头、九张口，须得小心。', 'The thieves are the Dragon King of Bibo Pool on Luanshi Mountain and a nine-headed worm. Nine heads and nine mouths — be careful.')
+    L.ent('peach', 157, 12); L.ent('peach', 158, 12)
+    L.plat(155, 10, 4); L.ent('jade', 156, 8)
+    L.ent('checkpoint', 164, 12)
+    L.ent('heart', 161, 9)
+    sign(L, 166, 12, '乱石山 · 碧波潭', 'Luanshi Mountain · Bibo Pool')
+    L.ent('goal', 170, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 173, 12)
+    return L
+
+
+def build_l71():
+    """63-1 · 二郎助战（第63回） —— 176 格大关"""
+    L = Level(176)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n二郎真君到', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 175, 13)
+    _fill(L, 109, 162, 12, 4)
+    npc(L, 111, 12, 'tudi', '二郎神的哮天犬咬了九头虫一个头，那妖怪逃往北海去了。舍利子可以拿回去还塔了。', "Erlang's hound bit off one of the nine heads and the demon fled north. The relic may now be carried back to the pagoda.")
+    L.ent('peach', 159, 12); L.ent('peach', 160, 12)
+    L.plat(157, 10, 4); L.ent('jade', 158, 8)
+    L.ent('checkpoint', 166, 12)
+    L.ent('heart', 163, 9)
+    sign(L, 168, 12, '碧波潭 · 舍利归塔', 'Bibo Pool · The Relic Returns')
+    L.ent('goal', 172, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 175, 12)
+    return L
+
+
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_l45, build_l46, build_l47, build_l48, build_l49, build_l50, build_l51, build_l52, build_l53, build_l54, build_l55, build_l56, build_l57, build_l58, build_l59, build_l60, build_l61, build_l62, build_l63, build_l64, build_l65, build_l66, build_l67, build_l68, build_s1, build_s2, build_s3, build_s4, build_s5]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_l45, build_l46, build_l47, build_l48, build_l49, build_l50, build_l51, build_l52, build_l53, build_l54, build_l55, build_l56, build_l57, build_l58, build_l59, build_l60, build_l61, build_l62, build_l63, build_l64, build_l65, build_l66, build_l67, build_l68, build_l69, build_l70, build_l71, build_s1, build_s2, build_s3, build_s4, build_s5]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()
