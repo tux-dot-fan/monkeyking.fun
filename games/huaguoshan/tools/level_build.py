@@ -421,6 +421,11 @@ LEVELS_META = [
      'theme': 'yaochi', 'rank': [7600, 5400, 3400], 'reward': [],
      'form': {'id': 'armor', 'armor': True, 'staff': True, 'cloud': True,
               'name': {'zh': '齐天大圣', 'en': 'Great Sage Equal to Heaven'}}},
+    {'id': 'l14', 'chapter': 'ch5', 'goalKind': 'net',
+     'name': {'zh': '5-3 · 二郎捉圣', 'en': '5-3 · The Erlang Hunt'},
+     'theme': 'erlang', 'rank': [8200, 5800, 3600], 'reward': [],
+     'form': {'id': 'armor', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '齐天大圣', 'en': 'Great Sage Equal to Heaven'}}},
 ]
 
 
@@ -738,8 +743,63 @@ def build_l13():
     return L
 
 
+def build_l14():
+    L = Level(100)
+    # A 花果山前沿 · 二郎神叫阵
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\n打退哮天犬', 'J = swing the staff\nagainst the hounds')
+    L.ent('flyer', 7, 10)
+    npc(L, 10, 13, 'erlang', '妖猴！我乃灌江口二郎显圣真君，特来拿你！', 'Wicked ape! I am Erlang, the Illustrious Sage of Guanjiang Mouth — here to take you!')
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('tree', 15, 13)
+    L.ent('walker', 16, 13)
+    # B 山涧一跳
+    L.water(19, 22, 16)
+    L.plat(20, 12, 3); L.ent('jade', 21, 10)
+    # C 犬阵
+    L.ground(23, 40, 13)
+    L.ent('flyer', 26, 9)
+    L.ent('walker', 28, 12)
+    L.ent('crate', 31, 12)
+    L.spikes(33, 12, 1)
+    L.ent('walker', 36, 12)
+    L.plat(37, 11, 3); L.ent('peach', 38, 9)
+    L.ent('checkpoint', 39, 12)
+    L.ent('bamboo', 25, 12)
+    # D 山涧二段
+    L.water(41, 46, 16)
+    L.plat(42, 11, 3); L.ent('peach', 43, 9)
+    L.plat(45, 10, 3); L.ent('jade', 46, 8)
+    # E 梅山兄弟拦路
+    L.ground(47, 66, 12)
+    L.ent('walker', 50, 11)
+    L.ent('flyer', 53, 9)
+    L.spikes(56, 11, 1)
+    L.ent('walker', 59, 11)
+    L.ent('crate', 49, 11)
+    L.plat(62, 10, 3); L.ent('peach', 63, 8)
+    L.ent('checkpoint', 66, 11)
+    L.ent('bamboo', 52, 11); L.ent('bamboo', 60, 11)
+    # F 山涧三段
+    L.water(67, 71, 16)
+    L.plat(68, 11, 3); L.ent('peach', 69, 9)
+    # G 天罗地网
+    L.ground(72, 99, 13)
+    L.ent('heart', 76, 11)
+    L.ent('walker', 80, 12)
+    L.ent('flyer', 84, 9)
+    L.ent('crate', 86, 12)
+    sign(L, 89, 12, '天罗地网', 'Heaven\'s Net')
+    L.ent('goal', 94, 12)
+    L.ent('tree', 74, 12); L.ent('tree', 97, 12)
+    L.ent('bamboo', 82, 12); L.ent('bamboo', 95, 12)
+    L.ent('peach', 91, 12); L.ent('peach', 92, 12)
+    return L
+
+
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()

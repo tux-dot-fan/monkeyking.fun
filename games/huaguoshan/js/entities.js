@@ -32,6 +32,7 @@ export class Player {
     this.airJumps = this.canCloud ? P.AIR_JUMPS : 0;
     this.jumping = false;
     this.jumpCut = false;
+    this.jumpT = 0;
     this.hp = 3;
     this.maxHp = 3;
     this.invuln = 0;
@@ -142,12 +143,15 @@ export class Player {
       this.coyote -= dt;
     }
 
+    if (this.jumping) this.jumpT += dt; else this.jumpT = 0;
+
     if (this.buffer > 0) {
       if (this.coyote > 0) {
         this.vy = P.JUMP_V;
         this.coyote = 0;
         this.buffer = 0;
         this.jumping = true;
+        this.jumpT = 0;
         this.jumpCut = false;
         this.onGround = false;
         this.sx = 0.82;
@@ -162,6 +166,7 @@ export class Player {
         this.vy = P.AIR_JUMP_V;
         this.buffer = 0;
         this.jumping = true;
+        this.jumpT = 0;
         this.jumpCut = false;
         this.sx = 0.84;
         this.sy = 1.2;
@@ -177,8 +182,9 @@ export class Player {
       }
     }
 
-    // 松手截断跳跃高度
-    if (this.jumping && this.vy < 0 && !input.down('jump') && !this.jumpCut) {
+    // 松手截断跳跃高度（起跳后 0.07s 内不截断：触屏快速一点时 press/release 会落进同一帧，
+    // 否则 vy 立刻被削成 JUMP_CUT，看起来就像「按了只蹦一下」）
+    if (this.jumping && this.vy < 0 && !input.down('jump') && !this.jumpCut && this.jumpT > 0.09) {
       if (this.vy < P.JUMP_V * P.JUMP_CUT) this.vy = P.JUMP_V * P.JUMP_CUT;
       this.jumpCut = true;
     }

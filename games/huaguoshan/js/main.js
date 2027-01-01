@@ -47,6 +47,7 @@ class Game {
     this.bgCtx = this.bgLayer.getContext('2d', { alpha: false });
     this.bgFrame = 0;
     this.bgDirty = true;
+    this.stepped = false;
     this._bgKey = '';
     this.hudCache = {};
     this.lastStats = null;
@@ -720,6 +721,7 @@ class Game {
           this.world.update(STEP);
           this.t += STEP;
           this.acc -= STEP;
+          this.stepped = true;
           if (this.state !== 'play') break;
         }
         if (this.acc > STEP * 6) this.acc = 0;
@@ -738,7 +740,13 @@ class Game {
     }
 
     this.render();
-    this.input.endFrame();
+    // 输入边沿（刚按下）只在真的被某个物理步消费过之后才清掉：
+    // 固定步长 1/60 与 rAF 不总是对齐，某些帧会一个 update 都不跑，
+    // 若此时清边沿，那一帧里的按键/触屏点击就被整个丢掉了（表现为「按了没跳」）。
+    if (this.state !== 'play' || this.stepped) {
+      this.input.endFrame();
+      this.stepped = false;
+    }
     requestAnimationFrame((n) => this.frame(n));
   }
 
