@@ -591,6 +591,21 @@ LEVELS_META = [
      'theme': 'xihei', 'rank': [26800, 17400, 10300], 'reward': ['item.crocscale'],
      'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
               'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l48', 'chapter': 'ch44', 'goalKind': 'shrine', 'hero': 'wukong',
+     'name': {'zh': '44-1 · 三清观', 'en': '44-1 · The Three Pure Ones Temple'},
+     'theme': 'sanqing', 'rank': [28000, 18200, 10800], 'reward': ['item.peachgift'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l49', 'chapter': 'ch45', 'goalKind': 'altar', 'hero': 'wukong',
+     'name': {'zh': '45-1 · 求雨斗法', 'en': '45-1 · The Rain Wager'},
+     'theme': 'qiuyu', 'rank': [29200, 19000, 11300], 'reward': ['item.raincall'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l50', 'chapter': 'ch46', 'goalKind': 'yunti', 'hero': 'wukong',
+     'name': {'zh': '46-1 · 云梯显圣', 'en': '46-1 · The Cloud Ladder'},
+     'theme': 'yunti', 'rank': [30600, 19800, 11800], 'reward': ['item.bug'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
 # ---- 支线（唐僧前传，可跳过、随时可回头打，不进主线顺序）----
     {'id': 's1', 'chapter': 'side', 'side': True, 'goalKind': 'market', 'hero': 'guanyin',
      'name': {'zh': '支线 1 · 观音寻人', 'en': 'Side 1 · Guanyin Seeks the Pilgrim'},
@@ -3733,8 +3748,131 @@ def build_l47():
     return L
 
 
+def build_l48():
+    """44-1 · 三清观（第44回） —— 132 格大关"""
+    L = Level(132)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n三清观夜路', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 131, 13)
+    _fill(L, 109, 118, 12, 4)
+    npc(L, 111, 12, 'tudi', '前面是车迟国三清观。三位大仙把和尚们当苦力使唤，咱们夜里去会会他们。', 'Ahead is the Three Pure Ones Temple of Cart-Slow Kingdom. Those three masters work the monks like slaves — we shall pay them a night visit.')
+    L.ent('peach', 115, 12); L.ent('peach', 116, 12)
+    L.plat(113, 10, 4); L.ent('jade', 114, 8)
+    L.ent('checkpoint', 122, 12)
+    L.ent('heart', 119, 9)
+    sign(L, 124, 12, '车迟国 · 三清观', 'Cart-Slow Kingdom · Three Pure Ones Temple')
+    L.ent('goal', 128, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 131, 12)
+    return L
+
+
+def build_l49():
+    """45-1 · 求雨斗法（第45回） —— 138 格大关"""
+    L = Level(138)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n斗法坛在城中', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 137, 13)
+    _fill(L, 109, 124, 12, 4)
+    npc(L, 111, 12, 'tudi', '虎力大仙要在城中登坛求雨，与咱们赌斗。你只须拦着风雨雷电，别让雨下。', 'The tiger-force master will mount his altar in the city to pray for rain and wager with us. Hold back wind, rain and thunder — let no drop fall.')
+    L.ent('peach', 121, 12); L.ent('peach', 122, 12)
+    L.plat(119, 10, 4); L.ent('jade', 120, 8)
+    L.ent('checkpoint', 128, 12)
+    L.ent('heart', 125, 9)
+    sign(L, 130, 12, '车迟国 · 求雨坛', 'Cart-Slow Kingdom · The Rain Altar')
+    L.ent('goal', 134, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 137, 12)
+    return L
+
+
+def build_l50():
+    """46-1 · 云梯显圣（第46回） —— 142 格大关"""
+    L = Level(142)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n云梯五十丈', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 141, 13)
+    _fill(L, 109, 128, 12, 4)
+    npc(L, 111, 12, 'tudi', '城中搭起一座五十丈云梯，要与你师父比坐禅。虎力大仙虽会坐，却也怕小虫儿。', 'A platform fifty spans high has been raised in the city — a contest of seated meditation with your master. The tiger-force master can sit, but a small bug he cannot bear.')
+    L.ent('peach', 125, 12); L.ent('peach', 126, 12)
+    L.plat(123, 10, 4); L.ent('jade', 124, 8)
+    L.ent('checkpoint', 132, 12)
+    L.ent('heart', 129, 9)
+    sign(L, 134, 12, '车迟国 · 云梯高台', 'Cart-Slow Kingdom · The Cloud Ladder')
+    L.ent('goal', 138, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 141, 12)
+    return L
+
+
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_l45, build_l46, build_l47, build_s1, build_s2, build_s3, build_s4, build_s5]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_l45, build_l46, build_l47, build_l48, build_l49, build_l50, build_s1, build_s2, build_s3, build_s4, build_s5]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()
