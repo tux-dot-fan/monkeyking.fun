@@ -252,20 +252,23 @@ function drawMountainDecos(ctx, world, t) {
   }
 }
 
-function drawMountainTiles(ctx, world, t) {
+function drawMountainTiles(ctx, world, t, mode) {
+  // mode: 'static' 整关静态瓦片（进离屏缓存）/ 'live' 只画会动的（水）/ null 全画
   const cam = world.cam.x;
+  const span = mode === 'static' ? world.w * T : W;
   const x0 = Math.max(0, Math.floor(cam / T) - 1);
-  const x1 = Math.min(world.w - 1, Math.floor((cam + W) / T) + 1);
+  const x1 = Math.min(world.w - 1, Math.floor((cam + span) / T) + 1);
   for (let ty = 0; ty < world.h; ty++) {
     for (let tx = x0; tx <= x1; tx++) {
       const c = world.grid[ty][tx];
       if (c === ' ') continue;
       const px = tx * T - cam, py = ty * T;
+      if (c === '~') { if (mode !== 'static') drawWater(ctx, px, py, tx, ty, world, t); continue; }
+      if (mode === 'live') continue;
       if (c === 'G') drawGrassTile(ctx, px, py, tx, ty, world);
       else if (c === '#') drawRockTile(ctx, px, py, tx, ty, world);
       else if (c === '=') drawPlank(ctx, px, py, tx, ty);
       else if (c === '^') drawSpike(ctx, px, py);
-      else if (c === '~') drawWater(ctx, px, py, tx, ty, world, t);
     }
   }
 }
@@ -1456,6 +1459,7 @@ function drawCaveInsideScene(ctx, t, prog) {
 export const art = {
   name: 'mountain',
   music: 'huaguo',
+  staticTiles: true,
   drawBackground: drawMountainBg,
   drawTiles: drawMountainTiles,
   drawDecos: drawMountainDecos,

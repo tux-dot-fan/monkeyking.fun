@@ -777,7 +777,7 @@ class Game {
     // 背景层缓存：背景（天空渐变 / 太阳 / 云 / 远山 / 雾）单帧光栅化成本最高，
     // 但动画很慢，每 2 帧重绘一次（30fps）就够，其余帧直接贴缓存位图。
     const bgKey = `${w.theme}|${this.levelIndex}`;
-    if (this.bgDirty || bgKey !== this._bgKey || (this.bgFrame++ & 1) === 0) {
+    if (this.bgDirty || bgKey !== this._bgKey || (this.bgFrame++ & 3) === 0) {   // 每 4 帧重绘一次背景缓存（15fps 足够，动画很慢）
       const bc = this.bgCtx;
       bc.save();
       drawBackground(bc, t, w.cam.x, w.theme);

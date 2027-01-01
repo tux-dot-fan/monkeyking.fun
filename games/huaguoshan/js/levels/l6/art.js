@@ -99,6 +99,13 @@ function drawUnderwaterBg(ctx, t, camX) {
     ctx.stroke();
   }
 
+  /* 整屏青蓝薄雾（原先在 drawFx 里做全屏 lighter 混合，移到缓存背景里免费） */
+  const tint = ctx.createLinearGradient(0, 0, W, H);
+  tint.addColorStop(0, 'rgba(120,220,240,0.05)');
+  tint.addColorStop(0.5, 'rgba(120,220,240,0.09)');
+  tint.addColorStop(1, 'rgba(120,220,240,0.04)');
+  ctx.fillStyle = tint;
+  ctx.fillRect(0, 0, W, H);
   /* 海底暗角 */
   const vg = ctx.createLinearGradient(0, H * 0.62, 0, H);
   vg.addColorStop(0, 'rgba(3,22,36,0)');
@@ -230,20 +237,28 @@ function drawAbyss(ctx, px, py, tx, ty, world, t) {
   ctx.fill();
 }
 
-function drawUnderwaterTiles(ctx, world, t) {
+function drawUnderwaterTiles(ctx, world, t, mode) {
+  // mode === 'static'：整关静态瓦片（写进离屏缓存，只画一次）
+  // mode === 'live'  ：只画会动的瓦片（水/深渊），每帧画
+  // mode == null     ：全画（兼容旧调用）
   const cam = world.cam.x;
+  const span = mode === 'static' ? world.w * T : W;
   const x0 = Math.max(0, Math.floor(cam / T) - 1);
-  const x1 = Math.min(world.w - 1, Math.floor((cam + W) / T) + 1);
+  const x1 = Math.min(world.w - 1, Math.floor((cam + span) / T) + 1);
   for (let ty = 0; ty < world.h; ty++) {
     for (let tx = x0; tx <= x1; tx++) {
       const c = world.grid[ty][tx];
       if (c === ' ') continue;
       const px = tx * T - cam, py = ty * T;
+      if (c === '~') {
+        if (mode !== 'static') drawAbyss(ctx, px, py, tx, ty, world, t);
+        continue;
+      }
+      if (mode === 'live') continue;
       if (c === 'G') drawSandTile(ctx, px, py, tx, ty, world);
       else if (c === '#') drawReefTile(ctx, px, py, tx, ty);
       else if (c === '=') drawCoralPlank(ctx, px, py);
       else if (c === '^') drawUrchin(ctx, px, py);
-      else if (c === '~') drawAbyss(ctx, px, py, tx, ty, world, t);
     }
   }
 }
@@ -687,21 +702,17 @@ function drawPalace(ctx, e, t, cam) {
   }
 }
 
+// 水下整体色调（原来用 'lighter' 全屏混合 + 5 条长波纹，软件光栅下一个就吃掉半个核）
+// 现在：整屏青色罩子直接画进背景缓存（见 drawUnderwaterBg），这里只画 3 条海水光纹，普通混合
 function drawFx(ctx, world, t) {
   ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  const cg = ctx.createLinearGradient(0, 0, W, H);
-  cg.addColorStop(0, 'rgba(120,220,240,0.05)');
-  cg.addColorStop(0.5, 'rgba(120,220,240,0.09)');
-  cg.addColorStop(1, 'rgba(120,220,240,0.04)');
-  ctx.fillStyle = cg;
-  ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = 'rgba(190,250,255,0.07)';
-  ctx.lineWidth = 3;
-  for (let i = 0; i < 5; i++) {
+  ctx.strokeStyle = 'rgba(190,250,255,0.075)';
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 3; i++) {
     ctx.beginPath();
-    for (let x = 0; x <= W; x += 24) {
-      const y = 60 + i * 110 + Math.sin((x + world.cam.x * 0.4 + t * 40) * 0.012 + i) * 18;
+    for (let x = 0; x <= W; x += 32) {
+      const y = 80 + i * 165 + Math.sin((x + world.cam.x * 0.4 + t * 40) * 0.012 + i * 1.7) * 20;
       if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
     ctx.stroke();
@@ -1487,6 +1498,7 @@ function drawEntities(ctx, world, t) {
 export const art = {
   name: 'underwater',
   music: 'theme',
+  staticTiles: true,
   drawBackground: drawUnderwaterBg,
   drawTiles: drawUnderwaterTiles,
   drawDecos: drawUnderwaterDecos,

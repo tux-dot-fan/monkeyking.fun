@@ -204,20 +204,23 @@ function drawSeaWater(ctx, px, py, tx, ty, world, t) {
   ctx.fill();
 }
 
-function drawSeaTiles(ctx, world, t) {
+function drawSeaTiles(ctx, world, t, mode) {
+  // mode: 'static' 整关静态瓦片（进离屏缓存）/ 'live' 只画会动的（水）/ null 全画
+  // 竹筏(=) 有轻微起伏，画在 live 里
   const cam = world.cam.x;
+  const span = mode === 'static' ? world.w * T : W;
   const x0 = Math.max(0, Math.floor(cam / T) - 1);
-  const x1 = Math.min(world.w - 1, Math.floor((cam + W) / T) + 1);
+  const x1 = Math.min(world.w - 1, Math.floor((cam + span) / T) + 1);
   for (let ty = 0; ty < world.h; ty++) {
     for (let tx = x0; tx <= x1; tx++) {
       const c = world.grid[ty][tx];
       if (c === ' ') continue;
       const px = tx * T - cam, py = ty * T;
-      if (c === 'G') drawSeaRockTile(ctx, px, py, tx, ty, world);
-      else if (c === '#') drawSeaRockTile(ctx, px, py, tx, ty, world);
-      else if (c === '=') drawSeaPlank(ctx, px, py, tx, t);
+      if (c === '~') { if (mode !== 'static') drawSeaWater(ctx, px, py, tx, ty, world, t); continue; }
+      if (c === '=') { if (mode !== 'static') drawSeaPlank(ctx, px, py, tx, t); continue; }
+      if (mode === 'live') continue;
+      if (c === 'G' || c === '#') drawSeaRockTile(ctx, px, py, tx, ty, world);
       else if (c === '^') drawSeaSpike(ctx, px, py);
-      else if (c === '~') drawSeaWater(ctx, px, py, tx, ty, world, t);
     }
   }
 }
@@ -940,6 +943,7 @@ function sceneLearn(ctx, t, prog) {
 export const art = {
   name: 'sea',
   music: 'sea',
+  staticTiles: true,
   drawBackground: drawSeaBg,
   drawTiles: drawSeaTiles,
   drawDecos: drawSeaDecos,

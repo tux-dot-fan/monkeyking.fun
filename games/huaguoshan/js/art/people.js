@@ -666,4 +666,309 @@ function drawDragonKingArt(ctx, x, feetY, t, phase, pal) {
   ctx.restore();
 }
 
-export { drawWoodcutterArt, drawSageArt, drawDragonKingArt, DRAGON_PAL };
+
+/* ============================================================
+   六大魔王（第三回 · 七圣结拜的六位兄长）
+   kind: niu 牛魔王 / jiao 蛟魔王 / peng 鹏魔王 / shituo 狮驼王 / mihou 猕猴王 / yurong 禺狨王
+   ============================================================ */
+const DEMON_KINGS = {
+  niu:    { fur: '#4A3B33', fur2: '#2E2521', face: '#C8A98A', trim: '#E8C15A', robe: '#7B2F25', robe2: '#4E1C16', band: '#F2B33D' }, // 牛魔王：黑牛 + 赤金甲
+  jiao:   { fur: '#1F6B7A', fur2: '#124A57', face: '#9FD8E0', trim: '#D8E86A', robe: '#0F5A6E', robe2: '#0A3E4E', band: '#8CE0E8' }, // 蛟魔王：青蛟 + 水色甲
+  peng:   { fur: '#6B4A2A', fur2: '#3F2A16', face: '#F2D28A', trim: '#F2C14E', robe: '#8A5A1E', robe2: '#5A3A10', band: '#FFE08A' }, // 鹏魔王：金翅大鹏
+  shituo: { fur: '#8A6A3A', fur2: '#5A4322', face: '#E8C79A', trim: '#E8B84A', robe: '#6A4B22', robe2: '#43301A', band: '#FFD98A' }, // 狮驼王：狮鬃
+  mihou:  { fur: '#6E4A30', fur2: '#452D1C', face: '#E2B98F', trim: '#BFC8D2', robe: '#3E4A5A', robe2: '#26303C', band: '#9FB4C8' }, // 猕猴王：灰蓝甲
+  yurong: { fur: '#C8922E', fur2: '#8A5E17', face: '#F6E1B4', trim: '#FFE27A', robe: '#A8681E', robe2: '#6E4210', band: '#FFE9A8' }, // 禺狨王：金丝猴
+};
+
+function drawDemonKingArt(ctx, x, feetY, t, phase, kind) {
+  const P = DEMON_KINGS[kind] || DEMON_KINGS.niu;
+  const bob = Math.sin(t * 1.25 + phase) * 1.7;
+  ctx.save();
+  ctx.translate(x, feetY);
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.beginPath();
+  ctx.ellipse(0, 1, 21, 5.6, 0, 0, TAU);
+  ctx.fill();
+  ctx.translate(0, bob);
+
+  /* ---- 背后的翅 / 鬃毛 / 尾（按种类） ---- */
+  if (kind === 'peng') {
+    // 展开一半的金翅
+    for (const sd of [-1, 1]) {
+      ctx.save();
+      ctx.translate(sd * 9, -52);
+      ctx.rotate(sd * (0.5 + Math.sin(t * 1.6 + phase) * 0.05));
+      const wg = ctx.createLinearGradient(0, 0, sd * 30, -18);
+      wg.addColorStop(0, '#C98A2A');
+      wg.addColorStop(1, '#7A4E12');
+      ctx.fillStyle = wg;
+      ctx.beginPath();
+      ctx.moveTo(0, 4);
+      ctx.quadraticCurveTo(sd * 20, -22, sd * 34, -12);
+      ctx.quadraticCurveTo(sd * 24, -6, sd * 30, 2);
+      ctx.quadraticCurveTo(sd * 16, 4, sd * 20, 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.restore();
+    }
+  }
+  if (kind === 'jiao') {
+    // 蛟尾（从身后伸出）
+    ctx.strokeStyle = P.fur2; ctx.lineWidth = 7; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-12, -8);
+    ctx.quadraticCurveTo(-30, -6 + Math.sin(t * 2 + phase) * 4, -34, -24 + Math.sin(t * 2 + phase) * 6);
+    ctx.stroke();
+    ctx.strokeStyle = P.fur; ctx.lineWidth = 3.4;
+    ctx.beginPath();
+    ctx.moveTo(-12, -8);
+    ctx.quadraticCurveTo(-30, -6 + Math.sin(t * 2 + phase) * 4, -34, -24 + Math.sin(t * 2 + phase) * 6);
+    ctx.stroke();
+  }
+  if (kind === 'shituo') {
+    // 狮鬃
+    ctx.fillStyle = P.fur2;
+    for (let i = -7; i <= 7; i++) {
+      const a = (i / 7) * Math.PI * 0.92 - Math.PI / 2;
+      const rr0 = 15 + Math.sin(t * 1.5 + i + phase) * 1.2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * 10, -70 + Math.sin(a) * 10);
+      ctx.lineTo(Math.cos(a) * (rr0 + 9), -70 + Math.sin(a) * (rr0 + 9) - 2);
+      ctx.lineTo(Math.cos(a + 0.2) * 11, -70 + Math.sin(a + 0.2) * 11);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+  if (kind === 'yurong') {
+    // 金丝披肩毛
+    ctx.strokeStyle = P.fur; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    for (let i = -5; i <= 5; i++) {
+      const sx = i * 4.2;
+      ctx.beginPath();
+      ctx.moveTo(sx, -62);
+      ctx.quadraticCurveTo(sx + i * 0.8, -52 + Math.sin(t * 2 + i) * 1.2, sx + i * 1.1 + Math.sin(t * 2 + phase + i) * 1.5, -40);
+      ctx.stroke();
+    }
+  }
+
+  /* ---- 袍 / 甲身 ---- */
+  const rg = ctx.createLinearGradient(-20, -72, 20, 0);
+  rg.addColorStop(0, P.robe);
+  rg.addColorStop(1, P.robe2);
+  ctx.fillStyle = rg;
+  ctx.beginPath();
+  ctx.moveTo(-22, 0);
+  ctx.quadraticCurveTo(-25, -46, -12, -64);
+  ctx.lineTo(12, -64);
+  ctx.quadraticCurveTo(25, -46, 22, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke();
+  // 腰带 + 护肩甲片
+  oRR(ctx, -20, -38, 40, 7, 3, P.trim, INK, 1.1);
+  oCircle(ctx, 0, -34.5, 3.2, '#FFF3C4', INK, 1);
+  for (const sd of [-1, 1]) {
+    ctx.save();
+    ctx.translate(sd * 16, -60);
+    ctx.rotate(sd * 0.35);
+    oRR(ctx, -8, -5, 16, 12, 4, P.trim, INK, 1.2);
+    ctx.restore();
+  }
+  // 胸前交叉甲绦
+  ctx.strokeStyle = P.trim; ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(-7, -62); ctx.lineTo(0, -46); ctx.lineTo(7, -62);
+  ctx.stroke();
+  // 手（拱手/抱拳）
+  for (const sd of [-1, 1]) {
+    ctx.save();
+    ctx.translate(sd * 12, -44);
+    ctx.rotate(sd * 0.6);
+    oRR(ctx, -4.6, -3, 9.2, 20, 4.6, P.robe2, INK, 1.2);
+    ctx.restore();
+  }
+  oCircle(ctx, 0, -32, 5.4, P.face, INK, 1.2);
+
+  /* ---- 头（按种类） ---- */
+  ctx.save();
+  ctx.translate(0, -74);
+  ctx.rotate(Math.sin(t * 1.1 + phase) * 0.05);
+
+  if (kind === 'niu') {
+    // 牛：大弯角 + 方吻 + 鼻环
+    ctx.strokeStyle = '#E8D7A8'; ctx.lineWidth = 4.2; ctx.lineCap = 'round';
+    for (const sd of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(sd * 8, -6);
+      ctx.quadraticCurveTo(sd * 20, -12, sd * 15, -22);
+      ctx.stroke();
+    }
+    sph(ctx, 0, 0, 12.5, 11, P.fur, P.fur2, '#1B1411', INK, 1.5);
+    sph(ctx, 4, 6, 9, 6.4, P.face, '#D8B79A', '#9A7A5C', INK, 1.3);  // 牛吻
+    ctx.fillStyle = INK;
+    ctx.beginPath(); ctx.arc(8, 5.2, 1.2, 0, TAU); ctx.arc(11, 5.2, 1.2, 0, TAU); ctx.fill();
+    // 鼻环
+    ctx.strokeStyle = P.band; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(9.5, 9.4, 2.6, 0, TAU); ctx.stroke();
+    // 眼
+    oCircle(ctx, -2, -2, 3.2, '#FFF6DF', INK, 1.2);
+    ctx.fillStyle = '#B42222'; ctx.beginPath(); ctx.arc(-1.6, -2, 1.7, 0, TAU); ctx.fill();
+    // 耳
+    sph(ctx, -12, -1, 4, 2.6, P.fur, P.fur2, P.fur, INK, 1.1);
+    // 髻
+    ctx.fillStyle = P.fur2; ctx.beginPath(); ctx.arc(0, -11, 4.4, 0, TAU); ctx.fill();
+    ctx.strokeStyle = P.band; ctx.lineWidth = 1.4; ctx.stroke();
+  } else if (kind === 'jiao') {
+    // 蛟：龙角 + 长吻 + 颊鳍
+    ctx.strokeStyle = P.band; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    for (const sd of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(sd * 7, -7);
+      ctx.quadraticCurveTo(sd * 13, -16, sd * 10, -23);
+      ctx.moveTo(sd * 10, -15);
+      ctx.quadraticCurveTo(sd * 16, -18, sd * 17, -22);
+      ctx.stroke();
+    }
+    // 颊鳍
+    ctx.fillStyle = P.fur2;
+    for (const sd of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(sd * 10, -2);
+      ctx.quadraticCurveTo(sd * 20, -4, sd * 16, 6);
+      ctx.quadraticCurveTo(sd * 13, 2, sd * 10, 4);
+      ctx.closePath(); ctx.fill();
+    }
+    sph(ctx, 0, 0, 11.5, 10, P.fur, P.fur2, '#0A2E36', INK, 1.5);
+    sph(ctx, 3.5, 5, 9.4, 5.6, P.face, '#7FC4CE', '#4A8A96', INK, 1.2);
+    ctx.fillStyle = INK;
+    ctx.beginPath(); ctx.arc(8, 4.2, 1.1, 0, TAU); ctx.arc(11, 4.2, 1.1, 0, TAU); ctx.fill();
+    oCircle(ctx, -1.5, -2.4, 3.2, '#FFFBE8', INK, 1.2);
+    ctx.fillStyle = '#1F8A4C'; ctx.beginPath(); ctx.arc(-1, -2.4, 1.8, 0, TAU); ctx.fill();
+    // 长须
+    ctx.strokeStyle = P.band; ctx.lineWidth = 1.2;
+    for (const sd of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(sd * 10, 6);
+      ctx.quadraticCurveTo(sd * 20 + Math.sin(t * 2 + phase) * 2, 8, sd * 24 + Math.sin(t * 2 + phase) * 3, 16);
+      ctx.stroke();
+    }
+  } else if (kind === 'peng') {
+    // 鹏：鹰喙 + 凤翎冠
+    sph(ctx, 0, 0, 11.5, 11, P.fur, P.fur2, '#2A1B0C', INK, 1.5);
+    // 凤翎
+    ctx.strokeStyle = P.band; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      ctx.moveTo(i * 4, -9);
+      ctx.quadraticCurveTo(i * 8 + Math.sin(t * 2 + phase + i) * 2, -20, i * 6 + Math.sin(t * 2 + phase + i) * 3, -28);
+      ctx.stroke();
+    }
+    // 喙
+    ctx.fillStyle = '#F2B33D';
+    ctx.beginPath();
+    ctx.moveTo(7, 0.5); ctx.lineTo(20, 4.2); ctx.quadraticCurveTo(12, 9, 6, 6.5);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.1; ctx.stroke();
+    // 眼
+    oCircle(ctx, -1, -3, 3.3, '#FFF6DF', INK, 1.2);
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(-0.4, -3, 1.6, 0, TAU); ctx.fill();
+    // 眉羽
+    ctx.strokeStyle = P.fur2; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-7, -7); ctx.quadraticCurveTo(-1, -10, 5, -7); ctx.stroke();
+  } else if (kind === 'shituo') {
+    // 狮驼王：圆耳 + 宽鼻 + 虎牙
+    sph(ctx, 0, 0, 12.5, 12, P.fur, P.fur2, '#3A2A14', INK, 1.5);
+    for (const sd of [-1, 1]) sph(ctx, sd * 11, -8, 4.2, 4.2, P.fur, P.fur2, P.fur, INK, 1.2);
+    sph(ctx, 3, 5, 8.6, 6, P.face, '#D8B88A', '#A88A5E', INK, 1.2);
+    ctx.fillStyle = INK;
+    ctx.beginPath(); ctx.moveTo(5, 3.5); ctx.lineTo(9, 3.5); ctx.lineTo(7, 6); ctx.closePath(); ctx.fill();
+    // 虎牙
+    ctx.fillStyle = '#FFFDF2';
+    ctx.beginPath(); ctx.moveTo(4, 8); ctx.lineTo(5.4, 11.6); ctx.lineTo(6.6, 8); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(8, 8); ctx.lineTo(9.4, 11.6); ctx.lineTo(10.6, 8); ctx.closePath(); ctx.fill();
+    // 眼
+    oCircle(ctx, -1.5, -3, 3.3, '#FFF6DF', INK, 1.2);
+    ctx.fillStyle = '#7A4A12'; ctx.beginPath(); ctx.arc(-1, -3, 1.7, 0, TAU); ctx.fill();
+  } else {
+    // 猴王（猕猴王 / 禺狨王）：猴脸 + 头冠带
+    sph(ctx, 0, 0, 11.5, 11, P.fur, P.fur2, P.fur, INK, 1.5);
+    for (const sd of [-1, 1]) sph(ctx, sd * 11.5, -1, 3.6, 3.6, P.fur, P.fur2, P.fur, INK, 1.2);
+    // 脸盘
+    sph(ctx, 1.5, 1, 8, 7.4, P.face, '#F0D6B0', '#C6A57C', INK, 1.2);
+    // 眼
+    ctx.fillStyle = INK;
+    ctx.beginPath(); ctx.arc(-1.5, -1.6, 1.6, 0, TAU); ctx.arc(4.4, -1.6, 1.6, 0, TAU); ctx.fill();
+    // 嘴
+    ctx.strokeStyle = '#8A4B2A'; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.arc(1.6, 3.2, 3, 0.12 * Math.PI, 0.88 * Math.PI); ctx.stroke();
+    // 金箍带
+    ctx.strokeStyle = P.band; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.moveTo(-11, -6.5); ctx.quadraticCurveTo(0, -12, 11, -6.5); ctx.stroke();
+    ctx.strokeStyle = INK; ctx.lineWidth = 0.9;
+    ctx.beginPath(); ctx.moveTo(-11, -8.4); ctx.quadraticCurveTo(0, -13.8, 11, -8.4); ctx.stroke();
+    if (kind === 'yurong') {
+      // 金丝顶毛
+      ctx.strokeStyle = P.band; ctx.lineWidth = 2;
+      for (let i = -2; i <= 2; i++) {
+        ctx.beginPath(); ctx.moveTo(i * 2.4, -10.5);
+        ctx.quadraticCurveTo(i * 3 + Math.sin(t * 2 + i) * 1.4, -17, i * 2.4, -21); ctx.stroke();
+      }
+    }
+  }
+  // 眉（各王通用）
+  ctx.strokeStyle = P.fur2; ctx.lineWidth = 2; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-6, -7.5); ctx.quadraticCurveTo(-2, -10.5, 2, -7.6);
+  ctx.stroke();
+  ctx.restore();
+
+  /* ---- 武器（斜背在身后） ---- */
+  if (kind === 'niu') {
+    // 混铁棍
+    ctx.save();
+    ctx.rotate(-0.52);
+    oRR(ctx, -3, -84, 6, 96, 3, '#4A4A52', INK, 1.2);
+    oRR(ctx, -4, -88, 8, 10, 3, '#C8CDD6', INK, 1.1);
+    oRR(ctx, -4, 4, 8, 10, 3, '#C8CDD6', INK, 1.1);
+    ctx.restore();
+  } else if (kind === 'jiao') {
+    // 三叉戟
+    ctx.save();
+    ctx.translate(-16, -6); ctx.rotate(-0.24);
+    oRR(ctx, -1.8, -96, 3.6, 100, 2, '#8FE3E8', INK, 1.1);
+    ctx.strokeStyle = '#BFF3F6'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+    for (const dx of [-6, 0, 6]) { ctx.beginPath(); ctx.moveTo(dx, -96); ctx.lineTo(dx, -110); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(-6, -96); ctx.lineTo(6, -96); ctx.stroke();
+    ctx.restore();
+  } else if (kind === 'shituo') {
+    // 偃月刀
+    ctx.save();
+    ctx.translate(-16, -4); ctx.rotate(-0.2);
+    oRR(ctx, -2, -92, 4, 96, 2, '#6A4B22', INK, 1.1);
+    ctx.fillStyle = '#D6DEE6';
+    ctx.beginPath();
+    ctx.moveTo(0, -92);
+    ctx.quadraticCurveTo(20, -104, 16, -74);
+    ctx.quadraticCurveTo(10, -82, 0, -80);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.restore();
+  } else if (kind === 'mihou') {
+    // 双刀（短）
+    ctx.save();
+    ctx.translate(-15, -6); ctx.rotate(-0.3);
+    oRR(ctx, -2, -60, 4, 62, 2, '#9FB4C8', INK, 1.1);
+    ctx.restore();
+  } else if (kind === 'yurong') {
+    // 金箍短棒
+    ctx.save();
+    ctx.translate(-15, -4); ctx.rotate(-0.3);
+    oRR(ctx, -2.6, -76, 5.2, 80, 2.6, '#E8C25A', INK, 1.1);
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+export { drawWoodcutterArt, drawSageArt, drawDragonKingArt, DRAGON_PAL, drawDemonKingArt, DEMON_KINGS };

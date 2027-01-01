@@ -391,11 +391,63 @@ LEVELS_META = [
      'theme': 'underwater', 'rank': [4400, 3200, 2100], 'reward': ['item.armor'],
      'form': {'id': 'staff', 'armor': False, 'staff': True, 'cloud': True,
               'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l8', 'chapter': 'ch3', 'goalKind': 'feast',
+     'name': {'zh': '3-3 · 七圣结拜', 'en': '3-3 · Seven Sworn Brothers'},
+     'theme': 'huaguo', 'rank': [4200, 3000, 2000], 'reward': [],
+     'form': {'id': 'armor', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '美猴王', 'en': 'Handsome Monkey King'}}},
 ]
 
 
+def build_l8():
+    L = Level(100)
+    # A 山道起点
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\n打碎木箱', 'J = swing the staff\nto smash crates')
+    L.ent('peach', 6, 12); L.ent('peach', 7, 12)
+    L.ent('tree', 11, 13)
+    L.ent('crate', 8, 13); L.ent('crate', 9, 13)
+    # B 溪涧 · 兄长来会
+    L.water(19, 23, 16)
+    L.plat(20, 12, 3); L.ent('jade', 21, 10)
+    L.ground(24, 45, 13)
+    npc(L, 28, 12, 'king_niu', '贤弟！你这一身披挂，果然威风！', 'Brother! That raiment of yours is truly splendid!')
+    L.ent('crate', 25, 12)
+    L.spikes(31, 12, 1)
+    npc(L, 34, 12, 'king_jiao', '东海龙宫的好宝贝，都让你一人取来了！', 'You took the best treasures of the Dragon Palace for yourself!')
+    L.plat(36, 11, 3); L.ent('peach', 37, 9)
+    npc(L, 40, 12, 'king_peng', '听说贤弟七十二变，何不演一路给我们看？', 'They say you know seventy-two transformations — show us one!')
+    L.ent('checkpoint', 43, 12)
+    # C 云桥
+    L.water(46, 50, 16)
+    L.ent('mover', 47, 12, axis='h', range=4, speed=70, w=3)
+    L.ent('peach', 48, 10)
+    # D 松林 · 再会四位兄长
+    L.ground(51, 70, 12)
+    npc(L, 54, 11, 'king_shituo', '论酒量，我狮驼王可不服你！', 'When it comes to drinking, the Lion-Camel bows to no one!')
+    L.ent('crate', 57, 11)
+    L.spikes(60, 11, 1)
+    npc(L, 62, 11, 'king_mihou', '同是猴属，咱们更该亲近亲近！', 'We are both of the monkey kind — we should be close!')
+    L.plat(64, 10, 3); L.ent('jade', 65, 8)
+    npc(L, 68, 11, 'king_yurong', '今日如此高兴，不如就在花果山结为兄弟！', 'Such a fine day — let us swear brotherhood here on Huaguo Mountain!')
+    # E 合欢树下
+    L.water(71, 75, 16)
+    L.plat(72, 12, 3); L.ent('peach', 73, 10)
+    # F 结拜香案
+    L.ground(76, 99, 13)
+    L.ent('tree', 79, 12)
+    L.ent('heart', 81, 10)
+    L.ent('peach', 83, 12); L.ent('peach', 84, 12)
+    L.ent('crate', 86, 12)
+    sign(L, 89, 12, '结拜香案', 'The Oath Altar')
+    L.ent('goal', 93, 12)
+    L.ent('bamboo', 96, 12); L.ent('rock', 97, 12)
+    return L
+
+
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()

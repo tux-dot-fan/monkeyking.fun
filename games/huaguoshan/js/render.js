@@ -20,9 +20,33 @@ function themeOf(name) {
 export function drawBackground(ctx, t, camX, theme) {
   themeOf(theme).drawBackground(ctx, t, camX);
 }
+/* 整关瓦片的离屏缓存：静态瓦片（沙地/礁石/石砖/草皮…）只在换关时画一次，
+   之后每帧只做一次 drawImage 切片贴图；会动的瓦片（水/深渊/竹筏）仍每帧实时画。
+   软件光栅下这一项能从 ~0.2 core 降到贴图成本。 */
+let _tileCache = null;
 export function drawTiles(ctx, world, t) {
-  themeOf(world.theme).drawTiles(ctx, world, t);
+  const th = themeOf(world.theme);
+  if (!th.drawTiles) return;
+  if (!th.staticTiles) { th.drawTiles(ctx, world, t); return; }
+  if (!world.w || !world.grid) return;   // 还没加载完（标题画面）
+  const key = `${world.theme}|${world.levelIndex}|${world.level ? world.level.id : ''}`;
+  if (!_tileCache || _tileCache.key !== key) {
+    const cv = document.createElement('canvas');
+    cv.width = world.w * CFG.TILE;
+    cv.height = CFG.H;
+    const c2 = cv.getContext('2d');
+    const camSave = world.cam.x;
+    world.cam.x = 0;
+    th.drawTiles(c2, world, 0, 'static');
+    world.cam.x = camSave;
+    _tileCache = { key, cv };
+  }
+  const cam = Math.max(0, Math.round(world.cam.x));
+  if (!_tileCache.cv.width || !_tileCache.cv.height) { console.warn('tilecache empty', world.theme, world.w, world.h, CFG.T, CFG.H, _tileCache.cv.width, _tileCache.cv.height); return; }
+  ctx.drawImage(_tileCache.cv, cam, 0, CFG.W, CFG.H, 0, 0, CFG.W, CFG.H);
+  th.drawTiles(ctx, world, t, 'live');
 }
+export function invalidateTileCache() { _tileCache = null; }
 export function drawDecos(ctx, world, t) {
   themeOf(world.theme).drawDecos(ctx, world, t);
 }

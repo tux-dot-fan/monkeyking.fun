@@ -151,10 +151,13 @@ function drawTownSpike(ctx, px, py) {
   ctx.stroke();
 }
 
-function drawTownTiles(ctx, world, t) {
+function drawTownTiles(ctx, world, t, mode) {
+  // 城镇瓦片全是静态的：mode==='live' 时直接不画
+  if (mode === 'live') return;
   const cam = world.cam.x;
+  const span = mode === 'static' ? world.w * T : W;
   const x0 = Math.max(0, Math.floor(cam / T) - 1);
-  const x1 = Math.min(world.w - 1, Math.floor((cam + W) / T) + 1);
+  const x1 = Math.min(world.w - 1, Math.floor((cam + span) / T) + 1);
   for (let ty = 0; ty < world.h; ty++) {
     for (let tx = x0; tx <= x1; tx++) {
       const c = world.grid[ty][tx];
@@ -298,6 +301,7 @@ function drawEntities(ctx, world, t) {
 export const art = {
   name: 'town',
   music: 'theme',
+  staticTiles: true,
   drawBackground: drawTownBg,
   drawTiles: drawTownTiles,
   drawDecos: drawTownDecos,

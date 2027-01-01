@@ -82,6 +82,7 @@ const DICT = {
     'item.72': '七十二变',
     'item.staff': '如意金箍棒',
     'item.armor': '锁子黄金甲',
+    'item.oath': '七弟兄之盟',
     'item.cave': '水帘洞福地',
     'item.title': '称号·美猴王',
     'outro.stats': '用时 {time} · 仙桃 {peach} · 灵玉 {jade} · 得分 {score} · {rank} 级',

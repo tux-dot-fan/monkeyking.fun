@@ -3,7 +3,7 @@
 // ============================================================
 import { W, TAU, FONT, INK, rr, sparkle } from './core.js';
 import { drawMonkeyBody, drawGhost, drawKinDouYun } from './monkey.js';
-import { drawKidArt, drawElderArt, drawTudiArt, drawTurtleArt, drawSpeechBubble, drawWoodcutterArt, drawSageArt, drawDragonKingArt, DRAGON_PAL } from './people.js';
+import { drawKidArt, drawElderArt, drawTudiArt, drawTurtleArt, drawSpeechBubble, drawWoodcutterArt, drawSageArt, drawDragonKingArt, DRAGON_PAL, drawDemonKingArt } from './people.js';
 import { T as tr, t as trs, getLang } from '../i18n.js';
 import { clamp } from '../engine.js';
 
@@ -739,7 +739,8 @@ function drawNpc(ctx, e, t, cam, world) {
   ctx.fill();
   ctx.restore();
 
-  if (DRAGON_PAL[e.variant]) drawDragonKingArt(ctx, x, y, t, e.seed * 6, DRAGON_PAL[e.variant]);
+  if (e.variant && e.variant.startsWith('king_')) drawDemonKingArt(ctx, x, y, t, e.seed * 6, e.variant.slice(5));
+  else if (DRAGON_PAL[e.variant]) drawDragonKingArt(ctx, x, y, t, e.seed * 6, DRAGON_PAL[e.variant]);
   else if (e.variant === 'turtle') drawTurtleArt(ctx, x, y, t, e.seed * 6);
   else if (e.variant === 'woodcutter') drawWoodcutterArt(ctx, x, y, t, e.seed * 6);
   else if (e.variant === 'sage') drawSageArt(ctx, x, y, t, e.seed * 6);
