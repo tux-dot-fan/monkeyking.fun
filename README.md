@@ -31,17 +31,20 @@ python3 -m http.server 8099 --bind 127.0.0.1     # 站点
 # 游戏： http://127.0.0.1:8099/games/huaguoshan/
 ```
 
-## 部署（Cloudflare Pages）
+## 部署（Cloudflare Worker + Workers Builds，push 即自动部署）
 
 | 项 | 值 |
 |---|---|
-| 分支 | `master`（仓库根即部署根） |
-| Build command | 留空 |
-| Build output directory | `/` |
-| 环境变量 | `ORIGIN_HOST`（把留言系统回源到老服务器，例如 `http://origin.monkeyking.fun`） |
-| Custom domains | `monkeyking.fun`、`www.monkeyking.fun` |
+| Worker 名 | `monkeyking-fun`（https://monkeyking-fun.dean-sinaean.workers.dev） |
+| 触发分支 | `master`（仓库根即部署根，Build command 留空，Deploy command `npx wrangler deploy`） |
+| 配置 | `wrangler.jsonc`（`assets.directory = "."`，`_headers` / `_redirects` / `404.html` 原生生效） |
+| 回源 | `worker.js` 把 `/remark42 /api /auth /web /img /upload` 前缀转发到 `ORIGIN_HOST`（在 `wrangler.jsonc` 的 `vars` 改） |
+| `.assetsignore` | 排除 `.git`、`.wrangler`、`tools/`、`README.md`、`functions/` 等非站点文件 |
 
-DNS：`origin` A 记录指向老服务器 IP（灰云，不代理），供中间件回源 Remark42。
+改完内容 `git push origin master` 后，Cloudflare Workers Builds 会自动跑 `npx wrangler deploy`（约 30 秒），无需手动部署。
+
+备注：`functions/_middleware.js` 是老的 Pages 中间件，Workers 下不再使用（等价逻辑已搬进 `worker.js`）。
+DNS：`origin` A 记录指向老服务器 IP（灰云，不代理），供 `worker.js` 回源 Remark42。
 
 ## 改内容之后
 
