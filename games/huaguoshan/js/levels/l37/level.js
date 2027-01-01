@@ -39,11 +39,11 @@ export const LEVEL = {
   "                                                                                                ",
   "                                                                                                ",
   "                                                                                                ",
-  "                                                                                                ",
   "                                                            ===                                 ",
-  "                           ===               ===                ^                 ===           ",
-  "                               ^          ===  ==GGGGGGGGGGGGGGGGGGGGGGGG                 ^     ",
-  "                 GGGGGGGGGGGGGGGGGGGGGGGG        ########################GGGGGGGGGGGGGGGGGGGGGGG",
+  "                           ===                                  ^                               ",
+  "                               ^             === GGGGGGGGGGGGGGGGGGGGGGGG         ===           ",
+  "                     GGGGGGGGGGGGGGGGGGGG ===  ==########################G                ^     ",
+  "                 GGGG####################        #########################GGGGGGGGGGGGGGGGGGGGGG",
   "GGGGGGGGGGGGGGGGG########################        ###############################################",
   "#########################################        ###############################################",
   "#########################################~~~~~~~~###############################################",
@@ -102,27 +102,27 @@ export const LEVEL = {
   {
    "type": "walker",
    "x": 23,
-   "y": 12
+   "y": 11
   },
   {
    "type": "crate",
    "x": 26,
-   "y": 12
+   "y": 11
   },
   {
    "type": "walker",
    "x": 34,
-   "y": 12
+   "y": 11
   },
   {
    "type": "peach",
    "x": 28,
-   "y": 9
+   "y": 8
   },
   {
    "type": "checkpoint",
    "x": 39,
-   "y": 12
+   "y": 11
   },
   {
    "type": "bamboo",
@@ -132,7 +132,7 @@ export const LEVEL = {
   {
    "type": "bamboo",
    "x": 37,
-   "y": 12
+   "y": 11
   },
   {
    "type": "jade",
@@ -147,47 +147,47 @@ export const LEVEL = {
   {
    "type": "walker",
    "x": 52,
-   "y": 11
+   "y": 10
   },
   {
    "type": "flyer",
    "x": 56,
-   "y": 9
+   "y": 8
   },
   {
    "type": "crate",
    "x": 59,
-   "y": 11
+   "y": 10
   },
   {
    "type": "walker",
    "x": 68,
-   "y": 11
+   "y": 10
   },
   {
    "type": "peach",
    "x": 61,
-   "y": 8
+   "y": 7
   },
   {
    "type": "checkpoint",
    "x": 71,
-   "y": 11
+   "y": 10
   },
   {
    "type": "bamboo",
    "x": 51,
-   "y": 11
+   "y": 10
   },
   {
    "type": "bamboo",
    "x": 70,
-   "y": 11
+   "y": 10
   },
   {
    "type": "heart",
    "x": 65,
-   "y": 9
+   "y": 8
   },
   {
    "type": "npc",

@@ -96,3 +96,12 @@
 8. 新角色立绘：`js/art/people.js`（牛魔王/鬼差/阎罗/太白金星/天马/巨灵神/哪吒…）
 9. 新敌人逻辑：`js/entities.js` + `js/art/entities.js`（鬼卒、boss）
 10. 新 theme 渲染：`js/render.js` + `js/levels/<关卡>/art.js`（underworld / heaven）
+
+---
+
+## 2026-01 修复批（用户反馈：地图重复 / 看不见的怪 / 没声音的曲目）
+
+1. **看不见的怪**：`js/levels/l2/art.js`（海上主题，派生 15 关）与 `js/levels/l4/art.js`（城镇主题，派生 25 关）的 `drawEntities` switch 里没有 `case 'walker'` / `case 'flyer'`，46 关的敌人在画面上完全不存在（碰到照样掉血）。已补 `E.drawWalker` / `E.drawFlyer`，l4 补 `E.drawMover`，l2 终点加 `E.drawGoal` 兜底。CDP 审计（逐实体对比画/不画像素）从 46 关不可见 → 0。
+2. **地图重复**：全 106 关原来只有 52 种地形，最长一组 12 关完全同一张图。新增 `_big_varied()`（l69–l101 每关按 seed 生成：三段地面 13/14 行、两道 2~3 格涧随机位置、段内 1 格凸台随机位置、平台/掉落随机、清掉半空尖刺）与 `_shift_zones()`（早期重复批按段整体错层 1–2 格，实体跟走，含水列不动、首末段不动；`tools/shift_override.json` 记录机器人能通过的错层组合）。**106 关 = 106 种地形，0 重复**。
+3. **曲目**：`js/music.js` 原来只有 huaguo / sea 两首，其余 45 关 `music: 'theme'` 回落到引擎里 4 小节的淡默认旋律。新增四首循环曲 `town`（琵琶+堂鼓 96BPM）/ `garden`（古筝+碰铃 84BPM）/ `march`（笛+小鼓 104BPM）/ `dusk`（钟磬 76BPM），在 `js/levels/index.js` 末尾给所有还挂在 `'theme'` 的主题按序分配，106 关全部有专属 BGM。
+4. **回归**：全 106 关自动试玩 104 过（l1 教关卡历史遗留过不去、l17 经 override 通过）；3D 端 level.js 已同步。

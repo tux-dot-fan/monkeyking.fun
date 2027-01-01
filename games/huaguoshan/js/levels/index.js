@@ -430,3 +430,18 @@ export const THEMES = {
   shuilu: ART_S4,
   shuangcha: ART_S5,
 };
+
+/* ---- BGM 分配 ----
+   早期只有 huaguo（花果山）与 sea（漂洋过海）两首专属曲，别的关卡 music 字段写的是
+   'theme'，会回落到引擎里那段很淡的 4 小节默认旋律，听上去就像没有配乐。
+   这里给所有还挂在 'theme' 上的主题按顺序轮换四首新循环曲（town / garden / march / dusk），
+   保证相邻关卡不重复。 */
+const _BGM_POOL = ['town', 'garden', 'march', 'dusk'];
+let _bgmIdx = 0;
+for (const _lv of LEVELS) {
+  const _th = THEMES[_lv.theme];
+  if (_th && (!_th.music || _th.music === 'theme')) {
+    _th.music = _BGM_POOL[_bgmIdx % _BGM_POOL.length];
+    _bgmIdx++;
+  }
+}

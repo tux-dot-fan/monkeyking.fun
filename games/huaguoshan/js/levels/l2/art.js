@@ -464,6 +464,9 @@ function drawSageGate(ctx, e, t, cam) {
   }
 }
 
+/* 子主题（派生自本主题的关卡）自带终点美术时不会走到这里；此处给一个通用兜底，避免终点不可见 */
+function drawGoalFallback(ctx, e, t, cam) { E.drawGoal(ctx, e, t, cam); }
+
 /* ---------- 实体分发 ---------- */
 function drawEntities(ctx, world, t) {
   const cam = world.cam.x;
@@ -473,6 +476,8 @@ function drawEntities(ctx, world, t) {
     const margin = e.kind === 'goal' ? 220 : 90;
     if (e.x + e.w < cam - margin || e.x > cam + W + margin) continue;
     switch (e.kind) {
+      case 'walker': E.drawWalker(ctx, e, t, cam); break;
+      case 'flyer': E.drawFlyer(ctx, e, t, cam); break;
       case 'peach': E.drawPeach(ctx, e, t, cam); break;
       case 'jade': E.drawJade(ctx, e, t, cam); break;
       case 'heart': E.drawHeartPickup(ctx, e, t, cam); break;
@@ -480,6 +485,7 @@ function drawEntities(ctx, world, t) {
       case 'checkpoint': E.drawCheckpoint(ctx, e, t, cam); break;
       case 'goal':
         if ((world.level && world.level.goalKind) === 'saint') drawSageGate(ctx, e, t, cam);
+        else if ((world.level && world.level.goalKind) !== 'pier') drawGoalFallback(ctx, e, t, cam);
         else drawPier(ctx, e, t, cam);
         break;
       case 'sign': E.drawSign(ctx, e, t, cam); break;

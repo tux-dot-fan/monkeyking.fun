@@ -38,12 +38,12 @@ export const LEVEL = {
   "                                                                                                                                      ",
   "                                                                                                                                      ",
   "                                                                                                                                      ",
-  "                                                                                                                                      ",
   "                                                                            ==== ===    ====                                          ",
-  "                        ====      ===                                           ^                                  ====               ",
-  "                                      ^                                                                                               ",
-  "                                                   === ===   GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG  === ===                            ",
-  "                   GGGGGGGGGGGGGGGGGGGGGGGGGGGGGG            ####################################          GGGGGGGGGGGGGGGGGGGGGGGGGGG",
+  "                                  ===                                           ^                                                     ",
+  "                        ====          ^                                                                            ====               ",
+  "                                                             GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG                                     ",
+  "                                  GGGGGGGGGGGGGGG  === ===   ####################################  === ===                            ",
+  "                   GGGGGGGGGGGGGGG###############            ####################################          GGGGGGGGGGGGGGGGGGGGGGGGGGG",
   "GGGGGGGGGGGGGGGGGGG##############################            ####################################          ###########################",
   "#################################################            ####################################          ###########################",
   "################################################# ~~~~~~~~~~ #################################### ~~~~~~~~~###########################",
@@ -122,27 +122,27 @@ export const LEVEL = {
   {
    "type": "peach",
    "x": 35,
-   "y": 8
+   "y": 7
   },
   {
    "type": "walker",
    "x": 37,
-   "y": 11
+   "y": 10
   },
   {
    "type": "flyer",
    "x": 38,
-   "y": 9
+   "y": 8
   },
   {
    "type": "walker",
    "x": 40,
-   "y": 11
+   "y": 10
   },
   {
    "type": "walker",
    "x": 43,
-   "y": 11
+   "y": 10
   },
   {
    "type": "jade",
@@ -152,7 +152,7 @@ export const LEVEL = {
   {
    "type": "checkpoint",
    "x": 45,
-   "y": 12
+   "y": 11
   },
   {
    "type": "jade",
@@ -167,87 +167,87 @@ export const LEVEL = {
   {
    "type": "flyer",
    "x": 65,
-   "y": 8
+   "y": 7
   },
   {
    "type": "walker",
    "x": 67,
-   "y": 10
-  },
-  {
-   "type": "walker",
-   "x": 70,
-   "y": 10
-  },
-  {
-   "type": "walker",
-   "x": 73,
-   "y": 10
-  },
-  {
-   "type": "crate",
-   "x": 75,
-   "y": 10
-  },
-  {
-   "type": "peach",
-   "x": 75,
    "y": 9
   },
   {
    "type": "walker",
+   "x": 70,
+   "y": 9
+  },
+  {
+   "type": "walker",
+   "x": 73,
+   "y": 9
+  },
+  {
+   "type": "crate",
+   "x": 75,
+   "y": 9
+  },
+  {
+   "type": "peach",
+   "x": 75,
+   "y": 8
+  },
+  {
+   "type": "walker",
    "x": 77,
-   "y": 10
+   "y": 9
   },
   {
    "type": "bamboo",
    "x": 80,
-   "y": 10
+   "y": 9
   },
   {
    "type": "peach",
    "x": 82,
-   "y": 7
+   "y": 6
   },
   {
    "type": "walker",
    "x": 84,
-   "y": 10
+   "y": 9
   },
   {
    "type": "flyer",
    "x": 85,
-   "y": 8
+   "y": 7
   },
   {
    "type": "walker",
    "x": 87,
-   "y": 10
+   "y": 9
   },
   {
    "type": "walker",
    "x": 90,
-   "y": 10
+   "y": 9
   },
   {
    "type": "heart",
    "x": 72,
-   "y": 8
+   "y": 7
   },
   {
    "type": "jade",
    "x": 77,
-   "y": 7
+   "y": 6
   },
   {
    "type": "peach",
    "x": 89,
-   "y": 7
+   "y": 6
   },
   {
    "type": "checkpoint",
    "x": 92,
-   "y": 11
+   "y": 10
   },
   {
    "type": "peach",

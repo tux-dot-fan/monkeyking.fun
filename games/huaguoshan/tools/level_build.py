@@ -14,6 +14,7 @@
 设计约束: 单跳 83px（垂直只能跨 2 格=64px）；满跳水平 ~145px；2 格高平台水平容错 ~107px
 """
 import json
+import random
 import os
 import sys
 
@@ -4864,1364 +4865,359 @@ def build_l68():
     return L
 
 
+# ---------------------------------------------------------------------------
+#  可变大关地形生成器（第62回以后：每关地形由 seed 决定，避免"所有大关一张图"）
+# ---------------------------------------------------------------------------
+def _big_varied(L, width, seed, goal_x, sign_zh, sign_en, npc_zh, npc_en, tsign_zh, tsign_en):
+    """按 seed 生成一条与其它关卡不同的地形：
+       三段地面高度不同 + 两道 2~3 格涧，段内再插入凸台/凹坑/台阶与随机平台、怪物。
+       tools/varied_override.json 可以给某关指定 seed 偏移（首选种子机器人过不去时换下一组）。"""
+    try:
+        _vo = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'varied_override.json')))
+    except Exception:
+        _vo = {}
+    seed = seed + int(_vo.get(str(seed), 0))
+    rnd = random.Random(seed * 131 + width * 17)
+
+    def zi(lo, hi):
+        return rnd.randint(lo, hi)
+
+    h0 = 14
+    h1 = rnd.choice([13, 14])
+    h2 = rnd.choice([13, 14])
+    h3 = 13
+
+    a = int(width * 0.28) + zi(0, 10)      # 第一道涧起点前
+    w1 = rnd.choice([2, 2, 3])
+    b = int(width * 0.56) + zi(0, 14)      # 第二道涧起点前
+    w2 = rnd.choice([2, 2, 3])
+    s1 = (0, a)
+    s2 = (a + w1 + 1, b)
+    s3 = (b + w2 + 1, width - 1)
+
+    L.ground(s1[0], s1[1], h0)
+    L.water(a + 1, a + w1, 16)
+    L.ground(s2[0], s2[1], h1)
+    L.water(b + 1, b + w2, 16)
+    L.ground(s3[0], s3[1], h3)
+
+    # 起段
+    L.ent('player', 2, h0 - 1)
+    sign(L, 4, h0 - 1, sign_zh, sign_en)
+
+    # 段内只做「1 格高的短凸台」——不做凹坑、不做多格台阶：
+    # 凹坑/台阶一旦贴着涧口就会变成跳不过去的组合（机器人反复摔死）。
+    def decorate(seg, h):
+        x0, x1 = seg
+        span = x1 - x0
+        if span < 34:
+            return
+        for _ in range(2):
+            bw = rnd.randint(3, 5)
+            lo = x0 + 10
+            hi = max(lo + 1, x1 - bw - 6)
+            bx = rnd.randint(lo, hi)
+            L.ground(bx, bx + bw - 1, h - 1)
+            L.plat(bx + 1, h - 4, 3)
+            L.ent(rnd.choice(['peach', 'jade']), bx + 2, h - 6)
+
+    decorate(s1, h0)
+    decorate(s2, h1)
+    decorate(s3, h3)
+
+    # 实体：每段用自己的高度和 seed
+    _fill(L, 5, s1[1] - 2, h0 - 1, seed + 1)
+    _fill(L, s2[0] + 2, s2[1] - 2, h1 - 1, seed + 2)
+    _fill(L, s3[0] + 2, goal_x - 12, h3 - 1, seed + 3)
+
+    # 涧上方的落脚平台（涧 3 格时才放）
+    if w1 == 3:
+        L.plat(a + 1, h0 - 2, 1)
+    if w2 == 3:
+        L.plat(b + 1, h1 - 2, 1)
+
+    # 存档点：两段末各一个
+    L.ent('checkpoint', s1[1] - 3, h0 - 1)
+    L.ent('checkpoint', s2[1] - 3, h1 - 1)
+
+    # 中段生命 / 高台
+    mx = (s2[0] + s2[1]) // 2
+    L.ent('heart', mx, h1 - 4)
+    L.plat(mx + 6, h1 - 5, 4)
+    L.ent('jade', mx + 7, h1 - 6)
+    L.plat(mx - 10, h1 - 4, 4)
+    L.ent('peach', mx - 9, h1 - 5)
+
+    # 末段：土地 + 终点
+    npc(L, s3[0] + 5, h3 - 1, 'tudi', npc_zh, npc_en)
+    L.ent('peach', goal_x - 13, h3 - 1); L.ent('peach', goal_x - 12, h3 - 1)
+    L.plat(goal_x - 15, h3 - 3, 4); L.ent('jade', goal_x - 14, h3 - 5)
+    L.ent('checkpoint', goal_x - 6, h3 - 1)
+    L.ent('heart', goal_x - 9, h3 - 4)
+    sign(L, goal_x - 4, h3 - 1, tsign_zh, tsign_en)
+    L.ent('goal', goal_x, h3 - 1)
+    L.ent('tree', s3[0] + 1, h3 - 1); L.ent('tree', width - 1, h3 - 1)
+
+    # `_fill` 会在半空放尖刺（row-1 是地面上一格的上一格），机器人躲避跳跃时反复撞死，
+    # 这里统一清掉尖刺；这些关卡靠小妖提供威胁就够了。
+    for _row in L.grid:
+        for _i, _c in enumerate(_row):
+            if _c == '^':
+                _row[_i] = ' '
+    return L
+
+
 def build_l69():
     """62-1 · 金光寺（第62回） —— 172 格大关"""
     L = Level(172)
-    L.ground(0, 18, 14)
-    L.ent('player', 2, 13)
-    sign(L, 4, 13, 'J 挥九环锡杖\\n祭赛国金光寺', 'J = swing the nine-ring staff')
-    _fill(L, 5, 17, 13, 1)
-    # 第一段
-    L.ground(19, 48, 13)
-    _fill(L, 20, 47, 12, 2)
-    L.plat(24, 10, 4); L.ent('jade', 25, 8)
-    L.ent('checkpoint', 45, 12)
-    # 涧（3 格跨度）
-    L.water(50, 59, 16)
-    L.plat(51, 12, 3); L.ent('jade', 52, 10)
-    L.plat(55, 12, 3); L.ent('peach', 56, 10)
-    # 中段
-    L.ground(61, 96, 12)
-    _fill(L, 62, 95, 11, 3)
-    L.ent('heart', 72, 8)
-    L.plat(76, 9, 4); L.ent('jade', 77, 7)
-    L.plat(88, 9, 4); L.ent('peach', 89, 7)
-    L.ent('checkpoint', 92, 11)
-    # 第二道涧
-    L.water(98, 106, 16)
-    L.plat(99, 12, 3); L.ent('peach', 100, 10)
-    L.plat(103, 12, 3); L.ent('jade', 104, 10)
-    # 末段
-    L.ground(107, 171, 13)
-    _fill(L, 109, 158, 12, 4)
-    npc(L, 111, 12, 'tudi', '祭赛国金光寺的舍利子被盗，国王却把罪加在众僧头上。塔有十三层，你师父今夜要去扫塔。', 'The relic of Jin Guang Temple in Jisai Kingdom was stolen, and the king lays the blame on the monks. The pagoda has thirteen storeys, and your master means to sweep it tonight.')
-    L.ent('peach', 155, 12); L.ent('peach', 156, 12)
-    L.plat(153, 10, 4); L.ent('jade', 154, 8)
-    L.ent('checkpoint', 162, 12)
-    L.ent('heart', 159, 9)
-    sign(L, 164, 12, '祭赛国 · 金光寺', 'Jisai Kingdom · Jin Guang Temple')
-    L.ent('goal', 168, 12)
-    L.ent('tree', 108, 12); L.ent('tree', 171, 12)
-    return L
-
+    return _big_varied(L, 172, 69, 168, 'J 挥九环锡杖\\n祭赛国金光寺', 'J = swing the nine-ring staff', '祭赛国金光寺的舍利子被盗，国王却把罪加在众僧头上。塔有十三层，你师父今夜要去扫塔。', 'The relic of Jin Guang Temple in Jisai Kingdom was stolen, and the king lays the blame on the monks. The pagoda has thirteen storeys, and your master means to sweep it tonight.', '祭赛国 · 金光寺', 'Jisai Kingdom · Jin Guang Temple')
 
 def build_l70():
     """62-2 · 碧波潭（第62-63回） —— 174 格大关"""
     L = Level(174)
-    L.ground(0, 18, 14)
-    L.ent('player', 2, 13)
-    sign(L, 4, 13, 'J 挥金箍棒\\n乱石山碧波潭', 'J = swing the golden staff')
-    _fill(L, 5, 17, 13, 1)
-    # 第一段
-    L.ground(19, 48, 13)
-    _fill(L, 20, 47, 12, 2)
-    L.plat(24, 10, 4); L.ent('jade', 25, 8)
-    L.ent('checkpoint', 45, 12)
-    # 涧（3 格跨度）
-    L.water(50, 59, 16)
-    L.plat(51, 12, 3); L.ent('jade', 52, 10)
-    L.plat(55, 12, 3); L.ent('peach', 56, 10)
-    # 中段
-    L.ground(61, 96, 12)
-    _fill(L, 62, 95, 11, 3)
-    L.ent('heart', 72, 8)
-    L.plat(76, 9, 4); L.ent('jade', 77, 7)
-    L.plat(88, 9, 4); L.ent('peach', 89, 7)
-    L.ent('checkpoint', 92, 11)
-    # 第二道涧
-    L.water(98, 106, 16)
-    L.plat(99, 12, 3); L.ent('peach', 100, 10)
-    L.plat(103, 12, 3); L.ent('jade', 104, 10)
-    # 末段
-    L.ground(107, 173, 13)
-    _fill(L, 109, 160, 12, 4)
-    npc(L, 111, 12, 'tudi', '偷宝的是乱石山碧波潭的万圣龙王，还有个九头虫。那妖怪九个头、九张口，须得小心。', 'The thieves are the Dragon King of Bibo Pool on Luanshi Mountain and a nine-headed worm. Nine heads and nine mouths — be careful.')
-    L.ent('peach', 157, 12); L.ent('peach', 158, 12)
-    L.plat(155, 10, 4); L.ent('jade', 156, 8)
-    L.ent('checkpoint', 164, 12)
-    L.ent('heart', 161, 9)
-    sign(L, 166, 12, '乱石山 · 碧波潭', 'Luanshi Mountain · Bibo Pool')
-    L.ent('goal', 170, 12)
-    L.ent('tree', 108, 12); L.ent('tree', 173, 12)
-    return L
-
+    return _big_varied(L, 174, 70, 170, 'J 挥金箍棒\\n乱石山碧波潭', 'J = swing the golden staff', '偷宝的是乱石山碧波潭的万圣龙王，还有个九头虫。那妖怪九个头、九张口，须得小心。', 'The thieves are the Dragon King of Bibo Pool on Luanshi Mountain and a nine-headed worm. Nine heads and nine mouths — be careful.', '乱石山 · 碧波潭', 'Luanshi Mountain · Bibo Pool')
 
 def build_l71():
     """63-1 · 二郎助战（第63回） —— 176 格大关"""
     L = Level(176)
-    L.ground(0, 18, 14)
-    L.ent('player', 2, 13)
-    sign(L, 4, 13, 'J 挥金箍棒\\n二郎真君到', 'J = swing the golden staff')
-    _fill(L, 5, 17, 13, 1)
-    # 第一段
-    L.ground(19, 48, 13)
-    _fill(L, 20, 47, 12, 2)
-    L.plat(24, 10, 4); L.ent('jade', 25, 8)
-    L.ent('checkpoint', 45, 12)
-    # 涧（3 格跨度）
-    L.water(50, 59, 16)
-    L.plat(51, 12, 3); L.ent('jade', 52, 10)
-    L.plat(55, 12, 3); L.ent('peach', 56, 10)
-    # 中段
-    L.ground(61, 96, 12)
-    _fill(L, 62, 95, 11, 3)
-    L.ent('heart', 72, 8)
-    L.plat(76, 9, 4); L.ent('jade', 77, 7)
-    L.plat(88, 9, 4); L.ent('peach', 89, 7)
-    L.ent('checkpoint', 92, 11)
-    # 第二道涧
-    L.water(98, 106, 16)
-    L.plat(99, 12, 3); L.ent('peach', 100, 10)
-    L.plat(103, 12, 3); L.ent('jade', 104, 10)
-    # 末段
-    L.ground(107, 175, 13)
-    _fill(L, 109, 162, 12, 4)
-    npc(L, 111, 12, 'tudi', '二郎神的哮天犬咬了九头虫一个头，那妖怪逃往北海去了。舍利子可以拿回去还塔了。', "Erlang's hound bit off one of the nine heads and the demon fled north. The relic may now be carried back to the pagoda.")
-    L.ent('peach', 159, 12); L.ent('peach', 160, 12)
-    L.plat(157, 10, 4); L.ent('jade', 158, 8)
-    L.ent('checkpoint', 166, 12)
-    L.ent('heart', 163, 9)
-    sign(L, 168, 12, '碧波潭 · 舍利归塔', 'Bibo Pool · The Relic Returns')
-    L.ent('goal', 172, 12)
-    L.ent('tree', 108, 12); L.ent('tree', 175, 12)
-    return L
-
+    return _big_varied(L, 176, 71, 172, 'J 挥金箍棒\\n二郎真君到', 'J = swing the golden staff', '二郎神的哮天犬咬了九头虫一个头，那妖怪逃往北海去了。舍利子可以拿回去还塔了。', "Erlang's hound bit off one of the nine heads and the demon fled north. The relic may now be carried back to the pagoda.", '碧波潭 · 舍利归塔', 'Bibo Pool · The Relic Returns')
 
 def build_l72():
     """64-1 · 木仙庵（第64回） —— 178 格大关"""
     L = Level(178)
-    L.ground(0, 18, 14)
-    L.ent('player', 2, 13)
-    sign(L, 4, 13, 'J 挥九环锡杖\\n八百里荆棘', 'J = swing the nine-ring staff')
-    _fill(L, 5, 17, 13, 1)
-    # 第一段
-    L.ground(19, 48, 13)
-    _fill(L, 20, 47, 12, 2)
-    L.plat(24, 10, 4); L.ent('jade', 25, 8)
-    L.ent('checkpoint', 45, 12)
-    # 涧（3 格跨度）
-    L.water(50, 59, 16)
-    L.plat(51, 12, 3); L.ent('jade', 52, 10)
-    L.plat(55, 12, 3); L.ent('peach', 56, 10)
-    # 中段
-    L.ground(61, 96, 12)
-    _fill(L, 62, 95, 11, 3)
-    L.ent('heart', 72, 8)
-    L.plat(76, 9, 4); L.ent('jade', 77, 7)
-    L.plat(88, 9, 4); L.ent('peach', 89, 7)
-    L.ent('checkpoint', 92, 11)
-    # 第二道涧
-    L.water(98, 106, 16)
-    L.plat(99, 12, 3); L.ent('peach', 100, 10)
-    L.plat(103, 12, 3); L.ent('jade', 104, 10)
-    # 末段
-    L.ground(107, 177, 13)
-    _fill(L, 109, 164, 12, 4)
-    npc(L, 111, 12, 'tudi', '这八百里荆棘岭，路都没了。八戒有力气，叫他筑开路走。岭上那座木仙庵，住着几位吟诗的老者。', "Eight hundred li of thorny ridge — there is no road left. Bajie has the strength; let him clear a path. In the Wood Immortals' Hermitage beyond live several old men who love to trade verses.")
-    L.ent('peach', 161, 12); L.ent('peach', 162, 12)
-    L.plat(159, 10, 4); L.ent('jade', 160, 8)
-    L.ent('checkpoint', 168, 12)
-    L.ent('heart', 165, 9)
-    sign(L, 170, 12, '荆棘岭 · 木仙庵', "Thorn Ridge · The Wood Immortals' Hermitage")
-    L.ent('goal', 174, 12)
-    L.ent('tree', 108, 12); L.ent('tree', 177, 12)
-    return L
-
+    return _big_varied(L, 178, 72, 174, 'J 挥九环锡杖\\n八百里荆棘', 'J = swing the nine-ring staff', '这八百里荆棘岭，路都没了。八戒有力气，叫他筑开路走。岭上那座木仙庵，住着几位吟诗的老者。', "Eight hundred li of thorny ridge — there is no road left. Bajie has the strength; let him clear a path. In the Wood Immortals' Hermitage beyond live several old men who love to trade verses.", '荆棘岭 · 木仙庵', "Thorn Ridge · The Wood Immortals' Hermitage")
 
 def build_l73():
     """65-1 · 小雷音寺（第65回） —— 180 格大关"""
     L = Level(180)
-    L.ground(0, 18, 14)
-    L.ent('player', 2, 13)
-    sign(L, 4, 13, 'J 挥金箍棒\\n雷音寺前', 'J = swing the golden staff')
-    _fill(L, 5, 17, 13, 1)
-    # 第一段
-    L.ground(19, 48, 13)
-    _fill(L, 20, 47, 12, 2)
-    L.plat(24, 10, 4); L.ent('jade', 25, 8)
-    L.ent('checkpoint', 45, 12)
-    # 涧（3 格跨度）
-    L.water(50, 59, 16)
-    L.plat(51, 12, 3); L.ent('jade', 52, 10)
-    L.plat(55, 12, 3); L.ent('peach', 56, 10)
-    # 中段
-    L.ground(61, 96, 12)
-    _fill(L, 62, 95, 11, 3)
-    L.ent('heart', 72, 8)
-    L.plat(76, 9, 4); L.ent('jade', 77, 7)
-    L.plat(88, 9, 4); L.ent('peach', 89, 7)
-    L.ent('checkpoint', 92, 11)
-    # 第二道涧
-    L.water(98, 106, 16)
-    L.plat(99, 12, 3); L.ent('peach', 100, 10)
-    L.plat(103, 12, 3); L.ent('jade', 104, 10)
-    # 末段
-    L.ground(107, 179, 13)
-    _fill(L, 109, 166, 12, 4)
-    npc(L, 111, 12, 'tudi', '前面一座寺院，金顶红柱，匾上写着小雷音寺。你一眼就知那佛是假的——但要小心他的金铙。', "A temple stands ahead, gold roof and red pillars, its tablet reading 'Lesser Thunder Monastery'. You can see at once the Buddha is false — but beware his golden cymbals.")
-    L.ent('peach', 163, 12); L.ent('peach', 164, 12)
-    L.plat(161, 10, 4); L.ent('jade', 162, 8)
-    L.ent('checkpoint', 170, 12)
-    L.ent('heart', 167, 9)
-    sign(L, 172, 12, '小雷音寺', 'The Lesser Thunder Monastery')
-    L.ent('goal', 176, 12)
-    L.ent('tree', 108, 12); L.ent('tree', 179, 12)
-    return L
-
+    return _big_varied(L, 180, 73, 176, 'J 挥金箍棒\\n雷音寺前', 'J = swing the golden staff', '前面一座寺院，金顶红柱，匾上写着小雷音寺。你一眼就知那佛是假的——但要小心他的金铙。', "A temple stands ahead, gold roof and red pillars, its tablet reading 'Lesser Thunder Monastery'. You can see at once the Buddha is false — but beware his golden cymbals.", '小雷音寺', 'The Lesser Thunder Monastery')
 
 def build_l74():
     """66-1 · 弥勒收黄眉（第66回） —— 182 格大关"""
     L = Level(182)
-    L.ground(0, 18, 14)
-    L.ent('player', 2, 13)
-    sign(L, 4, 13, 'J 挥金箍棒\\n瓜田设局', 'J = swing the golden staff')
-    _fill(L, 5, 17, 13, 1)
-    # 第一段
-    L.ground(19, 48, 13)
-    _fill(L, 20, 47, 12, 2)
-    L.plat(24, 10, 4); L.ent('jade', 25, 8)
-    L.ent('checkpoint', 45, 12)
-    # 涧（3 格跨度）
-    L.water(50, 59, 16)
-    L.plat(51, 12, 3); L.ent('jade', 52, 10)
-    L.plat(55, 12, 3); L.ent('peach', 56, 10)
-    # 中段
-    L.ground(61, 96, 12)
-    _fill(L, 62, 95, 11, 3)
-    L.ent('heart', 72, 8)
-    L.plat(76, 9, 4); L.ent('jade', 77, 7)
-    L.plat(88, 9, 4); L.ent('peach', 89, 7)
-    L.ent('checkpoint', 92, 11)
-    # 第二道涧
-    L.water(98, 106, 16)
-    L.plat(99, 12, 3); L.ent('peach', 100, 10)
-    L.plat(103, 12, 3); L.ent('jade', 104, 10)
-    # 末段
-    L.ground(107, 181, 13)
-    _fill(L, 109, 168, 12, 4)
-    npc(L, 111, 12, 'tudi', '弥勒佛祖来了，化作瓜农。那黄眉大王原是他座下司磬的童儿，偷了人种袋与狼牙棒下界。', 'Maitreya has come, dressed as a melon grower. That Yellow-Brow King was his own bell-keeper, who stole the seed bag and the wolf-tooth club and came down here.')
-    L.ent('peach', 165, 12); L.ent('peach', 166, 12)
-    L.plat(163, 10, 4); L.ent('jade', 164, 8)
-    L.ent('checkpoint', 172, 12)
-    L.ent('heart', 169, 9)
-    sign(L, 174, 12, '瓜田 · 收黄眉', 'The Melon Field · Yellow-Brow Taken')
-    L.ent('goal', 178, 12)
-    L.ent('tree', 108, 12); L.ent('tree', 181, 12)
-    return L
-
+    return _big_varied(L, 182, 74, 178, 'J 挥金箍棒\\n瓜田设局', 'J = swing the golden staff', '弥勒佛祖来了，化作瓜农。那黄眉大王原是他座下司磬的童儿，偷了人种袋与狼牙棒下界。', 'Maitreya has come, dressed as a melon grower. That Yellow-Brow King was his own bell-keeper, who stole the seed bag and the wolf-tooth club and came down here.', '瓜田 · 收黄眉', 'The Melon Field · Yellow-Brow Taken')
 
 def build_l75():
     """67-1 · 七绝山（第67回） —— 184 格大关"""
     L = Level(184)
-    L.ground(0, 18, 14)
-    L.ent('player', 2, 13)
-    sign(L, 4, 13, 'J 挥金箍棒\\n红鳞大蟒', 'J = swing the golden staff')
-    _fill(L, 5, 17, 13, 1)
-    # 第一段
-    L.ground(19, 48, 13)
-    _fill(L, 20, 47, 12, 2)
-    L.plat(24, 10, 4); L.ent('jade', 25, 8)
-    L.ent('checkpoint', 45, 12)
-    # 涧（3 格跨度）
-    L.water(50, 59, 16)
-    L.plat(51, 12, 3); L.ent('jade', 52, 10)
-    L.plat(55, 12, 3); L.ent('peach', 56, 10)
-    # 中段
-    L.ground(61, 96, 12)
-    _fill(L, 62, 95, 11, 3)
-    L.ent('heart', 72, 8)
-    L.plat(76, 9, 4); L.ent('jade', 77, 7)
-    L.plat(88, 9, 4); L.ent('peach', 89, 7)
-    L.ent('checkpoint', 92, 11)
-    # 第二道涧
-    L.water(98, 106, 16)
-    L.plat(99, 12, 3); L.ent('peach', 100, 10)
-    L.plat(103, 12, 3); L.ent('jade', 104, 10)
-    # 末段
-    L.ground(107, 183, 13)
-    _fill(L, 109, 170, 12, 4)
-    npc(L, 111, 12, 'tudi', '这驼罗庄外有条红鳞大蟒，年年吃人。斩了它还要过七绝山，那山沟里尽是烂柿子。', 'Beyond Tuoluo Village lurks a red-scaled python that eats a man a year. Kill it, and you still must pass Qijue Mountain, whose gully is choked with rotten persimmons.')
-    L.ent('peach', 167, 12); L.ent('peach', 168, 12)
-    L.plat(165, 10, 4); L.ent('jade', 166, 8)
-    L.ent('checkpoint', 174, 12)
-    L.ent('heart', 171, 9)
-    sign(L, 176, 12, '七绝山 · 驼罗庄', 'Qijue Mountain · Tuoluo Village')
-    L.ent('goal', 180, 12)
-    L.ent('tree', 108, 12); L.ent('tree', 183, 12)
-    return L
-
+    return _big_varied(L, 184, 75, 180, 'J 挥金箍棒\\n红鳞大蟒', 'J = swing the golden staff', '这驼罗庄外有条红鳞大蟒，年年吃人。斩了它还要过七绝山，那山沟里尽是烂柿子。', 'Beyond Tuoluo Village lurks a red-scaled python that eats a man a year. Kill it, and you still must pass Qijue Mountain, whose gully is choked with rotten persimmons.', '七绝山 · 驼罗庄', 'Qijue Mountain · Tuoluo Village')
 
 def build_l76():
     """68-1 · 朱紫国（第68回） —— 186 格大关"""
     L = Level(186)
-    L.ground(0, 18, 14)
-    L.ent('player', 2, 13)
-    sign(L, 4, 13, 'J 挥金箍棒\\n朱紫国金殿', 'J = swing the golden staff')
-    _fill(L, 5, 17, 13, 1)
-    # 第一段
-    L.ground(19, 48, 13)
-    _fill(L, 20, 47, 12, 2)
-    L.plat(24, 10, 4); L.ent('jade', 25, 8)
-    L.ent('checkpoint', 45, 12)
-    # 涧（3 格跨度）
-    L.water(50, 59, 16)
-    L.plat(51, 12, 3); L.ent('jade', 52, 10)
-    L.plat(55, 12, 3); L.ent('peach', 56, 10)
-    # 中段
-    L.ground(61, 96, 12)
-    _fill(L, 62, 95, 11, 3)
-    L.ent('heart', 72, 8)
-    L.plat(76, 9, 4); L.ent('jade', 77, 7)
-    L.plat(88, 9, 4); L.ent('peach', 89, 7)
-    L.ent('checkpoint', 92, 11)
-    # 第二道涧
-    L.water(98, 106, 16)
-    L.plat(99, 12, 3); L.ent('peach', 100, 10)
-    L.plat(103, 12, 3); L.ent('jade', 104, 10)
-    # 末段
-    L.ground(107, 185, 13)
-    _fill(L, 109, 172, 12, 4)
-    npc(L, 111, 12, 'tudi', '朱紫国王病了三年，是「双鸟失群」之症——他心爱的金圣宫娘娘被赛太岁抢去了。', "The King of Zhuzi has been sick three years — the sickness of 'two birds parted': his beloved queen was carried off by Sai Taisui.")
-    L.ent('peach', 169, 12); L.ent('peach', 170, 12)
-    L.plat(167, 10, 4); L.ent('jade', 168, 8)
-    L.ent('checkpoint', 176, 12)
-    L.ent('heart', 173, 9)
-    sign(L, 178, 12, '朱紫国 · 金殿', 'Zhuzi Kingdom · The Palace')
-    L.ent('goal', 182, 12)
-    L.ent('tree', 108, 12); L.ent('tree', 185, 12)
-    return L
-
+    return _big_varied(L, 186, 76, 182, 'J 挥金箍棒\\n朱紫国金殿', 'J = swing the golden staff', '朱紫国王病了三年，是「双鸟失群」之症——他心爱的金圣宫娘娘被赛太岁抢去了。', "The King of Zhuzi has been sick three years — the sickness of 'two birds parted': his beloved queen was carried off by Sai Taisui.", '朱紫国 · 金殿', 'Zhuzi Kingdom · The Palace')
 
 def build_l77():
     """71-1 · 紫金铃（第71回） —— 188 格大关"""
     L = Level(188)
-    L.ground(0, 18, 14)
-    L.ent('player', 2, 13)
-    sign(L, 4, 13, 'J 挥金箍棒\\n三个紫金铃', 'J = swing the golden staff')
-    _fill(L, 5, 17, 13, 1)
-    # 第一段
-    L.ground(19, 48, 13)
-    _fill(L, 20, 47, 12, 2)
-    L.plat(24, 10, 4); L.ent('jade', 25, 8)
-    L.ent('checkpoint', 45, 12)
-    # 涧（3 格跨度）
-    L.water(50, 59, 16)
-    L.plat(51, 12, 3); L.ent('jade', 52, 10)
-    L.plat(55, 12, 3); L.ent('peach', 56, 10)
-    # 中段
-    L.ground(61, 96, 12)
-    _fill(L, 62, 95, 11, 3)
-    L.ent('heart', 72, 8)
-    L.plat(76, 9, 4); L.ent('jade', 77, 7)
-    L.plat(88, 9, 4); L.ent('peach', 89, 7)
-    L.ent('checkpoint', 92, 11)
-    # 第二道涧
-    L.water(98, 106, 16)
-    L.plat(99, 12, 3); L.ent('peach', 100, 10)
-    L.plat(103, 12, 3); L.ent('jade', 104, 10)
-    # 末段
-    L.ground(107, 187, 13)
-    _fill(L, 109, 174, 12, 4)
-    npc(L, 111, 12, 'tudi', '赛太岁有三个紫金铃，摇一摇出火、出烟、出黄沙。那原是观音菩萨的金毛犼。', "Sai Taisui has three purple-gold bells: shake one for fire, one for smoke, one for yellow sand. He is Guanyin's own golden-haired hou.")
-    L.ent('peach', 171, 12); L.ent('peach', 172, 12)
-    L.plat(169, 10, 4); L.ent('jade', 170, 8)
-    L.ent('checkpoint', 178, 12)
-    L.ent('heart', 175, 9)
-    sign(L, 180, 12, '麒麟山 · 紫金铃', 'Qilin Mountain · The Purple Bells')
-    L.ent('goal', 184, 12)
-    L.ent('tree', 108, 12); L.ent('tree', 187, 12)
-    return L
-
+    return _big_varied(L, 188, 77, 184, 'J 挥金箍棒\\n三个紫金铃', 'J = swing the golden staff', '赛太岁有三个紫金铃，摇一摇出火、出烟、出黄沙。那原是观音菩萨的金毛犼。', "Sai Taisui has three purple-gold bells: shake one for fire, one for smoke, one for yellow sand. He is Guanyin's own golden-haired hou.", '麒麟山 · 紫金铃', 'Qilin Mountain · The Purple Bells')
 
 def build_l78():
     """72-1 · 盘丝洞（第72回） —— 190 格大关"""
     L = Level(190)
-    L.ground(0, 18, 14)
-    L.ent('player', 2, 13)
-    sign(L, 4, 13, 'J 挥金箍棒\\n盘丝洞蛛网', 'J = swing the golden staff')
-    _fill(L, 5, 17, 13, 1)
-    # 第一段
-    L.ground(19, 48, 13)
-    _fill(L, 20, 47, 12, 2)
-    L.plat(24, 10, 4); L.ent('jade', 25, 8)
-    L.ent('checkpoint', 45, 12)
-    # 涧（3 格跨度）
-    L.water(50, 59, 16)
-    L.plat(51, 12, 3); L.ent('jade', 52, 10)
-    L.plat(55, 12, 3); L.ent('peach', 56, 10)
-    # 中段
-    L.ground(61, 96, 12)
-    _fill(L, 62, 95, 11, 3)
-    L.ent('heart', 72, 8)
-    L.plat(76, 9, 4); L.ent('jade', 77, 7)
-    L.plat(88, 9, 4); L.ent('peach', 89, 7)
-    L.ent('checkpoint', 92, 11)
-    # 第二道涧
-    L.water(98, 106, 16)
-    L.plat(99, 12, 3); L.ent('peach', 100, 10)
-    L.plat(103, 12, 3); L.ent('jade', 104, 10)
-    # 末段
-    L.ground(107, 189, 13)
-    _fill(L, 109, 176, 12, 4)
-    npc(L, 111, 12, 'tudi', '这山叫盘丝岭，岭下有个濯垢泉，泉里常有七个女妖洗澡。那洞里蛛网密布，进去要小心。', 'This is Coiling Silk Ridge; below it lies the Bathing Spring, where seven women-demons bathe. The cave is choked with webs — go carefully.')
-    L.ent('peach', 173, 12); L.ent('peach', 174, 12)
-    L.plat(171, 10, 4); L.ent('jade', 172, 8)
-    L.ent('checkpoint', 180, 12)
-    L.ent('heart', 177, 9)
-    sign(L, 182, 12, '盘丝岭 · 盘丝洞', 'Coiling Silk Ridge · The Web Cave')
-    L.ent('goal', 186, 12)
-    L.ent('tree', 108, 12); L.ent('tree', 189, 12)
-    return L
-
+    return _big_varied(L, 190, 78, 186, 'J 挥金箍棒\\n盘丝洞蛛网', 'J = swing the golden staff', '这山叫盘丝岭，岭下有个濯垢泉，泉里常有七个女妖洗澡。那洞里蛛网密布，进去要小心。', 'This is Coiling Silk Ridge; below it lies the Bathing Spring, where seven women-demons bathe. The cave is choked with webs — go carefully.', '盘丝岭 · 盘丝洞', 'Coiling Silk Ridge · The Web Cave')
 
 def build_l79():
     """73-1 · 黄花观（第73回） —— 192 格大关"""
     L = Level(192)
-    L.ground(0, 18, 14)
-    L.ent('player', 2, 13)
-    sign(L, 4, 13, 'J 挥金箍棒\\n黄花观金光', 'J = swing the golden staff')
-    _fill(L, 5, 17, 13, 1)
-    # 第一段
-    L.ground(19, 48, 13)
-    _fill(L, 20, 47, 12, 2)
-    L.plat(24, 10, 4); L.ent('jade', 25, 8)
-    L.ent('checkpoint', 45, 12)
-    # 涧（3 格跨度）
-    L.water(50, 59, 16)
-    L.plat(51, 12, 3); L.ent('jade', 52, 10)
-    L.plat(55, 12, 3); L.ent('peach', 56, 10)
-    # 中段
-    L.ground(61, 96, 12)
-    _fill(L, 62, 95, 11, 3)
-    L.ent('heart', 72, 8)
-    L.plat(76, 9, 4); L.ent('jade', 77, 7)
-    L.plat(88, 9, 4); L.ent('peach', 89, 7)
-    L.ent('checkpoint', 92, 11)
-    # 第二道涧
-    L.water(98, 106, 16)
-    L.plat(99, 12, 3); L.ent('peach', 100, 10)
-    L.plat(103, 12, 3); L.ent('jade', 104, 10)
-    # 末段
-    L.ground(107, 191, 13)
-    _fill(L, 109, 178, 12, 4)
-    npc(L, 111, 12, 'tudi', '这黄花观的道士与那七个蜘蛛精认了兄妹。他奉上的茶里有毒，还要小心他肋下千只眼睛放的金光。', 'The Taoist of Yellow-Flower Abbey is sworn brother to the seven spiders. His tea is poisoned — and beware the golden light from the thousand eyes at his ribs.')
-    L.ent('peach', 175, 12); L.ent('peach', 176, 12)
-    L.plat(173, 10, 4); L.ent('jade', 174, 8)
-    L.ent('checkpoint', 182, 12)
-    L.ent('heart', 179, 9)
-    sign(L, 184, 12, '黄花观', 'Yellow-Flower Abbey')
-    L.ent('goal', 188, 12)
-    L.ent('tree', 108, 12); L.ent('tree', 191, 12)
-    return L
-
+    return _big_varied(L, 192, 79, 188, 'J 挥金箍棒\\n黄花观金光', 'J = swing the golden staff', '这黄花观的道士与那七个蜘蛛精认了兄妹。他奉上的茶里有毒，还要小心他肋下千只眼睛放的金光。', 'The Taoist of Yellow-Flower Abbey is sworn brother to the seven spiders. His tea is poisoned — and beware the golden light from the thousand eyes at his ribs.', '黄花观', 'Yellow-Flower Abbey')
 
 def build_l80():
     """73-2 · 毗蓝婆收蜈蚣（第73回） —— 194 格大关"""
     L = Level(194)
-    L.ground(0, 18, 14)
-    L.ent('player', 2, 13)
-    sign(L, 4, 13, 'J 挥金箍棒\\n千花洞绣花针', 'J = swing the golden staff')
-    _fill(L, 5, 17, 13, 1)
-    # 第一段
-    L.ground(19, 48, 13)
-    _fill(L, 20, 47, 12, 2)
-    L.plat(24, 10, 4); L.ent('jade', 25, 8)
-    L.ent('checkpoint', 45, 12)
-    # 涧（3 格跨度）
-    L.water(50, 59, 16)
-    L.plat(51, 12, 3); L.ent('jade', 52, 10)
-    L.plat(55, 12, 3); L.ent('peach', 56, 10)
-    # 中段
-    L.ground(61, 96, 12)
-    _fill(L, 62, 95, 11, 3)
-    L.ent('heart', 72, 8)
-    L.plat(76, 9, 4); L.ent('jade', 77, 7)
-    L.plat(88, 9, 4); L.ent('peach', 89, 7)
-    L.ent('checkpoint', 92, 11)
-    # 第二道涧
-    L.water(98, 106, 16)
-    L.plat(99, 12, 3); L.ent('peach', 100, 10)
-    L.plat(103, 12, 3); L.ent('jade', 104, 10)
-    # 末段
-    L.ground(107, 193, 13)
-    _fill(L, 109, 180, 12, 4)
-    npc(L, 111, 12, 'tudi', '这多目怪原是个蜈蚣精。只有紫云山千花洞的毗蓝婆菩萨，她那一根绣花针能破他金光。', 'The Many-Eyed demon is a centipede. Only Pilanpo of Thousand-Flower Cave on Purple Cloud Mountain has the embroidering needle that can break his golden light.')
-    L.ent('peach', 177, 12); L.ent('peach', 178, 12)
-    L.plat(175, 10, 4); L.ent('jade', 176, 8)
-    L.ent('checkpoint', 184, 12)
-    L.ent('heart', 181, 9)
-    sign(L, 186, 12, '紫云山 · 千花洞', 'Purple Cloud Mountain · Thousand-Flower Cave')
-    L.ent('goal', 190, 12)
-    L.ent('tree', 108, 12); L.ent('tree', 193, 12)
-    return L
-
+    return _big_varied(L, 194, 80, 190, 'J 挥金箍棒\\n千花洞绣花针', 'J = swing the golden staff', '这多目怪原是个蜈蚣精。只有紫云山千花洞的毗蓝婆菩萨，她那一根绣花针能破他金光。', 'The Many-Eyed demon is a centipede. Only Pilanpo of Thousand-Flower Cave on Purple Cloud Mountain has the embroidering needle that can break his golden light.', '紫云山 · 千花洞', 'Purple Cloud Mountain · Thousand-Flower Cave')
 
 def build_l81():
     """74-1 · 狮驼岭（第74回） —— 196 格大关"""
     L = Level(196)
-    L.ground(0, 18, 14)
-    L.ent('player', 2, 13)
-    sign(L, 4, 13, 'J 挥金箍棒\\n狮驼岭三魔', 'J = swing the golden staff')
-    _fill(L, 5, 17, 13, 1)
-    # 第一段
-    L.ground(19, 48, 13)
-    _fill(L, 20, 47, 12, 2)
-    L.plat(24, 10, 4); L.ent('jade', 25, 8)
-    L.ent('checkpoint', 45, 12)
-    # 涧（3 格跨度）
-    L.water(50, 59, 16)
-    L.plat(51, 12, 3); L.ent('jade', 52, 10)
-    L.plat(55, 12, 3); L.ent('peach', 56, 10)
-    # 中段
-    L.ground(61, 96, 12)
-    _fill(L, 62, 95, 11, 3)
-    L.ent('heart', 72, 8)
-    L.plat(76, 9, 4); L.ent('jade', 77, 7)
-    L.plat(88, 9, 4); L.ent('peach', 89, 7)
-    L.ent('checkpoint', 92, 11)
-    # 第二道涧
-    L.water(98, 106, 16)
-    L.plat(99, 12, 3); L.ent('peach', 100, 10)
-    L.plat(103, 12, 3); L.ent('jade', 104, 10)
-    # 末段
-    L.ground(107, 195, 13)
-    _fill(L, 109, 182, 12, 4)
-    npc(L, 111, 12, 'tudi', '太白金星变作老者报信：前头狮驼岭上有三个魔头——青狮、白象、大鹏，吃人无数，连十万天兵都被吞了。', 'Taibai Jinxing came in the guise of an old man to warn them: on Lion-Camel Ridge ahead are three demons — Blue Lion, White Elephant and the Great Roc — who eat men by the thousand and swallowed a hundred thousand heavenly troops.')
-    L.ent('peach', 179, 12); L.ent('peach', 180, 12)
-    L.plat(177, 10, 4); L.ent('jade', 178, 8)
-    L.ent('checkpoint', 186, 12)
-    L.ent('heart', 183, 9)
-    sign(L, 188, 12, '狮驼岭', 'Lion-Camel Ridge')
-    L.ent('goal', 192, 12)
-    L.ent('tree', 108, 12); L.ent('tree', 195, 12)
-    return L
-
+    return _big_varied(L, 196, 81, 192, 'J 挥金箍棒\\n狮驼岭三魔', 'J = swing the golden staff', '太白金星变作老者报信：前头狮驼岭上有三个魔头——青狮、白象、大鹏，吃人无数，连十万天兵都被吞了。', 'Taibai Jinxing came in the guise of an old man to warn them: on Lion-Camel Ridge ahead are three demons — Blue Lion, White Elephant and the Great Roc — who eat men by the thousand and swallowed a hundred thousand heavenly troops.', '狮驼岭', 'Lion-Camel Ridge')
 
 def build_l82():
     """75-1 · 狮驼洞（第75回） —— 198 格大关"""
     L = Level(198)
-    L.ground(0, 18, 14)
-    L.ent('player', 2, 13)
-    sign(L, 4, 13, 'J 挥金箍棒\\n阴阳二气瓶', 'J = swing the golden staff')
-    _fill(L, 5, 17, 13, 1)
-    # 第一段
-    L.ground(19, 48, 13)
-    _fill(L, 20, 47, 12, 2)
-    L.plat(24, 10, 4); L.ent('jade', 25, 8)
-    L.ent('checkpoint', 45, 12)
-    # 涧（3 格跨度）
-    L.water(50, 59, 16)
-    L.plat(51, 12, 3); L.ent('jade', 52, 10)
-    L.plat(55, 12, 3); L.ent('peach', 56, 10)
-    # 中段
-    L.ground(61, 96, 12)
-    _fill(L, 62, 95, 11, 3)
-    L.ent('heart', 72, 8)
-    L.plat(76, 9, 4); L.ent('jade', 77, 7)
-    L.plat(88, 9, 4); L.ent('peach', 89, 7)
-    L.ent('checkpoint', 92, 11)
-    # 第二道涧
-    L.water(98, 106, 16)
-    L.plat(99, 12, 3); L.ent('peach', 100, 10)
-    L.plat(103, 12, 3); L.ent('jade', 104, 10)
-    # 末段
-    L.ground(107, 197, 13)
-    _fill(L, 109, 184, 12, 4)
-    npc(L, 111, 12, 'tudi', '那青狮一口把悟空吞了，悟空在它肚里翻腾，痛得它求饶。大鹏又有一个阴阳二气瓶，人装进去便化成浆水。', 'The Blue Lion swallowed Wukong whole, and Wukong tumbled in his belly till he begged for mercy. The Great Roc has a Yin-Yang Bottle too: whoever is put in it melts to water.')
-    L.ent('peach', 181, 12); L.ent('peach', 182, 12)
-    L.plat(179, 10, 4); L.ent('jade', 180, 8)
-    L.ent('checkpoint', 188, 12)
-    L.ent('heart', 185, 9)
-    sign(L, 190, 12, '狮驼洞', 'The Lion-Camel Cave')
-    L.ent('goal', 194, 12)
-    L.ent('tree', 108, 12); L.ent('tree', 197, 12)
-    return L
-
+    return _big_varied(L, 198, 82, 194, 'J 挥金箍棒\\n阴阳二气瓶', 'J = swing the golden staff', '那青狮一口把悟空吞了，悟空在它肚里翻腾，痛得它求饶。大鹏又有一个阴阳二气瓶，人装进去便化成浆水。', 'The Blue Lion swallowed Wukong whole, and Wukong tumbled in his belly till he begged for mercy. The Great Roc has a Yin-Yang Bottle too: whoever is put in it melts to water.', '狮驼洞', 'The Lion-Camel Cave')
 
 def build_l83():
     """77-1 · 如来收大鹏（第77回） —— 200 格大关"""
     L = Level(200)
-    L.ground(0, 18, 14)
-    L.ent('player', 2, 13)
-    sign(L, 4, 13, 'J 挥金箍棒\\n灵山金光', 'J = swing the golden staff')
-    _fill(L, 5, 17, 13, 1)
-    # 第一段
-    L.ground(19, 48, 13)
-    _fill(L, 20, 47, 12, 2)
-    L.plat(24, 10, 4); L.ent('jade', 25, 8)
-    L.ent('checkpoint', 45, 12)
-    # 涧（3 格跨度）
-    L.water(50, 59, 16)
-    L.plat(51, 12, 3); L.ent('jade', 52, 10)
-    L.plat(55, 12, 3); L.ent('peach', 56, 10)
-    # 中段
-    L.ground(61, 96, 12)
-    _fill(L, 62, 95, 11, 3)
-    L.ent('heart', 72, 8)
-    L.plat(76, 9, 4); L.ent('jade', 77, 7)
-    L.plat(88, 9, 4); L.ent('peach', 89, 7)
-    L.ent('checkpoint', 92, 11)
-    # 第二道涧
-    L.water(98, 106, 16)
-    L.plat(99, 12, 3); L.ent('peach', 100, 10)
-    L.plat(103, 12, 3); L.ent('jade', 104, 10)
-    # 末段
-    L.ground(107, 199, 13)
-    _fill(L, 109, 186, 12, 4)
-    npc(L, 111, 12, 'tudi', '这青狮原是文殊的坐骑，白象是普贤的坐骑。那大鹏金翅雕，却须如来佛祖亲自来收。', "The Blue Lion was Wenshu's mount, the White Elephant Puxian's. But the Great Roc must be taken by the Buddha himself.")
-    L.ent('peach', 183, 12); L.ent('peach', 184, 12)
-    L.plat(181, 10, 4); L.ent('jade', 182, 8)
-    L.ent('checkpoint', 190, 12)
-    L.ent('heart', 187, 9)
-    sign(L, 192, 12, '灵山', 'Spirit Mountain')
-    L.ent('goal', 196, 12)
-    L.ent('tree', 108, 12); L.ent('tree', 199, 12)
-    return L
-
+    return _big_varied(L, 200, 83, 196, 'J 挥金箍棒\\n灵山金光', 'J = swing the golden staff', '这青狮原是文殊的坐骑，白象是普贤的坐骑。那大鹏金翅雕，却须如来佛祖亲自来收。', "The Blue Lion was Wenshu's mount, the White Elephant Puxian's. But the Great Roc must be taken by the Buddha himself.", '灵山', 'Spirit Mountain')
 
 def build_l84():
     """78-1 · 比丘国（第78回） —— 202 格大关"""
     L = Level(202)
-    L.ground(0, 18, 14)
-    L.ent('player', 2, 13)
-    sign(L, 4, 13, 'J 挥金箍棒\\n比丘国鹅笼', 'J = swing the golden staff')
-    _fill(L, 5, 17, 13, 1)
-    # 第一段
-    L.ground(19, 48, 13)
-    _fill(L, 20, 47, 12, 2)
-    L.plat(24, 10, 4); L.ent('jade', 25, 8)
-    L.ent('checkpoint', 45, 12)
-    # 涧（3 格跨度）
-    L.water(50, 59, 16)
-    L.plat(51, 12, 3); L.ent('jade', 52, 10)
-    L.plat(55, 12, 3); L.ent('peach', 56, 10)
-    # 中段
-    L.ground(61, 96, 12)
-    _fill(L, 62, 95, 11, 3)
-    L.ent('heart', 72, 8)
-    L.plat(76, 9, 4); L.ent('jade', 77, 7)
-    L.plat(88, 9, 4); L.ent('peach', 89, 7)
-    L.ent('checkpoint', 92, 11)
-    # 第二道涧
-    L.water(98, 106, 16)
-    L.plat(99, 12, 3); L.ent('peach', 100, 10)
-    L.plat(103, 12, 3); L.ent('jade', 104, 10)
-    # 末段
-    L.ground(107, 201, 13)
-    _fill(L, 109, 188, 12, 4)
-    npc(L, 111, 12, 'tudi', '这比丘国国王被美色迷了心，要取一千一百一十一个鹅笼小儿的心肝做药引。那国丈是个白鹿精。', 'The King of Biqiu is bewitched; he means to take the hearts of eleven hundred and eleven children in goose-cages for a medicine. The royal father-in-law is a white deer.')
-    L.ent('peach', 185, 12); L.ent('peach', 186, 12)
-    L.plat(183, 10, 4); L.ent('jade', 184, 8)
-    L.ent('checkpoint', 192, 12)
-    L.ent('heart', 189, 9)
-    sign(L, 194, 12, '比丘国 · 鹅笼阵', 'Biqiu Kingdom · The Cages')
-    L.ent('goal', 198, 12)
-    L.ent('tree', 108, 12); L.ent('tree', 201, 12)
-    return L
-
+    return _big_varied(L, 202, 84, 198, 'J 挥金箍棒\\n比丘国鹅笼', 'J = swing the golden staff', '这比丘国国王被美色迷了心，要取一千一百一十一个鹅笼小儿的心肝做药引。那国丈是个白鹿精。', 'The King of Biqiu is bewitched; he means to take the hearts of eleven hundred and eleven children in goose-cages for a medicine. The royal father-in-law is a white deer.', '比丘国 · 鹅笼阵', 'Biqiu Kingdom · The Cages')
 
 def build_l85():
     """79-1 · 清华洞（第79回） —— 204 格大关"""
     L = Level(204)
-    L.ground(0, 18, 14)
-    L.ent('player', 2, 13)
-    sign(L, 4, 13, 'J 挥金箍棒\\n清华洞白鹿', 'J = swing the golden staff')
-    _fill(L, 5, 17, 13, 1)
-    # 第一段
-    L.ground(19, 48, 13)
-    _fill(L, 20, 47, 12, 2)
-    L.plat(24, 10, 4); L.ent('jade', 25, 8)
-    L.ent('checkpoint', 45, 12)
-    # 涧（3 格跨度）
-    L.water(50, 59, 16)
-    L.plat(51, 12, 3); L.ent('jade', 52, 10)
-    L.plat(55, 12, 3); L.ent('peach', 56, 10)
-    # 中段
-    L.ground(61, 96, 12)
-    _fill(L, 62, 95, 11, 3)
-    L.ent('heart', 72, 8)
-    L.plat(76, 9, 4); L.ent('jade', 77, 7)
-    L.plat(88, 9, 4); L.ent('peach', 89, 7)
-    L.ent('checkpoint', 92, 11)
-    # 第二道涧
-    L.water(98, 106, 16)
-    L.plat(99, 12, 3); L.ent('peach', 100, 10)
-    L.plat(103, 12, 3); L.ent('jade', 104, 10)
-    # 末段
-    L.ground(107, 203, 13)
-    _fill(L, 109, 190, 12, 4)
-    npc(L, 111, 12, 'tudi', '国丈逃回柳林坡清华洞。那国丈原是南极寿星的坐骑白鹿；美后是九尾狐狸。', 'The royal father-in-law has fled to Qinghua Cave on Willow Slope. He is the white deer that carries the Star of Longevity; the queen is a nine-tailed fox.')
-    L.ent('peach', 187, 12); L.ent('peach', 188, 12)
-    L.plat(185, 10, 4); L.ent('jade', 186, 8)
-    L.ent('checkpoint', 194, 12)
-    L.ent('heart', 191, 9)
-    sign(L, 196, 12, '清华洞', 'Qinghua Cave')
-    L.ent('goal', 200, 12)
-    L.ent('tree', 108, 12); L.ent('tree', 203, 12)
-    return L
-
+    return _big_varied(L, 204, 85, 200, 'J 挥金箍棒\\n清华洞白鹿', 'J = swing the golden staff', '国丈逃回柳林坡清华洞。那国丈原是南极寿星的坐骑白鹿；美后是九尾狐狸。', 'The royal father-in-law has fled to Qinghua Cave on Willow Slope. He is the white deer that carries the Star of Longevity; the queen is a nine-tailed fox.', '清华洞', 'Qinghua Cave')
 
 def build_l86():
     """82-1 · 无底洞（第82回） —— 206 格大关"""
     L = Level(206)
-    L.ground(0, 18, 14)
-    L.ent('player', 2, 13)
-    sign(L, 4, 13, 'J 挥金箍棒\\n无底洞鼠精', 'J = swing the golden staff')
-    _fill(L, 5, 17, 13, 1)
-    # 第一段
-    L.ground(19, 48, 13)
-    _fill(L, 20, 47, 12, 2)
-    L.plat(24, 10, 4); L.ent('jade', 25, 8)
-    L.ent('checkpoint', 45, 12)
-    # 涧（3 格跨度）
-    L.water(50, 59, 16)
-    L.plat(51, 12, 3); L.ent('jade', 52, 10)
-    L.plat(55, 12, 3); L.ent('peach', 56, 10)
-    # 中段
-    L.ground(61, 96, 12)
-    _fill(L, 62, 95, 11, 3)
-    L.ent('heart', 72, 8)
-    L.plat(76, 9, 4); L.ent('jade', 77, 7)
-    L.plat(88, 9, 4); L.ent('peach', 89, 7)
-    L.ent('checkpoint', 92, 11)
-    # 第二道涧
-    L.water(98, 106, 16)
-    L.plat(99, 12, 3); L.ent('peach', 100, 10)
-    L.plat(103, 12, 3); L.ent('jade', 104, 10)
-    # 末段
-    L.ground(107, 205, 13)
-    _fill(L, 109, 192, 12, 4)
-    npc(L, 111, 12, 'tudi', '陷空山无底洞里有个金鼻白毛老鼠精，摄了唐僧要成亲。洞里供着「尊父李天王、尊兄哪吒」的牌位。', "In the Bottomless Cave of Sunk-Empty Mountain dwells a golden-nosed white mouse spirit who has carried off Sanzang to marry him. On her altar stand tablets to 'Father Li Tianwang' and 'Brother Nezha'.")
-    L.ent('peach', 189, 12); L.ent('peach', 190, 12)
-    L.plat(187, 10, 4); L.ent('jade', 188, 8)
-    L.ent('checkpoint', 196, 12)
-    L.ent('heart', 193, 9)
-    sign(L, 198, 12, '陷空山 · 无底洞', 'Sunk-Empty Mountain · The Bottomless Cave')
-    L.ent('goal', 202, 12)
-    L.ent('tree', 108, 12); L.ent('tree', 205, 12)
-    return L
-
+    return _big_varied(L, 206, 86, 202, 'J 挥金箍棒\\n无底洞鼠精', 'J = swing the golden staff', '陷空山无底洞里有个金鼻白毛老鼠精，摄了唐僧要成亲。洞里供着「尊父李天王、尊兄哪吒」的牌位。', "In the Bottomless Cave of Sunk-Empty Mountain dwells a golden-nosed white mouse spirit who has carried off Sanzang to marry him. On her altar stand tablets to 'Father Li Tianwang' and 'Brother Nezha'.", '陷空山 · 无底洞', 'Sunk-Empty Mountain · The Bottomless Cave')
 
 def build_l87():
     """84-1 · 灭法国（第84回） —— 208 格大关"""
     L = Level(208)
-    L.ground(0, 18, 14)
-    L.ent('player', 2, 13)
-    sign(L, 4, 13, 'J 挥金箍棒\\n灭法国剃头', 'J = swing the golden staff')
-    _fill(L, 5, 17, 13, 1)
-    # 第一段
-    L.ground(19, 48, 13)
-    _fill(L, 20, 47, 12, 2)
-    L.plat(24, 10, 4); L.ent('jade', 25, 8)
-    L.ent('checkpoint', 45, 12)
-    # 涧（3 格跨度）
-    L.water(50, 59, 16)
-    L.plat(51, 12, 3); L.ent('jade', 52, 10)
-    L.plat(55, 12, 3); L.ent('peach', 56, 10)
-    # 中段
-    L.ground(61, 96, 12)
-    _fill(L, 62, 95, 11, 3)
-    L.ent('heart', 72, 8)
-    L.plat(76, 9, 4); L.ent('jade', 77, 7)
-    L.plat(88, 9, 4); L.ent('peach', 89, 7)
-    L.ent('checkpoint', 92, 11)
-    # 第二道涧
-    L.water(98, 106, 16)
-    L.plat(99, 12, 3); L.ent('peach', 100, 10)
-    L.plat(103, 12, 3); L.ent('jade', 104, 10)
-    # 末段
-    L.ground(107, 207, 13)
-    _fill(L, 109, 194, 12, 4)
-    npc(L, 111, 12, 'tudi', '这灭法国王许下愿心：要杀一万个和尚。如今已杀了九千九百九十六个，只差四个——正是你们师徒。', 'This king of Miefa vowed to kill ten thousand monks. He has killed nine thousand nine hundred and ninety-six, and lacks only four — your party.')
-    L.ent('peach', 191, 12); L.ent('peach', 192, 12)
-    L.plat(189, 10, 4); L.ent('jade', 190, 8)
-    L.ent('checkpoint', 198, 12)
-    L.ent('heart', 195, 9)
-    sign(L, 200, 12, '灭法国', 'Miefa Kingdom')
-    L.ent('goal', 204, 12)
-    L.ent('tree', 108, 12); L.ent('tree', 207, 12)
-    return L
-
+    return _big_varied(L, 208, 87, 204, 'J 挥金箍棒\\n灭法国剃头', 'J = swing the golden staff', '这灭法国王许下愿心：要杀一万个和尚。如今已杀了九千九百九十六个，只差四个——正是你们师徒。', 'This king of Miefa vowed to kill ten thousand monks. He has killed nine thousand nine hundred and ninety-six, and lacks only four — your party.', '灭法国', 'Miefa Kingdom')
 
 def build_l88():
     """85-1 · 隐雾山（第85回） —— 210 格大关"""
     L = Level(210)
-    L.ground(0, 18, 14)
-    L.ent('player', 2, 13)
-    sign(L, 4, 13, 'J 挥金箍棒\\n隐雾山豹子', 'J = swing the golden staff')
-    _fill(L, 5, 17, 13, 1)
-    # 第一段
-    L.ground(19, 48, 13)
-    _fill(L, 20, 47, 12, 2)
-    L.plat(24, 10, 4); L.ent('jade', 25, 8)
-    L.ent('checkpoint', 45, 12)
-    # 涧（3 格跨度）
-    L.water(50, 59, 16)
-    L.plat(51, 12, 3); L.ent('jade', 52, 10)
-    L.plat(55, 12, 3); L.ent('peach', 56, 10)
-    # 中段
-    L.ground(61, 96, 12)
-    _fill(L, 62, 95, 11, 3)
-    L.ent('heart', 72, 8)
-    L.plat(76, 9, 4); L.ent('jade', 77, 7)
-    L.plat(88, 9, 4); L.ent('peach', 89, 7)
-    L.ent('checkpoint', 92, 11)
-    # 第二道涧
-    L.water(98, 106, 16)
-    L.plat(99, 12, 3); L.ent('peach', 100, 10)
-    L.plat(103, 12, 3); L.ent('jade', 104, 10)
-    # 末段
-    L.ground(107, 209, 13)
-    _fill(L, 109, 196, 12, 4)
-    npc(L, 111, 12, 'tudi', '隐雾山折岳连环洞有个艾叶花皮豹子精，自称南山大王。他最会用计，须防他的假人头。', 'In the Linked Caves of Yinwu Mountain lurks a leopard spirit, the Great King of the Southern Mountain. He is full of tricks — beware his false head.')
-    L.ent('peach', 193, 12); L.ent('peach', 194, 12)
-    L.plat(191, 10, 4); L.ent('jade', 192, 8)
-    L.ent('checkpoint', 200, 12)
-    L.ent('heart', 197, 9)
-    sign(L, 202, 12, '隐雾山', 'Yinwu Mountain')
-    L.ent('goal', 206, 12)
-    L.ent('tree', 108, 12); L.ent('tree', 209, 12)
-    return L
-
+    return _big_varied(L, 210, 88, 206, 'J 挥金箍棒\\n隐雾山豹子', 'J = swing the golden staff', '隐雾山折岳连环洞有个艾叶花皮豹子精，自称南山大王。他最会用计，须防他的假人头。', 'In the Linked Caves of Yinwu Mountain lurks a leopard spirit, the Great King of the Southern Mountain. He is full of tricks — beware his false head.', '隐雾山', 'Yinwu Mountain')
 
 def build_l89():
     """87-1 · 凤仙郡（第87回） —— 212 格大关"""
     L = Level(212)
-    L.ground(0, 18, 14)
-    L.ent('player', 2, 13)
-    sign(L, 4, 13, 'J 挥金箍棒\\n凤仙郡求雨', 'J = swing the golden staff')
-    _fill(L, 5, 17, 13, 1)
-    # 第一段
-    L.ground(19, 48, 13)
-    _fill(L, 20, 47, 12, 2)
-    L.plat(24, 10, 4); L.ent('jade', 25, 8)
-    L.ent('checkpoint', 45, 12)
-    # 涧（3 格跨度）
-    L.water(50, 59, 16)
-    L.plat(51, 12, 3); L.ent('jade', 52, 10)
-    L.plat(55, 12, 3); L.ent('peach', 56, 10)
-    # 中段
-    L.ground(61, 96, 12)
-    _fill(L, 62, 95, 11, 3)
-    L.ent('heart', 72, 8)
-    L.plat(76, 9, 4); L.ent('jade', 77, 7)
-    L.plat(88, 9, 4); L.ent('peach', 89, 7)
-    L.ent('checkpoint', 92, 11)
-    # 第二道涧
-    L.water(98, 106, 16)
-    L.plat(99, 12, 3); L.ent('peach', 100, 10)
-    L.plat(103, 12, 3); L.ent('jade', 104, 10)
-    # 末段
-    L.ground(107, 211, 13)
-    _fill(L, 109, 198, 12, 4)
-    npc(L, 111, 12, 'tudi', '这凤仙郡三年不雨，颗粒无收。玉帝立下米山、面山、金锁：鸡啄尽米山、狗舔尽面山、灯焰烧断金锁，方才下雨。', 'Fengxian has had no rain three years, and no harvest. The Jade Emperor set a mountain of rice, a mountain of flour and a golden lock: till a cock eats the rice, a dog licks the flour and a lamp burns the lock, no rain will fall.')
-    L.ent('peach', 195, 12); L.ent('peach', 196, 12)
-    L.plat(193, 10, 4); L.ent('jade', 194, 8)
-    L.ent('checkpoint', 202, 12)
-    L.ent('heart', 199, 9)
-    sign(L, 204, 12, '凤仙郡', 'Fengxian Commandery')
-    L.ent('goal', 208, 12)
-    L.ent('tree', 108, 12); L.ent('tree', 211, 12)
-    return L
-
+    return _big_varied(L, 212, 89, 208, 'J 挥金箍棒\\n凤仙郡求雨', 'J = swing the golden staff', '这凤仙郡三年不雨，颗粒无收。玉帝立下米山、面山、金锁：鸡啄尽米山、狗舔尽面山、灯焰烧断金锁，方才下雨。', 'Fengxian has had no rain three years, and no harvest. The Jade Emperor set a mountain of rice, a mountain of flour and a golden lock: till a cock eats the rice, a dog licks the flour and a lamp burns the lock, no rain will fall.', '凤仙郡', 'Fengxian Commandery')
 
 def build_l90():
     """88-1 · 玉华州（第88回） —— 214 格大关"""
     L = Level(214)
-    L.ground(0, 18, 14)
-    L.ent('player', 2, 13)
-    sign(L, 4, 13, 'J 挥金箍棒\\n玉华州兵器', 'J = swing the golden staff')
-    _fill(L, 5, 17, 13, 1)
-    # 第一段
-    L.ground(19, 48, 13)
-    _fill(L, 20, 47, 12, 2)
-    L.plat(24, 10, 4); L.ent('jade', 25, 8)
-    L.ent('checkpoint', 45, 12)
-    # 涧（3 格跨度）
-    L.water(50, 59, 16)
-    L.plat(51, 12, 3); L.ent('jade', 52, 10)
-    L.plat(55, 12, 3); L.ent('peach', 56, 10)
-    # 中段
-    L.ground(61, 96, 12)
-    _fill(L, 62, 95, 11, 3)
-    L.ent('heart', 72, 8)
-    L.plat(76, 9, 4); L.ent('jade', 77, 7)
-    L.plat(88, 9, 4); L.ent('peach', 89, 7)
-    L.ent('checkpoint', 92, 11)
-    # 第二道涧
-    L.water(98, 106, 16)
-    L.plat(99, 12, 3); L.ent('peach', 100, 10)
-    L.plat(103, 12, 3); L.ent('jade', 104, 10)
-    # 末段
-    L.ground(107, 213, 13)
-    _fill(L, 109, 200, 12, 4)
-    npc(L, 111, 12, 'tudi', '这玉华州的三位小王子拜我为师。他们的兵器仿造不成，反被黄狮精连夜里偷走了三般宝贝。', 'Three young princes of Yuhua have taken me for their master. Their copies of our weapons came out ill, and a yellow lion spirit stole all three treasures in the night.')
-    L.ent('peach', 197, 12); L.ent('peach', 198, 12)
-    L.plat(195, 10, 4); L.ent('jade', 196, 8)
-    L.ent('checkpoint', 204, 12)
-    L.ent('heart', 201, 9)
-    sign(L, 206, 12, '玉华州 · 兵器架', 'Yuhua Prefecture · The Armory')
-    L.ent('goal', 210, 12)
-    L.ent('tree', 108, 12); L.ent('tree', 213, 12)
-    return L
-
+    return _big_varied(L, 214, 90, 210, 'J 挥金箍棒\\n玉华州兵器', 'J = swing the golden staff', '这玉华州的三位小王子拜我为师。他们的兵器仿造不成，反被黄狮精连夜里偷走了三般宝贝。', 'Three young princes of Yuhua have taken me for their master. Their copies of our weapons came out ill, and a yellow lion spirit stole all three treasures in the night.', '玉华州 · 兵器架', 'Yuhua Prefecture · The Armory')
 
 def build_l91():
     """89-1 · 竹节山（第89回） —— 216 格大关"""
     L = Level(216)
-    L.ground(0, 18, 14)
-    L.ent('player', 2, 13)
-    sign(L, 4, 13, 'J 挥金箍棒\\n竹节山九头狮', 'J = swing the golden staff')
-    _fill(L, 5, 17, 13, 1)
-    # 第一段
-    L.ground(19, 48, 13)
-    _fill(L, 20, 47, 12, 2)
-    L.plat(24, 10, 4); L.ent('jade', 25, 8)
-    L.ent('checkpoint', 45, 12)
-    # 涧（3 格跨度）
-    L.water(50, 59, 16)
-    L.plat(51, 12, 3); L.ent('jade', 52, 10)
-    L.plat(55, 12, 3); L.ent('peach', 56, 10)
-    # 中段
-    L.ground(61, 96, 12)
-    _fill(L, 62, 95, 11, 3)
-    L.ent('heart', 72, 8)
-    L.plat(76, 9, 4); L.ent('jade', 77, 7)
-    L.plat(88, 9, 4); L.ent('peach', 89, 7)
-    L.ent('checkpoint', 92, 11)
-    # 第二道涧
-    L.water(98, 106, 16)
-    L.plat(99, 12, 3); L.ent('peach', 100, 10)
-    L.plat(103, 12, 3); L.ent('jade', 104, 10)
-    # 末段
-    L.ground(107, 215, 13)
-    _fill(L, 109, 202, 12, 4)
-    npc(L, 111, 12, 'tudi', '竹节山九曲盘桓洞里有个九灵元圣，九个头九张嘴，黄狮精是他孙儿。他只一口，就把师徒六人衔了去。', 'In the Nine-Turn Cave of Bamboo-Joint Mountain dwells the Nine-Spirit Sage, nine heads and nine mouths, and the yellow lion is his grandson. In one gulp he carried off six of the party.')
-    L.ent('peach', 199, 12); L.ent('peach', 200, 12)
-    L.plat(197, 10, 4); L.ent('jade', 198, 8)
-    L.ent('checkpoint', 206, 12)
-    L.ent('heart', 203, 9)
-    sign(L, 208, 12, '竹节山 · 九曲盘桓洞', 'Bamboo-Joint Mountain · Nine-Turn Cave')
-    L.ent('goal', 212, 12)
-    L.ent('tree', 108, 12); L.ent('tree', 215, 12)
-    return L
-
+    return _big_varied(L, 216, 91, 212, 'J 挥金箍棒\\n竹节山九头狮', 'J = swing the golden staff', '竹节山九曲盘桓洞里有个九灵元圣，九个头九张嘴，黄狮精是他孙儿。他只一口，就把师徒六人衔了去。', 'In the Nine-Turn Cave of Bamboo-Joint Mountain dwells the Nine-Spirit Sage, nine heads and nine mouths, and the yellow lion is his grandson. In one gulp he carried off six of the party.', '竹节山 · 九曲盘桓洞', 'Bamboo-Joint Mountain · Nine-Turn Cave')
 
 def build_l92():
     """90-1 · 太乙收元圣（第90回） —— 218 格大关"""
     L = Level(218)
-    L.ground(0, 18, 14)
-    L.ent('player', 2, 13)
-    sign(L, 4, 13, 'J 挥金箍棒\\n妙岩宫', 'J = swing the golden staff')
-    _fill(L, 5, 17, 13, 1)
-    # 第一段
-    L.ground(19, 48, 13)
-    _fill(L, 20, 47, 12, 2)
-    L.plat(24, 10, 4); L.ent('jade', 25, 8)
-    L.ent('checkpoint', 45, 12)
-    # 涧（3 格跨度）
-    L.water(50, 59, 16)
-    L.plat(51, 12, 3); L.ent('jade', 52, 10)
-    L.plat(55, 12, 3); L.ent('peach', 56, 10)
-    # 中段
-    L.ground(61, 96, 12)
-    _fill(L, 62, 95, 11, 3)
-    L.ent('heart', 72, 8)
-    L.plat(76, 9, 4); L.ent('jade', 77, 7)
-    L.plat(88, 9, 4); L.ent('peach', 89, 7)
-    L.ent('checkpoint', 92, 11)
-    # 第二道涧
-    L.water(98, 106, 16)
-    L.plat(99, 12, 3); L.ent('peach', 100, 10)
-    L.plat(103, 12, 3); L.ent('jade', 104, 10)
-    # 末段
-    L.ground(107, 217, 13)
-    _fill(L, 109, 204, 12, 4)
-    npc(L, 111, 12, 'tudi', '那九灵元圣原是太乙救苦天尊的坐骑九头狮子。天尊一到，一声喝破，它就乖乖现了原形。', 'The Nine-Spirit Sage is the nine-headed lion that carries Taiyi, the Saviour from Suffering. The moment the Sage arrives and speaks, it goes quietly back to its true shape.')
-    L.ent('peach', 201, 12); L.ent('peach', 202, 12)
-    L.plat(199, 10, 4); L.ent('jade', 200, 8)
-    L.ent('checkpoint', 208, 12)
-    L.ent('heart', 205, 9)
-    sign(L, 210, 12, '东极 · 妙岩宫', 'East Pole · Miaoyan Palace')
-    L.ent('goal', 214, 12)
-    L.ent('tree', 108, 12); L.ent('tree', 217, 12)
-    return L
-
+    return _big_varied(L, 218, 92, 214, 'J 挥金箍棒\\n妙岩宫', 'J = swing the golden staff', '那九灵元圣原是太乙救苦天尊的坐骑九头狮子。天尊一到，一声喝破，它就乖乖现了原形。', 'The Nine-Spirit Sage is the nine-headed lion that carries Taiyi, the Saviour from Suffering. The moment the Sage arrives and speaks, it goes quietly back to its true shape.', '东极 · 妙岩宫', 'East Pole · Miaoyan Palace')
 
 def build_l93():
     """91-1 · 金平府（第91回） —— 220 格大关"""
     L = Level(220)
-    L.ground(0, 18, 14)
-    L.ent('player', 2, 13)
-    sign(L, 4, 13, 'J 挥金箍棒\\n金平府金灯', 'J = swing the golden staff')
-    _fill(L, 5, 17, 13, 1)
-    # 第一段
-    L.ground(19, 48, 13)
-    _fill(L, 20, 47, 12, 2)
-    L.plat(24, 10, 4); L.ent('jade', 25, 8)
-    L.ent('checkpoint', 45, 12)
-    # 涧（3 格跨度）
-    L.water(50, 59, 16)
-    L.plat(51, 12, 3); L.ent('jade', 52, 10)
-    L.plat(55, 12, 3); L.ent('peach', 56, 10)
-    # 中段
-    L.ground(61, 96, 12)
-    _fill(L, 62, 95, 11, 3)
-    L.ent('heart', 72, 8)
-    L.plat(76, 9, 4); L.ent('jade', 77, 7)
-    L.plat(88, 9, 4); L.ent('peach', 89, 7)
-    L.ent('checkpoint', 92, 11)
-    # 第二道涧
-    L.water(98, 106, 16)
-    L.plat(99, 12, 3); L.ent('peach', 100, 10)
-    L.plat(103, 12, 3); L.ent('jade', 104, 10)
-    # 末段
-    L.ground(107, 219, 13)
-    _fill(L, 109, 206, 12, 4)
-    npc(L, 111, 12, 'tudi', '这金平府慈云寺有三盏金灯，灯里点的是酥合香油。每年元宵，那佛爷就来把灯油摄去了。', "Jin Guang Temple in Jinping has three golden lamps burning butter-oil. Every Lantern Festival the 'Buddha' comes and takes the oil away.")
-    L.ent('peach', 203, 12); L.ent('peach', 204, 12)
-    L.plat(201, 10, 4); L.ent('jade', 202, 8)
-    L.ent('checkpoint', 210, 12)
-    L.ent('heart', 207, 9)
-    sign(L, 212, 12, '金平府 · 慈云寺', 'Jinping · Ci Yun Temple')
-    L.ent('goal', 216, 12)
-    L.ent('tree', 108, 12); L.ent('tree', 219, 12)
-    return L
-
+    return _big_varied(L, 220, 93, 216, 'J 挥金箍棒\\n金平府金灯', 'J = swing the golden staff', '这金平府慈云寺有三盏金灯，灯里点的是酥合香油。每年元宵，那佛爷就来把灯油摄去了。', "Jin Guang Temple in Jinping has three golden lamps burning butter-oil. Every Lantern Festival the 'Buddha' comes and takes the oil away.", '金平府 · 慈云寺', 'Jinping · Ci Yun Temple')
 
 def build_l94():
     """92-1 · 玄英洞（第92回） —— 222 格大关"""
     L = Level(222)
-    L.ground(0, 18, 14)
-    L.ent('player', 2, 13)
-    sign(L, 4, 13, 'J 挥金箍棒\\n青龙山玄英洞', 'J = swing the golden staff')
-    _fill(L, 5, 17, 13, 1)
-    # 第一段
-    L.ground(19, 48, 13)
-    _fill(L, 20, 47, 12, 2)
-    L.plat(24, 10, 4); L.ent('jade', 25, 8)
-    L.ent('checkpoint', 45, 12)
-    # 涧（3 格跨度）
-    L.water(50, 59, 16)
-    L.plat(51, 12, 3); L.ent('jade', 52, 10)
-    L.plat(55, 12, 3); L.ent('peach', 56, 10)
-    # 中段
-    L.ground(61, 96, 12)
-    _fill(L, 62, 95, 11, 3)
-    L.ent('heart', 72, 8)
-    L.plat(76, 9, 4); L.ent('jade', 77, 7)
-    L.plat(88, 9, 4); L.ent('peach', 89, 7)
-    L.ent('checkpoint', 92, 11)
-    # 第二道涧
-    L.water(98, 106, 16)
-    L.plat(99, 12, 3); L.ent('peach', 100, 10)
-    L.plat(103, 12, 3); L.ent('jade', 104, 10)
-    # 末段
-    L.ground(107, 221, 13)
-    _fill(L, 109, 208, 12, 4)
-    npc(L, 111, 12, 'tudi', '那三盏灯油是青龙山玄英洞的三头犀牛摄的：辟寒、辟暑、辟尘。他们只三只，须请四木禽星来破。', 'The oil was taken by three rhinos of Xuanying Cave in Green Dragon Mountain — Bihan, Bishu and Bichen. Only the four Wood Stars can bring them down.')
-    L.ent('peach', 205, 12); L.ent('peach', 206, 12)
-    L.plat(203, 10, 4); L.ent('jade', 204, 8)
-    L.ent('checkpoint', 212, 12)
-    L.ent('heart', 209, 9)
-    sign(L, 214, 12, '青龙山 · 玄英洞', 'Green Dragon Mountain · Xuanying Cave')
-    L.ent('goal', 218, 12)
-    L.ent('tree', 108, 12); L.ent('tree', 221, 12)
-    return L
-
+    return _big_varied(L, 222, 94, 218, 'J 挥金箍棒\\n青龙山玄英洞', 'J = swing the golden staff', '那三盏灯油是青龙山玄英洞的三头犀牛摄的：辟寒、辟暑、辟尘。他们只三只，须请四木禽星来破。', 'The oil was taken by three rhinos of Xuanying Cave in Green Dragon Mountain — Bihan, Bishu and Bichen. Only the four Wood Stars can bring them down.', '青龙山 · 玄英洞', 'Green Dragon Mountain · Xuanying Cave')
 
 def build_l95():
     """93-1 · 天竺国（第93回） —— 224 格大关"""
     L = Level(224)
-    L.ground(0, 18, 14)
-    L.ent('player', 2, 13)
-    sign(L, 4, 13, 'J 挥金箍棒\\n天竺国绣球', 'J = swing the golden staff')
-    _fill(L, 5, 17, 13, 1)
-    # 第一段
-    L.ground(19, 48, 13)
-    _fill(L, 20, 47, 12, 2)
-    L.plat(24, 10, 4); L.ent('jade', 25, 8)
-    L.ent('checkpoint', 45, 12)
-    # 涧（3 格跨度）
-    L.water(50, 59, 16)
-    L.plat(51, 12, 3); L.ent('jade', 52, 10)
-    L.plat(55, 12, 3); L.ent('peach', 56, 10)
-    # 中段
-    L.ground(61, 96, 12)
-    _fill(L, 62, 95, 11, 3)
-    L.ent('heart', 72, 8)
-    L.plat(76, 9, 4); L.ent('jade', 77, 7)
-    L.plat(88, 9, 4); L.ent('peach', 89, 7)
-    L.ent('checkpoint', 92, 11)
-    # 第二道涧
-    L.water(98, 106, 16)
-    L.plat(99, 12, 3); L.ent('peach', 100, 10)
-    L.plat(103, 12, 3); L.ent('jade', 104, 10)
-    # 末段
-    L.ground(107, 223, 13)
-    _fill(L, 109, 210, 12, 4)
-    npc(L, 111, 12, 'tudi', '这公主是假的——是广寒宫的一只玉兔。她抛绣球要招唐僧为驸马。真的公主还在寺里。', 'The princess is a sham — a jade rabbit from the Moon Palace, throwing her brocade ball to take Sanzang for a husband. The true princess is still hidden in the temple.')
-    L.ent('peach', 207, 12); L.ent('peach', 208, 12)
-    L.plat(205, 10, 4); L.ent('jade', 206, 8)
-    L.ent('checkpoint', 214, 12)
-    L.ent('heart', 211, 9)
-    sign(L, 216, 12, '天竺国 · 绣球楼', 'Tianzhu Kingdom · The Brocade Ball')
-    L.ent('goal', 220, 12)
-    L.ent('tree', 108, 12); L.ent('tree', 223, 12)
-    return L
-
+    return _big_varied(L, 224, 95, 220, 'J 挥金箍棒\\n天竺国绣球', 'J = swing the golden staff', '这公主是假的——是广寒宫的一只玉兔。她抛绣球要招唐僧为驸马。真的公主还在寺里。', 'The princess is a sham — a jade rabbit from the Moon Palace, throwing her brocade ball to take Sanzang for a husband. The true princess is still hidden in the temple.', '天竺国 · 绣球楼', 'Tianzhu Kingdom · The Brocade Ball')
 
 def build_l96():
     """94-1 · 布金禅寺（第94回） —— 226 格大关"""
     L = Level(226)
-    L.ground(0, 18, 14)
-    L.ent('player', 2, 13)
-    sign(L, 4, 13, 'J 挥金箍棒\\n给孤独园·布金禅寺', 'J = swing the golden staff')
-    _fill(L, 5, 17, 13, 1)
-    # 第一段
-    L.ground(19, 48, 13)
-    _fill(L, 20, 47, 12, 2)
-    L.plat(24, 10, 4); L.ent('jade', 25, 8)
-    L.ent('checkpoint', 45, 12)
-    # 涧（3 格跨度）
-    L.water(50, 59, 16)
-    L.plat(51, 12, 3); L.ent('jade', 52, 10)
-    L.plat(55, 12, 3); L.ent('peach', 56, 10)
-    # 中段
-    L.ground(61, 96, 12)
-    _fill(L, 62, 95, 11, 3)
-    L.ent('heart', 72, 8)
-    L.plat(76, 9, 4); L.ent('jade', 77, 7)
-    L.plat(88, 9, 4); L.ent('peach', 89, 7)
-    L.ent('checkpoint', 92, 11)
-    # 第二道涧
-    L.water(98, 106, 16)
-    L.plat(99, 12, 3); L.ent('peach', 100, 10)
-    L.plat(103, 12, 3); L.ent('jade', 104, 10)
-    # 末段
-    L.ground(107, 225, 13)
-    _fill(L, 109, 212, 12, 4)
-    npc(L, 111, 12, 'tudi', '这布金禅寺是给孤独园所在，当年须达多长者以黄金铺地买下此园。寺里锁着一位疯女子，其实是天竺国的真公主。', "This is the monastery of Anathapindika's garden, which Sudatta bought by paving it with gold. A madwoman is locked up here — she is really the true princess of Tianzhu.")
-    L.ent('peach', 209, 12); L.ent('peach', 210, 12)
-    L.plat(207, 10, 4); L.ent('jade', 208, 8)
-    L.ent('checkpoint', 216, 12)
-    L.ent('heart', 213, 9)
-    sign(L, 218, 12, '给孤独园 · 布金禅寺', "Anathapindika's Garden · Bujin Monastery")
-    L.ent('goal', 222, 12)
-    L.ent('tree', 108, 12); L.ent('tree', 225, 12)
-    return L
-
+    return _big_varied(L, 226, 96, 222, 'J 挥金箍棒\\n给孤独园·布金禅寺', 'J = swing the golden staff', '这布金禅寺是给孤独园所在，当年须达多长者以黄金铺地买下此园。寺里锁着一位疯女子，其实是天竺国的真公主。', "This is the monastery of Anathapindika's garden, which Sudatta bought by paving it with gold. A madwoman is locked up here — she is really the true princess of Tianzhu.", '给孤独园 · 布金禅寺', "Anathapindika's Garden · Bujin Monastery")
 
 def build_l97():
     """96-1 · 寇员外（第96回） —— 228 格大关"""
     L = Level(228)
-    L.ground(0, 18, 14)
-    L.ent('player', 2, 13)
-    sign(L, 4, 13, 'J 挥金箍棒\\n铜台府·寇员外府', 'J = swing the golden staff')
-    _fill(L, 5, 17, 13, 1)
-    # 第一段
-    L.ground(19, 48, 13)
-    _fill(L, 20, 47, 12, 2)
-    L.plat(24, 10, 4); L.ent('jade', 25, 8)
-    L.ent('checkpoint', 45, 12)
-    # 涧（3 格跨度）
-    L.water(50, 59, 16)
-    L.plat(51, 12, 3); L.ent('jade', 52, 10)
-    L.plat(55, 12, 3); L.ent('peach', 56, 10)
-    # 中段
-    L.ground(61, 96, 12)
-    _fill(L, 62, 95, 11, 3)
-    L.ent('heart', 72, 8)
-    L.plat(76, 9, 4); L.ent('jade', 77, 7)
-    L.plat(88, 9, 4); L.ent('peach', 89, 7)
-    L.ent('checkpoint', 92, 11)
-    # 第二道涧
-    L.water(98, 106, 16)
-    L.plat(99, 12, 3); L.ent('peach', 100, 10)
-    L.plat(103, 12, 3); L.ent('jade', 104, 10)
-    # 末段
-    L.ground(107, 227, 13)
-    _fill(L, 109, 214, 12, 4)
-    npc(L, 111, 12, 'tudi', '铜台府地灵县的寇员外乐善好施，斋僧一万，今日功德圆满。可他夜遭强盗，竟被一脚踢死。', 'Kou, the rich man of Diling County, loved to give alms and had fed ten thousand monks; today the vow was fulfilled. But robbers came by night, and one kick killed him.')
-    L.ent('peach', 211, 12); L.ent('peach', 212, 12)
-    L.plat(209, 10, 4); L.ent('jade', 210, 8)
-    L.ent('checkpoint', 218, 12)
-    L.ent('heart', 215, 9)
-    sign(L, 220, 12, '铜台府 · 寇员外府', 'Tongtai Prefecture · House of Kou')
-    L.ent('goal', 224, 12)
-    L.ent('tree', 108, 12); L.ent('tree', 227, 12)
-    return L
-
+    return _big_varied(L, 228, 97, 224, 'J 挥金箍棒\\n铜台府·寇员外府', 'J = swing the golden staff', '铜台府地灵县的寇员外乐善好施，斋僧一万，今日功德圆满。可他夜遭强盗，竟被一脚踢死。', 'Kou, the rich man of Diling County, loved to give alms and had fed ten thousand monks; today the vow was fulfilled. But robbers came by night, and one kick killed him.', '铜台府 · 寇员外府', 'Tongtai Prefecture · House of Kou')
 
 def build_l98():
     """98-1 · 凌云渡（第98回） —— 230 格大关"""
     L = Level(230)
-    L.ground(0, 18, 14)
-    L.ent('player', 2, 13)
-    sign(L, 4, 13, 'J 挥九环锡杖\\n灵山·凌云渡', 'J = swing the nine-ring staff')
-    _fill(L, 5, 17, 13, 1)
-    # 第一段
-    L.ground(19, 48, 13)
-    _fill(L, 20, 47, 12, 2)
-    L.plat(24, 10, 4); L.ent('jade', 25, 8)
-    L.ent('checkpoint', 45, 12)
-    # 涧（3 格跨度）
-    L.water(50, 59, 16)
-    L.plat(51, 12, 3); L.ent('jade', 52, 10)
-    L.plat(55, 12, 3); L.ent('peach', 56, 10)
-    # 中段
-    L.ground(61, 96, 12)
-    _fill(L, 62, 95, 11, 3)
-    L.ent('heart', 72, 8)
-    L.plat(76, 9, 4); L.ent('jade', 77, 7)
-    L.plat(88, 9, 4); L.ent('peach', 89, 7)
-    L.ent('checkpoint', 92, 11)
-    # 第二道涧
-    L.water(98, 106, 16)
-    L.plat(99, 12, 3); L.ent('peach', 100, 10)
-    L.plat(103, 12, 3); L.ent('jade', 104, 10)
-    # 末段
-    L.ground(107, 229, 13)
-    _fill(L, 109, 216, 12, 4)
-    npc(L, 111, 12, 'tudi', '过了凌云渡，便是灵山。那船却是无底的，接引佛祖撑篙相渡——上得船去，凡胎自脱。', 'Cross Lingyun Ferry and Spirit Mountain lies before you. The boat has no bottom, and the Buddha Jieyin poles it across — step aboard and your mortal body falls away.')
-    L.ent('peach', 213, 12); L.ent('peach', 214, 12)
-    L.plat(211, 10, 4); L.ent('jade', 212, 8)
-    L.ent('checkpoint', 220, 12)
-    L.ent('heart', 217, 9)
-    sign(L, 222, 12, '灵山 · 凌云渡', 'Spirit Mountain · Lingyun Ferry')
-    L.ent('goal', 226, 12)
-    L.ent('tree', 108, 12); L.ent('tree', 229, 12)
-    return L
-
+    return _big_varied(L, 230, 98, 226, 'J 挥九环锡杖\\n灵山·凌云渡', 'J = swing the nine-ring staff', '过了凌云渡，便是灵山。那船却是无底的，接引佛祖撑篙相渡——上得船去，凡胎自脱。', 'Cross Lingyun Ferry and Spirit Mountain lies before you. The boat has no bottom, and the Buddha Jieyin poles it across — step aboard and your mortal body falls away.', '灵山 · 凌云渡', 'Spirit Mountain · Lingyun Ferry')
 
 def build_l99():
     """98-2 · 无字真经（第98回） —— 232 格大关"""
     L = Level(232)
-    L.ground(0, 18, 14)
-    L.ent('player', 2, 13)
-    sign(L, 4, 13, 'J 挥九环锡杖\\n藏经阁·无字经', 'J = swing the nine-ring staff')
-    _fill(L, 5, 17, 13, 1)
-    # 第一段
-    L.ground(19, 48, 13)
-    _fill(L, 20, 47, 12, 2)
-    L.plat(24, 10, 4); L.ent('jade', 25, 8)
-    L.ent('checkpoint', 45, 12)
-    # 涧（3 格跨度）
-    L.water(50, 59, 16)
-    L.plat(51, 12, 3); L.ent('jade', 52, 10)
-    L.plat(55, 12, 3); L.ent('peach', 56, 10)
-    # 中段
-    L.ground(61, 96, 12)
-    _fill(L, 62, 95, 11, 3)
-    L.ent('heart', 72, 8)
-    L.plat(76, 9, 4); L.ent('jade', 77, 7)
-    L.plat(88, 9, 4); L.ent('peach', 89, 7)
-    L.ent('checkpoint', 92, 11)
-    # 第二道涧
-    L.water(98, 106, 16)
-    L.plat(99, 12, 3); L.ent('peach', 100, 10)
-    L.plat(103, 12, 3); L.ent('jade', 104, 10)
-    # 末段
-    L.ground(107, 231, 13)
-    _fill(L, 109, 218, 12, 4)
-    npc(L, 111, 12, 'tudi', '阿傩迦叶问我们要人事，我们没给，便传了无字白纸。燃灯古佛可怜，遣白雄尊者来点破。', 'Ananda and Kashyapa asked for a gift and got none, so they handed over blank scrolls. The Buddha Dipankara took pity and sent Bai Xiong to show us our mistake.')
-    L.ent('peach', 215, 12); L.ent('peach', 216, 12)
-    L.plat(213, 10, 4); L.ent('jade', 214, 8)
-    L.ent('checkpoint', 222, 12)
-    L.ent('heart', 219, 9)
-    sign(L, 224, 12, '灵山 · 藏经阁', 'Spirit Mountain · Sutra Library')
-    L.ent('goal', 228, 12)
-    L.ent('tree', 108, 12); L.ent('tree', 231, 12)
-    return L
-
+    return _big_varied(L, 232, 99, 228, 'J 挥九环锡杖\\n藏经阁·无字经', 'J = swing the nine-ring staff', '阿傩迦叶问我们要人事，我们没给，便传了无字白纸。燃灯古佛可怜，遣白雄尊者来点破。', 'Ananda and Kashyapa asked for a gift and got none, so they handed over blank scrolls. The Buddha Dipankara took pity and sent Bai Xiong to show us our mistake.', '灵山 · 藏经阁', 'Spirit Mountain · Sutra Library')
 
 def build_l100():
     """99-1 · 老鼋翻经（第99回） —— 234 格大关"""
     L = Level(234)
-    L.ground(0, 18, 14)
-    L.ent('player', 2, 13)
-    sign(L, 4, 13, 'J 挥九环锡杖\\n通天河·晒经石', 'J = swing the nine-ring staff')
-    _fill(L, 5, 17, 13, 1)
-    # 第一段
-    L.ground(19, 48, 13)
-    _fill(L, 20, 47, 12, 2)
-    L.plat(24, 10, 4); L.ent('jade', 25, 8)
-    L.ent('checkpoint', 45, 12)
-    # 涧（3 格跨度）
-    L.water(50, 59, 16)
-    L.plat(51, 12, 3); L.ent('jade', 52, 10)
-    L.plat(55, 12, 3); L.ent('peach', 56, 10)
-    # 中段
-    L.ground(61, 96, 12)
-    _fill(L, 62, 95, 11, 3)
-    L.ent('heart', 72, 8)
-    L.plat(76, 9, 4); L.ent('jade', 77, 7)
-    L.plat(88, 9, 4); L.ent('peach', 89, 7)
-    L.ent('checkpoint', 92, 11)
-    # 第二道涧
-    L.water(98, 106, 16)
-    L.plat(99, 12, 3); L.ent('peach', 100, 10)
-    L.plat(103, 12, 3); L.ent('jade', 104, 10)
-    # 末段
-    L.ground(107, 233, 13)
-    _fill(L, 109, 220, 12, 4)
-    npc(L, 111, 12, 'tudi', '那老鼋驮我们过通天河，只因忘了他所托之事，把身一幌，连人带经都落在水里。', 'The old soft-shelled turtle carried us over the Tongtian River; because we had forgotten what he asked, he shook us off, scriptures and all, into the water.')
-    L.ent('peach', 217, 12); L.ent('peach', 218, 12)
-    L.plat(215, 10, 4); L.ent('jade', 216, 8)
-    L.ent('checkpoint', 224, 12)
-    L.ent('heart', 221, 9)
-    sign(L, 226, 12, '通天河 · 晒经石', 'Tongtian River · Sutra-Drying Stone')
-    L.ent('goal', 230, 12)
-    L.ent('tree', 108, 12); L.ent('tree', 233, 12)
-    return L
-
+    return _big_varied(L, 234, 100, 230, 'J 挥九环锡杖\\n通天河·晒经石', 'J = swing the nine-ring staff', '那老鼋驮我们过通天河，只因忘了他所托之事，把身一幌，连人带经都落在水里。', 'The old soft-shelled turtle carried us over the Tongtian River; because we had forgotten what he asked, he shook us off, scriptures and all, into the water.', '通天河 · 晒经石', 'Tongtian River · Sutra-Drying Stone')
 
 def build_l101():
     """100-1 · 五圣成真（第100回） —— 236 格大关"""
     L = Level(236)
-    L.ground(0, 18, 14)
-    L.ent('player', 2, 13)
-    sign(L, 4, 13, 'J 挥九环锡杖\\n灵山·受封', 'J = swing the nine-ring staff')
-    _fill(L, 5, 17, 13, 1)
-    # 第一段
-    L.ground(19, 48, 13)
-    _fill(L, 20, 47, 12, 2)
-    L.plat(24, 10, 4); L.ent('jade', 25, 8)
-    L.ent('checkpoint', 45, 12)
-    # 涧（3 格跨度）
-    L.water(50, 59, 16)
-    L.plat(51, 12, 3); L.ent('jade', 52, 10)
-    L.plat(55, 12, 3); L.ent('peach', 56, 10)
-    # 中段
-    L.ground(61, 96, 12)
-    _fill(L, 62, 95, 11, 3)
-    L.ent('heart', 72, 8)
-    L.plat(76, 9, 4); L.ent('jade', 77, 7)
-    L.plat(88, 9, 4); L.ent('peach', 89, 7)
-    L.ent('checkpoint', 92, 11)
-    # 第二道涧
-    L.water(98, 106, 16)
-    L.plat(99, 12, 3); L.ent('peach', 100, 10)
-    L.plat(103, 12, 3); L.ent('jade', 104, 10)
-    # 末段
-    L.ground(107, 235, 13)
-    _fill(L, 109, 222, 12, 4)
-    npc(L, 111, 12, 'tudi', '八十一难已满，功德圆满。灵山法台之上，如来亲授封号——五圣成真。', 'Eighty-one trials are fulfilled and the merit complete. On the terrace at Spirit Mountain the Buddha confers their titles: five sages made true.')
-    L.ent('peach', 219, 12); L.ent('peach', 220, 12)
-    L.plat(217, 10, 4); L.ent('jade', 218, 8)
-    L.ent('checkpoint', 226, 12)
-    L.ent('heart', 223, 9)
-    sign(L, 228, 12, '灵山 · 法台', 'Spirit Mountain · The Terrace')
-    L.ent('goal', 232, 12)
-    L.ent('tree', 108, 12); L.ent('tree', 235, 12)
+    return _big_varied(L, 236, 101, 232, 'J 挥九环锡杖\\n灵山·受封', 'J = swing the nine-ring staff', '八十一难已满，功德圆满。灵山法台之上，如来亲授封号——五圣成真。', 'Eighty-one trials are fulfilled and the merit complete. On the terrace at Spirit Mountain the Buddha confers their titles: five sages made true.', '灵山 · 法台', 'Spirit Mountain · The Terrace')
+
+# ---------------------------------------------------------------------------
+#  地形错层：给"和别的关长得一模一样"的关卡换一套地面起伏（实体跟着一起平移）
+# ---------------------------------------------------------------------------
+SHIFT_LEVELS = {'l9','l10','l13','l14','l15','l16','l17','l18','l22','l25','l33','l34',
+                'l37','l38','l39','l40','l41','l48','l49','l50','l51','l53','l54',
+                'l55','l56','l57','l58','l59','l60','l61','l62','l63','l64','l65','l66',
+                's1','s2','s3','s4','s5'}
+
+
+def _shift_zones(L, seed, variant=0):
+    """把关卡按 width 切成 4 段，中间两段整体抬高/下沉 1~2 格（首尾两段不动，
+    保证出生点与终点安全）；实体跟着所在段一起平移；含水的列整列不动。"""
+    rnd = random.Random(seed * 977 + L.w * 31 + 7)
+    w, h = L.w, L.h
+    bounds = [0, int(w * 0.26), int(w * 0.52), int(w * 0.76), w]
+    choices = [-2, -1, 1, 2]
+    deltas = [0, choices[seed % 4], choices[(seed // 4) % 4], 0]
+    bv = seed % 3
+    # 手工覆盖（某些关卡错层后机器人过不去，这里指定能过的组合）
+    try:
+        _ov = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'shift_override.json')))
+    except Exception:
+        _ov = {}
+    key = getattr(L, '_level_id', None)
+    if key in _ov:
+        deltas = [0, _ov[key][0], _ov[key][1], 0]
+        bv = _ov[key][2]
+    if bv == 1:
+        bounds = [0, int(w * 0.22), int(w * 0.50), int(w * 0.78), w]
+    elif bv == 2:
+        bounds = [0, int(w * 0.30), int(w * 0.55), int(w * 0.72), w]
+    col_delta = {}
+    for zi in range(4):
+        d = deltas[zi]
+        if d == 0:
+            continue
+        for x in range(bounds[zi], bounds[zi + 1]):
+            col = [L.grid[y][x] for y in range(h)]
+            if '~' in col:          # 水面/水底不动
+                continue
+            top = None
+            for y in range(h):
+                if col[y] in ('G', '#'):
+                    top = y
+                    break
+            if top is None:
+                continue
+            if top + d < 8 or top + d > h - 3:   # 抬太高/沉太深就跳过
+                continue
+            newc = [' '] * h
+            for y in range(h):
+                sy = y - d
+                if 0 <= sy < h:
+                    newc[y] = col[sy]
+            for y in range(h - max(d, 0), h):
+                newc[y] = '#'
+            if d < 0:
+                for y in range(h + d, h):
+                    newc[y] = '#'
+            # 抬高的那几格：地面最上方的 G 保持为 G
+            for y in range(h):
+                L.grid[y][x] = newc[y]
+            col_delta[x] = d
+    for e in L.ents:
+        d = col_delta.get(e['x'])
+        if d:
+            e['y'] = max(1, e['y'] + d)
     return L
 
 
 def main():
     builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_l45, build_l46, build_l47, build_l48, build_l49, build_l50, build_l51, build_l52, build_l53, build_l54, build_l55, build_l56, build_l57, build_l58, build_l59, build_l60, build_l61, build_l62, build_l63, build_l64, build_l65, build_l66, build_l67, build_l68, build_l69, build_l70, build_l71, build_l72, build_l73, build_l74, build_l75, build_l76, build_l77, build_l78, build_l79, build_l80, build_l81, build_l82, build_l83, build_l84, build_l85, build_l86, build_l87, build_l88, build_l89, build_l90, build_l91, build_l92, build_l93, build_l94, build_l95, build_l96, build_l97, build_l98, build_l99, build_l100, build_l101, build_s1, build_s2, build_s3, build_s4, build_s5]
+    _shift_variant = {}
+    _seen_w = {}
+    for meta, fn in zip(LEVELS_META, builders):
+        if meta['id'] not in SHIFT_LEVELS:
+            continue
+        _w = fn().w
+        _seen_w[_w] = _seen_w.get(_w, 0) + 1
+        _shift_variant[meta['id']] = _seen_w[_w] - 1
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()
+        if meta['id'] in SHIFT_LEVELS:
+            L._level_id = meta['id']
+            _shift_zones(L, int(meta['id'].lstrip('ls')), _shift_variant.get(meta['id'], 0))
         if '--preview' in sys.argv:
             print('==== %s ====' % meta['id'])
             for i, r in enumerate(L.data()['tiles']):

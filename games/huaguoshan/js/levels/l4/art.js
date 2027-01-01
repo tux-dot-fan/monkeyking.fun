@@ -279,11 +279,14 @@ function drawCityGate(ctx, e, t, cam) {
 /* ---------- 实体 ---------- */
 function drawEntities(ctx, world, t) {
   const cam = world.cam.x;
+  for (const m of world.movers) E.drawMover(ctx, m, t, cam);
   for (const e of world.entities) {
     if (e.kind === 'deco') continue;
     const margin = e.kind === 'goal' ? 220 : 90;
     if (e.x + e.w < cam - margin || e.x > cam + W + margin) continue;
     switch (e.kind) {
+      case 'walker': E.drawWalker(ctx, e, t, cam); break;
+      case 'flyer': E.drawFlyer(ctx, e, t, cam); break;
       case 'peach': E.drawPeach(ctx, e, t, cam); break;
       case 'jade': E.drawJade(ctx, e, t, cam); break;
       case 'heart': E.drawHeartPickup(ctx, e, t, cam); break;
