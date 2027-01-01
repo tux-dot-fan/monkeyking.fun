@@ -189,12 +189,10 @@ def build():
     body = empty('Body', (0, 0, 0.92), root)
 
     # ============ 躯干（metaball 融合）============
-    metaball_blob('Torso', M['fur'], body, [
-        ('ELLIPSOID', (0.01, 0, 0.03), 0.29, (0.29, 0.32, 0.30)),
-        ('ELLIPSOID', (-0.01, 0, -0.14), 0.25, (0.25, 0.28, 0.21)),
-        ('ELLIPSOID', (0.01, 0, -0.25), 0.20, (0.22, 0.24, 0.15)),
-        ('ELLIPSOID', (-0.035, 0, -0.205), 0.225, (0.225, 0.25, 0.185)),   # 臀/胯（尾巴从这长出来）
-    ])
+    # 躯干：胸 / 腰 / 胯 / 臀 四个叠球（metaball 在 headless 下转换出来是空/极小的，不能用）
+    sph('TorsoChest', M['fur'], body, loc=(0.01, 0, 0.03), scale=(0.285, 0.315, 0.295), seg=28, ring=18)
+    sph('TorsoWaist', M['fur'], body, loc=(-0.01, 0, -0.14), scale=(0.250, 0.280, 0.215), seg=26, ring=16)
+    sph('TorsoHips', M['fur'], body, loc=(0.01, 0, -0.250), scale=(0.225, 0.245, 0.165), seg=24, ring=14)
     sph('Belly', M['skin'], body, loc=(0.155, 0, -0.06), scale=(0.075, 0.145, 0.13), seg=16, ring=10)
     cyl('Neck', M['fur'], body, loc=(0, 0, 0.29), radius=0.098, depth=0.10)
     torus('Scarf', M['red'], body, loc=(0, 0, 0.255), major=0.125, minor=0.045, mj=24, mn=8)
@@ -301,10 +299,8 @@ def build():
     # ============ 护甲 ============
     armor = empty('Armor', (0, 0, 0), body)
     # 胸甲：metaball 融合软甲（贴身的金色软甲背心，不再是两块硬壳）
-    metaball_blob('Cuirass', M['gold'], armor, [
-        ('ELLIPSOID', (0.00, 0, 0.055), 0.295, (0.295, 0.325, 0.235)),
-        ('ELLIPSOID', (0.00, 0, -0.075), 0.255, (0.262, 0.292, 0.185)),
-    ], resolution=0.06)
+    sph('CuirassChest', M['gold'], armor, loc=(0.00, 0, 0.055), scale=(0.300, 0.330, 0.245), seg=28, ring=18)
+    sph('CuirassWaist', M['gold'], armor, loc=(0.00, 0, -0.070), scale=(0.272, 0.302, 0.190), seg=26, ring=16)
     torus('Collar', M['gold'], armor, loc=(0, 0, 0.266), major=0.128, minor=0.030, scale=(1, 1, 0.55), mj=28, mn=8)
     sph('ChestGem', M['red'], armor, loc=(0.296, 0, 0.062), scale=(0.028, 0.050, 0.056), seg=14, ring=10)
     torus('ChestGemRing', M['gold'], armor, loc=(0.288, 0, 0.062), major=0.062, minor=0.014, rot=(0, math.radians(90), 0), mj=18, mn=6)

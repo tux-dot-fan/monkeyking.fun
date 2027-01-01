@@ -81,7 +81,7 @@ def side_of(name: str) -> str:
 
 def candidates_for(name: str):
     s = side_of(name)
-    if name == 'Torso':
+    if name.startswith('Torso'):
         return ['pelvis', 'spine', 'chest']
     if name == 'Belly':
         return ['spine', 'chest']
