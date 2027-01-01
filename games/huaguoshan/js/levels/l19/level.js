@@ -5,8 +5,8 @@ export const LEVEL = {
  "goalKind": "pool",
  "hero": "dragon",
  "name": {
-  "zh": "7-2 · 鹰愁涧",
-  "en": "7-2 · Eagle-Grief Ravine"
+  "zh": "15-1 · 鹰愁涧",
+  "en": "15-1 · Eagle-Grief Ravine"
  },
  "theme": "yingchou",
  "rank": [

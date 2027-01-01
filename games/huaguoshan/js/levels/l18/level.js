@@ -1,12 +1,12 @@
 // 关卡数据（由 tools/level_build.py 生成；改关卡请改 Python 脚本）
 export const LEVEL = {
  "id": "l18",
- "chapter": "ch7",
+ "chapter": "ch14",
  "goalKind": "sealrock",
  "hero": "tangseng",
  "name": {
-  "zh": "7-1 · 两界山",
-  "en": "7-1 · The Two-Border Mountain"
+  "zh": "14-1 · 两界山",
+  "en": "14-1 · The Two-Border Mountain"
  },
  "theme": "liangjie",
  "rank": [

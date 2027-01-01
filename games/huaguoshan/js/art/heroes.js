@@ -514,6 +514,127 @@ function drawDragonBody(ctx, p, t) {
   ctx.restore();
 }
 
+/* ---------- 观音菩萨：白衣白纱 + 净瓶杨柳 + 莲台 ---------- */
+function drawGuanyinBody(ctx, p, t) {
+  const moving = p.onGround && Math.abs(p.vx || 0) > 25;
+  const run = p.runPhase || 0;
+  const bob = Math.sin(p.animT * 2) * 0.7;
+  const atk = p.attackT > 0 ? 1 - p.attackT / (p.attackDur || 0.30) : -1;
+
+  // 莲台（脚下两瓣）
+  ctx.save();
+  ctx.translate(0, 0);
+  ctx.fillStyle = '#F6C0CE';
+  for (const sd of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(0, -2);
+    ctx.quadraticCurveTo(sd * 10, -8, sd * 15, -1);
+    ctx.quadraticCurveTo(sd * 8, 3, 0, -2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(150,80,110,0.5)'; ctx.lineWidth = 1; ctx.stroke();
+  }
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(0, -bob - 3);
+
+  // 裙裾飘动
+  const fl = Math.sin(t * 4 + (moving ? run * 2 : 0)) * (2 + (moving ? 2.5 : 0));
+  ctx.beginPath();
+  ctx.moveTo(-4, -14);
+  ctx.quadraticCurveTo(-14, -12 + fl, -18 - (moving ? 3 : 0), -3 + fl * 1.3);
+  ctx.quadraticCurveTo(-10, -6 + fl * 0.5, -3, -8);
+  ctx.closePath();
+  ctx.fillStyle = '#EAF2FA'; ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.1; ctx.stroke();
+
+  // 白衣
+  const rg = ctx.createLinearGradient(-11, -40, 11, -10);
+  rg.addColorStop(0, '#FFFFFF'); rg.addColorStop(0.6, '#EEF5FC'); rg.addColorStop(1, '#C8D9EC');
+  ctx.fillStyle = rg;
+  ctx.beginPath();
+  ctx.moveTo(-10, -10); ctx.quadraticCurveTo(-11, -34, -6, -40);
+  ctx.lineTo(6, -40); ctx.quadraticCurveTo(11, -34, 10, -10);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.3; ctx.stroke();
+  // 淡蓝披巾
+  ctx.strokeStyle = '#9CC8E8'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-7, -38); ctx.quadraticCurveTo(0, -30, 7, -38); ctx.stroke();
+  ctx.strokeStyle = '#DCEFFA'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(-7, -38); ctx.quadraticCurveTo(0, -30, 7, -38); ctx.stroke();
+  // 腰带（淡金）
+  oRR(ctx, -10, -22, 20, 4.4, 2, '#F2E2B0', INK, 1.0);
+
+  // 头（白纱盖头 + 发髻 + 慈目 + 朱点）
+  ctx.save();
+  ctx.translate(0, -50);
+  sph(ctx, 0, 0, 9.2, 9.6, '#FFEEE2', '#F8D9C8', '#DFB8A2', INK, 1.4);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath();
+  ctx.moveTo(-10, -1); ctx.quadraticCurveTo(-9.6, -12, 0, -13);
+  ctx.quadraticCurveTo(9.6, -12, 10, -1);
+  ctx.quadraticCurveTo(4.4, -7.4, 0, -5.2);
+  ctx.quadraticCurveTo(-4.4, -7.4, -10, -1);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(160,180,210,0.75)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = '#2A2A3A';
+  ctx.beginPath(); ctx.arc(0, -14, 3.8, 0, TAU); ctx.fill();
+  // 眼（半闭慈目）
+  ctx.strokeStyle = '#3A2A30'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(-4.2, 0.6, 2.6, 0.12 * Math.PI, 0.88 * Math.PI); ctx.stroke();
+  ctx.beginPath(); ctx.arc(4.2, 0.6, 2.6, 0.12 * Math.PI, 0.88 * Math.PI); ctx.stroke();
+  // 眉 + 嘴 + 朱点
+  ctx.strokeStyle = '#2A2A44'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(-6.4, -2.6); ctx.quadraticCurveTo(-4, -4, -1.8, -2.8);
+  ctx.moveTo(6.4, -2.6); ctx.quadraticCurveTo(4, -4, 1.8, -2.8); ctx.stroke();
+  ctx.strokeStyle = '#B3604A'; ctx.lineWidth = 1.1;
+  ctx.beginPath(); ctx.arc(0, 4.4, 2.6, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  ctx.fillStyle = '#C8362E';
+  ctx.beginPath(); ctx.arc(0, -1.6, 1.3, 0, TAU); ctx.fill();
+  ctx.restore();
+
+  // 净瓶 + 杨柳枝（右手，挥洒甘露）
+  const hx = 9, hy = -24;
+  ctx.save();
+  ctx.translate(hx, hy);
+  ctx.rotate(atk >= 0 ? Math.sin(Math.min(1, atk) * Math.PI) * 0.7 : 0);
+  ctx.fillStyle = '#BFDCF2';
+  ctx.beginPath();
+  ctx.moveTo(-4.4, 5); ctx.quadraticCurveTo(-6.6, -4, -2.2, -9);
+  ctx.lineTo(2.2, -9); ctx.quadraticCurveTo(6.6, -4, 4.4, 5);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath(); ctx.ellipse(-1.6, -1, 1.5, 2.8, 0.3, 0, TAU); ctx.fill();
+  // 杨柳枝
+  ctx.strokeStyle = '#6FBF7A'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(0, -9); ctx.quadraticCurveTo(6, -20, 1, -26); ctx.stroke();
+  for (const [dy, sd] of [[-14, 1], [-20, -1], [-25, 1]]) {
+    ctx.beginPath(); ctx.moveTo(2, dy); ctx.quadraticCurveTo(2 + sd * 6, dy - 1.4, 2 + sd * 7, dy - 6); ctx.stroke();
+  }
+  ctx.restore();
+  oCircle(ctx, hx, hy, 3.8, '#FFEEE2', INK, 1.0);
+
+  // 甘露飞洒（挥击时水珠弧）
+  if (atk >= 0.15 && atk < 0.9) {
+    const k = (atk - 0.15) / 0.75;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = (1 - k) * 0.9;
+    ctx.strokeStyle = '#BFEFFF';
+    ctx.lineWidth = 4.4 - k * 2;
+    ctx.beginPath(); ctx.arc(12, -24, 40, -1.3 + k * 1.9, -0.3 + k * 2.3); ctx.stroke();
+    for (let i = 0; i < 2; i++) {
+      ctx.fillStyle = '#E4FAFF';
+      ctx.beginPath();
+      ctx.arc(14 + i * 12 + k * 16, -30 + i * 14 - k * 12, 2.4 - k, 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
 export function drawHeroBody(ctx, p, t) {
   const body = (p.hero && p.hero.body) || 'wukong';
   switch (body) {
@@ -521,6 +642,7 @@ export function drawHeroBody(ctx, p, t) {
     case 'bajie': return drawBajieBody(ctx, p, t);
     case 'sha': return drawShaBody(ctx, p, t);
     case 'dragon': return drawDragonBody(ctx, p, t);
+    case 'guanyin': return drawGuanyinBody(ctx, p, t);
     default: return drawMonkeyBody(ctx, p, t);
   }
 }

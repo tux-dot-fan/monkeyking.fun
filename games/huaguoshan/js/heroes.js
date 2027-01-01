@@ -52,6 +52,18 @@ export const HEROES = {
     waterSafe: true,
     perk: 'water',
   },
+  // 观音菩萨（支线 1）：净瓶甘露挥洒 + 莲步腾云（两段）+ 莲台渡水
+  guanyin: {
+    id: 'guanyin',
+    name: { zh: '观音菩萨', en: 'Guanyin' },
+    body: 'guanyin',
+    w: 24, h: 33, hp: 4,
+    speed: 196, accel: 1700, airAccel: 1250,
+    jumpV: -468, airJumps: 2, airJumpV: -396, airKind: 'lotus',
+    attack: { dur: 0.30, cd: 0.34, reach: 60, h: 42, sfx: 'swing', fx: '#BFEFFF' },
+    waterSafe: true,
+    perk: 'mercy',
+  },
   // 小白龙（白龙马）：最快、攻最快、能腾云两段（共三段跳）、入水不伤
   dragon: {
     id: 'dragon',

@@ -19,6 +19,10 @@
 > ✅ **多主角系统（heroes.js）**：wukong（棍+筋斗云）/ tangseng（锡杖/袈裟飘/4心）/ bajie（九齿钉耙 reach70 慢重/贪吃吃桃双倍分+回血/4心）/ sha（降妖宝杖/水行不淹/4心）/ dragon（白龙马：最快/三段跳/水行/快攻）；关卡 meta 写 hero: '<id>' 即切换主角，HUD 与按键文案（ctrl/pad/tips/i18n）随主角变
 > ✅ **FX 层（fx.js）**：fxRing/fxStar/fxFlash/fxPillar/fxBolt/screenFlash；分级拾取特效 fxPickPeach（小环）/ fxPickJade（双环+光柱+闪）/ fxPickHeart（三环+光柱+屏幕闪+震屏）/ fxPickRelic（通关震撼级）/ fxKill；环用 source-over + 暗边 + 白芯（浅色天空也看得清）；光柱改双层柔边
 > ✅ l19 鹰愁涧（7-2 · **hero: dragon 白龙马**；theme yingchou = mountain 派生：幽涧压暗 + 两道瀑布视差 + 涧底水雾；终点「深潭·白龙破水」goalKind=pool（S 形龙身+背鳍+龙头+角+须+涟漪+水珠）；序幕「白龙吞马」+ 结局幕「化马驮师」（观音白衣净瓶杨柳莲台 + 龙→马变化 + 唐僧骑马；按 vision 修 3 轮：莲座底座/净瓶对比/骑上去不翻转/锡杖不挡脸 → 10/10）；reward=item.disciple2 二徒弟白龙马；chapter.ch15）
+> ✅ **支线系统（side: true）**：meta 写 side: True + chapter 'side'，主数组末尾追加；选关界面按 chapter 自动分组为「支线」；main.js nextLevel() 自动跳过支线，不占主线顺序；关卡可单独打、随时回头打。
+> ✅ s1 观音寻人（第8回 · **hero: guanyin 观音菩萨**（净瓶甘露/莲步腾云两段/莲台渡水/4心）；theme changan = town 派生（城楼城墙垛口+灯笼串+暖金调）；终点「袈裟锡杖摊」goalKind=market（红白布棚+锦襕袈裟+九环锡杖+匾「锦襕袈裟」）；序幕「如来造经·观音领旨」（雷音寺+如来+经卷+五宝之光）+ 结局幕「长安卖宝」；reward=item.cassock 锦襕袈裟）
+> ✅ s2 江流儿（第9回 · hero: tangseng；theme jiangliu = sea 派生（暮色江流+金山寺塔 + 芦苇随风）；终点「江边木匣」goalKind=river（漂来木匣+襁褓婴儿+涟漪+佛光）；序幕「抛绣球」（彩楼/绣球飞落/状元接球）+ 结局幕「江流儿出世」（月夜江面+温娇含泪+木匣顺流+法明长老）；reward=item.jiangliu）
+> ⬜ s3 唐王游地府（第10-11回 · hero: taizong 唐太宗）/ s4 水陆大会（第12回 · hero: tangseng，赐锦襕袈裟+九环锡杖）/ s5 双叉岭遇虎（第13回 · hero: tangseng，太白金星解厄）
 > ⬜ l20 高老庄（第18-19回 · hero: bajie 猪八戒）/ l21 流沙河（第22回 · hero: sha 沙僧）
 >
 > 【发布约定】用户定：不要每关 push+deploy，攒 4–5 关一起发。当前本地已做未发布：l16、l17（发布后清空此条）

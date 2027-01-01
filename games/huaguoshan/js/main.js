@@ -493,7 +493,9 @@ class Game {
   }
 
   nextLevel() {
-    const n = this.levelIndex + 1;
+    // 支线关卡（side: true）不占主线顺序：主线推进时自动跳过
+    let n = this.levelIndex + 1;
+    while (n < LEVELS.length && LEVELS[n].side) n++;
     if (n < LEVELS.length) this.start(n);
   }
 
