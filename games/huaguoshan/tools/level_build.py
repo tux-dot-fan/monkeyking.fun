@@ -406,6 +406,11 @@ LEVELS_META = [
      'theme': 'heaven', 'rank': [6400, 4600, 3000], 'reward': ['item.qitian'],
      'form': {'id': 'armor', 'armor': True, 'staff': True, 'cloud': True,
               'name': {'zh': '美猴王', 'en': 'Handsome Monkey King'}}},
+    {'id': 'l11', 'chapter': 'ch4', 'goalKind': 'camp',
+     'name': {'zh': '4-2 · 天兵捉猴王', 'en': '4-2 · Heaven\'s Host Comes for the Monkey King'},
+     'theme': 'battle', 'rank': [7600, 5400, 3400], 'reward': ['item.mansion'],
+     'form': {'id': 'armor', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '齐天大圣', 'en': 'Great Sage Equal to Heaven'}}},
 ]
 
 
@@ -561,8 +566,62 @@ def build_l10():
     return L
 
 
+def build_l11():
+    L = Level(100)
+    # A 花果山前沿 · 巨灵神叫阵
+    L.ground(0, 16, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\n打退天兵', 'J = swing the staff\nagainst the heavenly host')
+    L.ent('flyer', 6, 10)
+    npc(L, 9, 13, 'juling', '我是巨灵神！先来试试你的斤两！', 'I am Juling the Mighty! Let us see what you are made of!')
+    L.ent('crate', 12, 13)
+    L.ent('peach', 11, 12); L.ent('peach', 13, 12)
+    # B 山涧一跳
+    L.water(17, 19, 16)
+    L.plat(18, 12, 2)
+    # C 天兵列阵
+    L.ground(20, 38, 13)
+    L.ent('flyer', 23, 9)
+    L.ent('walker', 26, 12)
+    L.spikes(29, 12, 1)
+    L.ent('walker', 32, 12)
+    L.ent('flyer', 34, 9)
+    L.plat(35, 11, 3); L.ent('jade', 36, 9)
+    L.ent('checkpoint', 37, 12)
+    L.ent('peach', 38, 12)
+    # D 山涧二段
+    L.water(39, 45, 16)
+    L.plat(40, 11, 3); L.ent('peach', 41, 9)
+    L.plat(44, 11, 3); L.ent('jade', 45, 9)
+    # E 哪吒拦路
+    L.ground(46, 64, 12)
+    L.ent('walker', 50, 11)
+    L.plat(52, 10, 3); L.ent('peach', 53, 8)
+    L.ent('flyer', 55, 9)
+    L.ent('walker', 57, 11)
+    L.spikes(59, 11, 1)
+    npc(L, 61, 11, 'nezha', '你有多大本领，敢称「齐天大圣」？吃我一枪！', 'What power have you, to call yourself the Great Sage Equal to Heaven? Take this!')
+    L.ent('checkpoint', 63, 11)
+    # F 山涧三段
+    L.water(65, 70, 16)
+    L.plat(66, 11, 3); L.ent('peach', 67, 9)
+    L.plat(69, 10, 3); L.ent('jade', 70, 8)
+    # G 李天王帅营
+    L.ground(71, 99, 13)
+    L.ent('crate', 75, 12)
+    npc(L, 80, 12, 'litianwang', '妖猴！天兵到此，还不快快受降！', 'Wicked ape! Heaven\'s host is here — surrender at once!')
+    L.ent('flyer', 84, 9)
+    L.ent('heart', 86, 11)
+    L.ent('peach', 88, 12); L.ent('peach', 89, 12)
+    sign(L, 90, 12, '天兵帅营', 'Heavenly Camp')
+    L.ent('goal', 94, 12)
+    L.ent('tree', 73, 12); L.ent('bamboo', 82, 12)
+    L.ent('tree', 97, 12); L.ent('rock', 98, 12)
+    return L
+
+
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()
