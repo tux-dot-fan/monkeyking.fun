@@ -486,6 +486,21 @@ LEVELS_META = [
      'theme': 'baigujing4', 'rank': [8200, 5400, 3400], 'reward': ['item.exile'],
      'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
               'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l27', 'chapter': 'ch28', 'goalKind': 'mooncave', 'hero': 'tangseng',
+     'name': {'zh': '28-1 · 黑松林', 'en': '28-1 · The Black Pine Wood'},
+     'theme': 'heisong', 'rank': [8600, 5600, 3500], 'reward': ['item.pine'],
+     'form': {'id': 'tangseng', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '唐僧 · 三藏', 'en': 'Tang Sanzang'}}},
+    {'id': 'l28', 'chapter': 'ch29', 'goalKind': 'princess', 'hero': 'tangseng',
+     'name': {'zh': '28-2 · 百花羞', 'en': '28-2 · Baihuaxiu'},
+     'theme': 'bohua', 'rank': [8000, 5200, 3300], 'reward': ['item.letter'],
+     'form': {'id': 'tangseng', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '唐僧 · 三藏', 'en': 'Tang Sanzang'}}},
+    {'id': 'l29', 'chapter': 'ch29', 'goalKind': 'palace', 'hero': 'tangseng',
+     'name': {'zh': '29-1 · 宝象国', 'en': '29-1 · Elephant Land'},
+     'theme': 'baoxiang', 'rank': [9200, 6000, 3700], 'reward': ['item.kingsmen'],
+     'form': {'id': 'tangseng', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '唐僧 · 三藏', 'en': 'Tang Sanzang'}}},
 # ---- 支线（唐僧前传，可跳过、随时可回头打，不进主线顺序）----
     {'id': 's1', 'chapter': 'side', 'side': True, 'goalKind': 'market', 'hero': 'guanyin',
      'name': {'zh': '支线 1 · 观音寻人', 'en': 'Side 1 · Guanyin Seeks the Pilgrim'},
@@ -2608,8 +2623,151 @@ def build_l26():
     return L
 
 
+def build_l27():
+    """28-1 · 黑松林（第28回 花果山群妖聚义 黑松林三藏逢魔）—— 84 格"""
+    L = Level(84)
+    L.ground(0, 16, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥九环锡杖\n莫离师太远', 'J = swing the nine-ring staff')
+    L.ent('flyer', 7, 10)
+    L.ent('crate', 10, 13)
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('bamboo', 15, 13)
+    L.ent('walker', 16, 13)
+    # 松林深处
+    L.ground(17, 38, 13)
+    L.ent('flyer', 20, 9)
+    L.ent('walker', 23, 12)
+    L.ent('crate', 26, 12)
+    L.spikes(30, 12, 1)
+    L.ent('walker', 33, 12)
+    L.plat(27, 11, 3); L.ent('peach', 28, 9)
+    L.ent('checkpoint', 37, 12)
+    L.ent('bamboo', 19, 12)
+    # 碗子山下（平缓林道，不设深涧）
+    L.ground(38, 66, 12)
+    L.plat(42, 10, 3); L.ent('jade', 43, 8)
+    L.plat(45, 10, 2); L.ent('peach', 45, 8)
+    L.ent('walker', 48, 11)
+    L.ent('flyer', 52, 9)
+    L.ent('crate', 55, 11)
+    L.spikes(59, 11, 1)
+    L.ent('walker', 62, 11)
+    L.plat(56, 10, 3); L.ent('peach', 57, 8)
+    L.ent('checkpoint', 65, 11)
+    L.ent('bamboo', 47, 11); L.ent('bamboo', 64, 11)
+    L.ent('heart', 60, 9)
+    # 波月洞前
+    L.ground(67, 83, 13)
+    npc(L, 70, 12, 'tudi', '此乃碗子山波月洞，洞里住着个黄袍妖怪，长老千万小心。', 'This is Moon-Wave Cave on Bowl Mountain — a yellow-robed fiend dwells inside. Take great care.')
+    L.ent('peach', 73, 12)
+    L.ent('walker', 77, 12)
+    L.plat(74, 11, 3); L.ent('jade', 75, 9)
+    sign(L, 78, 12, '碗子山 · 波月洞', 'Bowl Mountain · Moon-Wave Cave')
+    L.ent('goal', 81, 12)
+    L.ent('tree', 69, 12); L.ent('tree', 83, 12)
+    return L
+
+
+def build_l28():
+    """28-2 · 百花羞（第29回 脱难江流来国土 承恩八戒转山林）—— 76 格"""
+    L = Level(76)
+    L.ground(0, 15, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥九环锡杖', 'J = swing the nine-ring staff')
+    L.ent('flyer', 7, 10)
+    L.ent('crate', 10, 13)
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('bamboo', 15, 13)
+    L.ent('walker', 16, 13)
+    # 洞中后院
+    L.ground(17, 36, 13)
+    L.ent('flyer', 20, 9)
+    L.ent('walker', 23, 12)
+    L.ent('crate', 26, 12)
+    L.spikes(30, 12, 1)
+    L.ent('walker', 33, 12)
+    L.plat(27, 11, 3); L.ent('peach', 28, 9)
+    L.ent('checkpoint', 35, 12)
+    L.ent('bamboo', 19, 12)
+    # 后山水
+    L.water(37, 42, 16)
+    L.plat(38, 11, 3); L.ent('jade', 39, 9)
+    L.plat(41, 10, 2); L.ent('peach', 41, 8)
+    # 后门小径
+    L.ground(43, 62, 12)
+    L.ent('walker', 46, 11)
+    L.ent('flyer', 50, 9)
+    L.ent('crate', 53, 11)
+    L.spikes(57, 11, 1)
+    L.ent('walker', 60, 11)
+    L.plat(54, 10, 3); L.ent('peach', 55, 8)
+    L.ent('checkpoint', 62, 11)
+    L.ent('bamboo', 45, 11); L.ent('bamboo', 58, 11)
+    # 后门
+    L.ground(63, 75, 13)
+    npc(L, 65, 12, 'tudi', '公主全仗长老带这封家书回宝象国，救她出难。', 'The princess trusts you to carry her letter to the King of Elephant Land.')
+    L.ent('peach', 68, 12); L.ent('peach', 69, 12)
+    L.ent('walker', 72, 12)
+    sign(L, 70, 12, '波月洞 · 后门', 'Moon-Wave Cave · Back Gate')
+    L.ent('goal', 73, 12)
+    L.ent('tree', 64, 12); L.ent('tree', 75, 12)
+    return L
+
+
+def build_l29():
+    """29-1 · 宝象国（第29回）—— 96 格，御街入金殿"""
+    L = Level(96)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥九环锡杖\n进殿呈家书', 'J = swing the nine-ring staff')
+    L.ent('flyer', 7, 10)
+    L.ent('crate', 10, 13)
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('bamboo', 15, 13)
+    L.ent('walker', 17, 13)
+    # 御街
+    L.ground(19, 40, 13)
+    L.ent('flyer', 22, 9)
+    L.ent('walker', 26, 12)
+    L.ent('crate', 29, 12)
+    L.spikes(34, 12, 1)
+    L.ent('walker', 37, 12)
+    L.plat(30, 11, 3); L.ent('peach', 31, 9)
+    L.ent('checkpoint', 39, 12)
+    L.ent('bamboo', 21, 12)
+    # 护城河
+    L.water(41, 47, 16)
+    L.plat(42, 11, 3); L.ent('jade', 43, 9)
+    L.plat(45, 10, 3); L.ent('peach', 46, 8)
+    # 宫前广场
+    L.ground(48, 70, 12)
+    L.ent('walker', 51, 11)
+    L.ent('flyer', 55, 9)
+    L.ent('crate', 58, 11)
+    L.spikes(63, 11, 1)
+    L.ent('walker', 66, 11)
+    L.plat(59, 10, 3); L.ent('peach', 60, 8)
+    L.ent('checkpoint', 69, 11)
+    L.ent('bamboo', 50, 11); L.ent('bamboo', 67, 11)
+    L.ent('heart', 64, 9)
+    # 金殿
+    L.ground(71, 95, 13)
+    npc(L, 74, 12, 'tudi', '宝象国王爷看了家书，正愁无人降妖哩。', 'The King has read the letter and is fretting that no one can subdue the fiend.')
+    L.ent('peach', 79, 12); L.ent('peach', 80, 12)
+    L.ent('crate', 84, 12)
+    L.ent('walker', 88, 12)
+    L.plat(85, 11, 3); L.ent('jade', 86, 9)
+    L.spikes(91, 12, 1)
+    sign(L, 90, 12, '宝象国', 'Elephant Land')
+    L.ent('goal', 93, 12)
+    L.ent('tree', 73, 12); L.ent('tree', 95, 12)
+    L.ent('bamboo', 82, 12)
+    return L
+
+
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_s1, build_s2, build_s3, build_s4, build_s5]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_s1, build_s2, build_s3, build_s4, build_s5]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()

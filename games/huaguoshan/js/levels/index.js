@@ -28,6 +28,9 @@ import { LEVEL as L23 } from './l23/level.js';
 import { LEVEL as L24 } from './l24/level.js';
 import { LEVEL as L25 } from './l25/level.js';
 import { LEVEL as L26 } from './l26/level.js';
+import { LEVEL as L27 } from './l27/level.js';
+import { LEVEL as L28 } from './l28/level.js';
+import { LEVEL as L29 } from './l29/level.js';
 import { LEVEL as S1 } from './s1/level.js';
 import { LEVEL as S2 } from './s2/level.js';
 import { LEVEL as S3 } from './s3/level.js';
@@ -60,6 +63,9 @@ import { INTRO as I23, OUTRO as O23 } from './l23/story.js';
 import { INTRO as I24, OUTRO as O24 } from './l24/story.js';
 import { INTRO as I25, OUTRO as O25 } from './l25/story.js';
 import { INTRO as I26, OUTRO as O26 } from './l26/story.js';
+import { INTRO as I27, OUTRO as O27 } from './l27/story.js';
+import { INTRO as I28, OUTRO as O28 } from './l28/story.js';
+import { INTRO as I29, OUTRO as O29 } from './l29/story.js';
 import { INTRO as SI1, OUTRO as SO1 } from './s1/story.js';
 import { INTRO as SI2, OUTRO as SO2 } from './s2/story.js';
 import { INTRO as SI3, OUTRO as SO3 } from './s3/story.js';
@@ -89,15 +95,18 @@ import { art as ART23 } from './l23/art.js';
 import { art as ART24 } from './l24/art.js';
 import { art as ART25 } from './l25/art.js';
 import { art as ART26 } from './l26/art.js';
+import { art as ART27 } from './l27/art.js';
+import { art as ART28 } from './l28/art.js';
+import { art as ART29 } from './l29/art.js';
 import { art as ART_S1 } from './s1/art.js';
 import { art as ART_S2 } from './s2/art.js';
 import { art as ART_S3 } from './s3/art.js';
 import { art as ART_S4 } from './s4/art.js';
 import { art as ART_S5 } from './s5/art.js';
 
-export const LEVELS = [L1, L2, L3, L4, L5, L6, L7, L8, L9, L10, L11, L12, L13, L14, L15, L16, L17, L18, L19, L20, L21, L22, L23, L24, L25, L26, S1, S2, S3, S4, S5];
-export const INTROS = [I1, I2, I3, I4, I5, I6, I7, I8, I9, I10, I11, I12, I13, I14, I15, I16, I17, I18, I19, I20, I21, I22, I23, I24, I25, I26, SI1, SI2, SI3, SI4, SI5];
-export const OUTROS = [O1, O2, O3, O4, O5, O6, O7, O8, O9, O10, O11, O12, O13, O14, O15, O16, O17, O18, O19, O20, O21, O22, O23, O24, O25, O26, SO1, SO2, SO3, SO4, SO5];
+export const LEVELS = [L1, L2, L3, L4, L5, L6, L7, L8, L9, L10, L11, L12, L13, L14, L15, L16, L17, L18, L19, L20, L21, L22, L23, L24, L25, L26, L27, L28, L29, S1, S2, S3, S4, S5];
+export const INTROS = [I1, I2, I3, I4, I5, I6, I7, I8, I9, I10, I11, I12, I13, I14, I15, I16, I17, I18, I19, I20, I21, I22, I23, I24, I25, I26, I27, I28, I29, SI1, SI2, SI3, SI4, SI5];
+export const OUTROS = [O1, O2, O3, O4, O5, O6, O7, O8, O9, O10, O11, O12, O13, O14, O15, O16, O17, O18, O19, O20, O21, O22, O23, O24, O25, O26, O27, O28, O29, SO1, SO2, SO3, SO4, SO5];
 
 // 主题 → 美术模块（l3 竹筏渡海、l5 方寸山复用 sea 主题；场景按名跨主题查）
 export const THEMES = {
@@ -124,6 +133,9 @@ export const THEMES = {
   baigujing2: ART24,
   baigujing: ART25,
   baigujing4: ART26,
+  heisong: ART27,
+  bohua: ART28,
+  baoxiang: ART29,
   changan: ART_S1,
   jiangliu: ART_S2,
   difu: ART_S3,
