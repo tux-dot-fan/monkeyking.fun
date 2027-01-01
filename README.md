@@ -1,6 +1,6 @@
 # Monkey King World — monkeyking.fun
 
-《西游记》主题内容站 + 网页小游戏（《美猴王 · 花果山》）。纯静态，无 PHP、无构建步骤，直接托管在 Cloudflare Pages。
+《西游记》主题内容站 + 网页小游戏（《美猴王 · 花果山》）。纯静态，无 PHP、无构建步骤，直接托管在 Cloudflare Workers（静态资源）。
 
 ## 目录结构
 
@@ -16,7 +16,7 @@ games/                  游戏厅 + games/huaguoshan/（美猴王 · 花果山�
   ├─ audio/             老者旁白 + NPC 语音（mp3）
   ├─ tools/             level_build.py（关卡编译器）、autoplay.js（自动试玩机器人）
   └─ docs/              关卡对齐表、第一回设计稿
-functions/_middleware.js   Cloudflare Pages 中间件：/remark42 /api /auth /web /img /upload 回源到老服务器（留言系统）
+wrangler.jsonc            Worker 配置（纯静态资源，assets.directory = "."）
 _headers                 缓存策略
 _redirects               301 规则（旧 Grav 章节链接 → 现在的地址；由 tools/build_cloudflare.py 生成）
 404.html  robots.txt  sitemap.xml
@@ -38,13 +38,11 @@ python3 -m http.server 8099 --bind 127.0.0.1     # 站点
 | Worker 名 | `monkeyking-fun`（自定义域 `monkeyking.fun`、`www.monkeyking.fun`→301 到裸域；备用 https://monkeyking-fun.dean-sinaean.workers.dev） |
 | 触发分支 | `master`（仓库根即部署根，Build command 留空，Deploy command `npx wrangler deploy`） |
 | 配置 | `wrangler.jsonc`（`assets.directory = "."`，`_headers` / `_redirects` / `404.html` 原生生效） |
-| 回源 | `worker.js` 把 `/remark42 /api /auth /web /img /upload` 前缀转发到 `ORIGIN_HOST`（在 `wrangler.jsonc` 的 `vars` 改） |
-| `.assetsignore` | 排除 `.git`、`.wrangler`、`tools/`、`README.md`、`functions/` 等非站点文件 |
+| `.assetsignore` | 排除 `.git`、`.wrangler`、`tools/`、`README.md` 等非站点文件 |
 
 改完内容 `git push origin master` 后，Cloudflare Workers Builds 会自动跑 `npx wrangler deploy`（约 30 秒），无需手动部署。
 
-备注：`functions/_middleware.js` 是老的 Pages 中间件，Workers 下不再使用（等价逻辑已搬进 `worker.js`）。
-DNS：`origin` A 记录指向老服务器 IP（灰云，不代理），供 `worker.js` 回源 Remark42。
+站点是纯静态：无 Worker 脚本、无回源，评论/留言系统已下线（模板里的 Remark42 嵌入代码已全部清除）。
 
 ## 改内容之后
 

@@ -7,8 +7,6 @@
 .github
 README.md
 wrangler.jsonc
-worker.js
-functions/
 tools/
 package.json
 package-lock.json
