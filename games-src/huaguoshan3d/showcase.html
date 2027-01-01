@@ -26,6 +26,11 @@
     background: rgba(8, 12, 20, 0.82); border: 1px solid rgba(255, 213, 74, 0.45); color: #ffd54a; font-size: 15px; }
   #status { position: absolute; right: 14px; top: 14px; padding: 8px 12px; border-radius: 10px;
     background: rgba(8, 12, 20, 0.72); border: 1px solid rgba(255, 213, 74, 0.22); font-size: 12.5px; line-height: 1.6; color: #cfe4ff; }
+  #clips { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); display: flex; flex-wrap: wrap;
+    gap: 6px; justify-content: center; max-width: 62vw; z-index: 3; }
+  #clips button { padding: 6px 10px; border-radius: 9px; font-size: 12px; font-weight: 600;
+    background: rgba(20, 26, 38, 0.78); border: 1px solid rgba(255, 213, 74, 0.42); color: #ffeab0; }
+  #clips button.on { background: rgba(255, 213, 74, 0.9); color: #201607; border-color: #ffe08a; }
   #hint { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); font-size: 12px;
     opacity: 0.7; white-space: nowrap; text-shadow: 0 1px 3px #000; }
 
@@ -58,6 +63,8 @@
     #panel.folded { max-width: calc(100vw - 190px); }
     #pad .act { left: 146px; row-gap: 6px; align-items: flex-end; }
     #pad .act button { min-width: 44px; height: 40px; padding: 0 8px; font-size: 13px; }
+    #clips { top: 56px; max-width: calc(100vw - 16px); gap: 4px; }
+    #clips button { padding: 5px 8px; font-size: 11px; }
     #pad .act button[data-key="j"], #pad .act button[data-key=" "] { min-width: 62px; height: 62px; font-size: 18px; }
   }
 </style>
@@ -74,6 +81,17 @@
     <div><span class="k">B</span> 眨眼　<span class="k">1</span> 护甲（胸甲/虎皮裙/凤翅）　<span class="k">2</span> 金箍棒</div>
     <div><span class="k">[</span><span class="k">]</span> 缩小 / 放大体型　<span class="k">G</span> 显示/隐藏右侧模型廊　<span class="k">T</span> 换主题配色</div>
     <div><span class="k">E</span> 特效测试（粒子爆开 + 飘字）　<span class="k">R</span> 复位</div>
+  </div>
+  <div id="clips">
+    <button data-clip="auto" class="on">自动</button>
+    <button data-clip="Idle">待机</button>
+    <button data-clip="Run">跑</button>
+    <button data-clip="Jump">起跳</button>
+    <button data-clip="Fall">下落</button>
+    <button data-clip="Flip">空翻</button>
+    <button data-clip="Attack">挥棒</button>
+    <button data-clip="Hurt">受击</button>
+    <button data-clip="Dead">倒地</button>
   </div>
   <div id="status"></div>
   <div id="hint">模型：玩家孙悟空 · NPC（老猴 / 小猴 / 土地公）· 小妖 / 蝙蝠精 · 桃 / 灵石 / 仙露 · 木箱 / 存档旗 / 路牌 / 水帘洞 / 筋斗云 / 树竹石</div>

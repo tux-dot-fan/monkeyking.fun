@@ -73,24 +73,32 @@ def build_armature():
 
 
 # ------------------------------------------------------------------ 权重映射
+def side_of(name: str) -> str:
+    import re
+    m = re.search(r'([LR])\d*$', name)
+    return m.group(1) if m else ''
+
+
 def candidates_for(name: str):
-    s = 'L' if name.endswith('L') else ('R' if name.endswith('R') else '')
+    s = side_of(name)
     if name == 'Torso':
         return ['pelvis', 'spine', 'chest']
     if name == 'Belly':
         return ['spine', 'chest']
     if name == 'Neck':
         return ['chest', 'head']
+    if name.startswith('Ruff'):
+        return ['chest', 'head']
     if name.startswith('Scarf'):
         return ['chest']
-    if name == 'TailMesh':
+    if name.startswith(('TailMesh', 'TailTuft')):
         return ['tail1', 'tail2', 'tail3']
     if s:
         if name.startswith(('Shoulder', 'UpperArm')):
             return ['chest', f'upperarm.{s}']
         if name.startswith('ForearmMesh'):
             return [f'upperarm.{s}', f'forearm.{s}']
-        if name.startswith(('Hand', 'Thumb')):
+        if name.startswith(('Hand', 'Thumb', 'Finger')):
             return [f'forearm.{s}', f'hand.{s}']
         if name.startswith('ThighMesh'):
             return ['pelvis', f'thigh.{s}']
@@ -98,10 +106,25 @@ def candidates_for(name: str):
             return [f'thigh.{s}', f'shin.{s}']
         if name.startswith('Boot'):
             return [f'shin.{s}', f'foot.{s}']
-        if name.startswith(('Feather',)):
+        if name.startswith('Feather'):
             return [f'feather.{s}']
-    # 头部的所有零件（头骨/脸/眼/耳/毛/金箍）
+    # 头部的所有零件（头骨/脸/眼/耳/毛/金箍/金箍卷云）
     return ['head']
+
+
+def armor_candidates(name: str):
+    s = side_of(name)
+    if name.startswith('Feather'):
+        return [f'feather.{s}'] if s else ['head']
+    if name.startswith('Bracer'):
+        return [f'forearm.{s}'] if s else ['chest']
+    if name.startswith('Pauldron'):
+        return ['chest']
+    if name.startswith(('Belt', 'Skirt', 'Stripe', 'Tasset')):
+        return ['pelvis', 'spine']
+    if name.startswith('Strap'):
+        return ['chest']
+    return ['chest']
 
 
 def seg_dist(p: Vector, a: Vector, b: Vector) -> float:
@@ -133,6 +156,7 @@ def assign_weights(obj, bones, defs):
 # ------------------------------------------------------------------ 合并 / 绑定
 def prep_meshes():
     """解除父子关系（保留世界变换），给每个 mesh 打上「组别」标记"""
+    bpy.context.view_layer.update()  # 关键：刷新 matrix_world，否则最后一个新建物体是单位矩阵（scale 变 1）
     objs = [o for o in bpy.data.objects if o.type == 'MESH']
     armor_root = bpy.data.objects.get('Armor')
     staff_root = bpy.data.objects.get('Staff')
@@ -234,219 +258,218 @@ def make_action(rig, name, frames, pose_fn):
     return act
 
 
+def _sm(x: float) -> float:
+    x = max(0.0, min(1.0, x))
+    return x * x * (3 - 2 * x)
+
+
+def _mix(a: float, b: float, k: float) -> float:
+    return a + (b - a) * k
+
+
 def clips(rig):
     TAU = math.tau
 
-    # ---- Idle：呼吸 + 尾巴摆动 + 持棒
+    # ---- Idle：呼吸 + 尾巴摆动 + 持棒（2.0s 循环）
     def pose_idle(t):
         s = math.sin(TAU * t)
         s2 = math.sin(TAU * 2 * t)
         return {
-            'spine': [('Y', 0.02 + 0.025 * s)],
-            'chest': [('Y', 0.02 + 0.02 * s)],
-            'head': [('Y', -0.04 - 0.03 * s), ('Z', 0.05 * s)],
-            'upperarm.L': [('Y', 0.06 + 0.05 * s), ('X', 0.08)],
-            'forearm.L': [('Y', -0.25 - 0.05 * s)],
-            'upperarm.R': [('Y', -0.28 - 0.03 * s)],
-            'forearm.R': [('Y', -0.42)],
-            'thigh.L': [('Y', 0.02)], 'thigh.R': [('Y', -0.02)],
+            'pelvis': [('Y', 0.03 * s)],
+            'spine': [('Y', 0.03 + 0.035 * s)],
+            'chest': [('Y', 0.02 + 0.03 * s), ('Z', 0.04 * s)],
+            'head': [('Y', -0.04 - 0.04 * s), ('Z', 0.06 * s)],
+            'upperarm.L': [('Y', 0.08 + 0.07 * s), ('X', 0.08)],
+            'forearm.L': [('Y', -0.30 - 0.08 * s)],
+            'upperarm.R': [('Y', -0.30 - 0.05 * s)],
+            'forearm.R': [('Y', -0.45 - 0.05 * s)],
+            'thigh.L': [('Y', 0.03 * s)], 'thigh.R': [('Y', -0.03 * s)],
             'shin.L': [('Y', 0.03)], 'shin.R': [('Y', 0.03)],
-            'tail1': [('Y', 0.10 * s), ('Z', 0.12 * s2)],
-            'tail2': [('Y', 0.16 * s2), ('Z', 0.14 * s)],
-            'tail3': [('Y', 0.22 * math.sin(TAU * 2 * t + 0.8))],
-            'feather.L': [('Y', 0.05 * s)], 'feather.R': [('Y', 0.05 * s)],
+            'tail1': [('Y', 0.14 * s), ('Z', 0.16 * s2)],
+            'tail2': [('Y', 0.20 * s2), ('Z', 0.18 * s)],
+            'tail3': [('Y', 0.28 * math.sin(TAU * 2 * t + 0.8))],
+            'feather.L': [('Y', 0.08 * s)], 'feather.R': [('Y', 0.08 * s)],
         }
     make_action(rig, 'Idle', [1, 7, 13, 19, 25, 31, 37, 43, 49], pose_idle)
 
-    # ---- Run：0.5s 循环（12 帧）
+    # ---- Run：0.5s 循环（12 帧）—— 大步幅 + 胸腔扭转 + 明显摆臂
     def pose_run(t):
         s = math.sin(TAU * t)
         c = math.cos(TAU * t)
-        sw = 0.90 * s
+        sw = 1.18 * s
         return {
-            'pelvis': [('Y', 0.10)],
-            'spine': [('Y', 0.16 + 0.03 * c)],
-            'chest': [('Y', 0.06)],
-            'head': [('Y', -0.16)],
+            'pelvis': [('Y', 0.10), ('Z', 0.10 * s)],
+            'spine': [('Y', 0.20 + 0.03 * c), ('Z', -0.10 * s)],
+            'chest': [('Y', 0.06), ('Z', -0.18 * s)],
+            'head': [('Y', -0.22), ('Z', 0.12 * s)],
             'thigh.L': [('Y', -sw)], 'thigh.R': [('Y', sw)],
-            'shin.L': [('Y', 0.95 * max(0.0, -s) + 0.12)],
-            'shin.R': [('Y', 0.95 * max(0.0, s) + 0.12)],
-            'foot.L': [('Y', -0.15 * s)], 'foot.R': [('Y', 0.15 * s)],
-            'upperarm.L': [('Y', 0.55 * s), ('X', 0.06)],
-            'forearm.L': [('Y', -0.65 - 0.15 * s)],
-            'upperarm.R': [('Y', -0.55 * s - 0.25), ('X', -0.06)],
-            'forearm.R': [('Y', -0.55 - 0.12 * s)],
-            'tail1': [('Y', -0.18 + 0.10 * math.sin(TAU * 2 * t))],
-            'tail2': [('Y', 0.12 * math.sin(TAU * 2 * t + 0.6))],
-            'tail3': [('Y', 0.18 * math.sin(TAU * 2 * t + 1.2))],
-            'feather.L': [('Y', -0.18 + 0.06 * c)], 'feather.R': [('Y', -0.18 + 0.06 * c)],
+            'shin.L': [('Y', 1.25 * max(0.0, -s) + 0.15)],
+            'shin.R': [('Y', 1.25 * max(0.0, s) + 0.15)],
+            'foot.L': [('Y', -0.30 * s)], 'foot.R': [('Y', 0.30 * s)],
+            'upperarm.L': [('Y', 0.85 * s), ('X', 0.10)],
+            'forearm.L': [('Y', -0.75 - 0.20 * s)],
+            'upperarm.R': [('Y', -0.85 * s - 0.20), ('X', -0.10)],
+            'forearm.R': [('Y', -0.60 - 0.15 * s)],
+            'tail1': [('Y', -0.22 + 0.12 * math.sin(TAU * 2 * t))],
+            'tail2': [('Y', 0.16 * math.sin(TAU * 2 * t + 0.6))],
+            'tail3': [('Y', 0.24 * math.sin(TAU * 2 * t + 1.2))],
+            'feather.L': [('Y', -0.24 + 0.08 * c)], 'feather.R': [('Y', -0.24 + 0.08 * c)],
         }
     make_action(rig, 'Run', list(range(1, 14, 2)), pose_run)
 
-    # ---- Jump：起跳收腿
+    # ---- Jump：起跳收腿（双膝上提 + 双臂上举 + 身体微后仰）
     def pose_jump(t):
-        k = math.sin(math.pi * min(1.0, t * 1.15))
+        k = math.sin(math.pi * min(1.0, t * 1.05))
         return {
-            'spine': [('Y', -0.06)],
-            'head': [('Y', -0.06)],
-            'thigh.L': [('Y', -0.55 - 0.15 * k)], 'thigh.R': [('Y', -0.22 - 0.1 * k)],
-            'shin.L': [('Y', 0.85 + 0.15 * k)], 'shin.R': [('Y', 0.55)],
-            'foot.L': [('Y', 0.25)], 'foot.R': [('Y', 0.2)],
-            'upperarm.L': [('Y', -1.05 * k), ('X', 0.35)],
+            'pelvis': [('Y', -0.08 * k)],
+            'spine': [('Y', -0.12 * k)],
+            'chest': [('Y', -0.06 * k)],
+            'head': [('Y', 0.10 * k)],
+            'thigh.L': [('Y', -1.05 * k)], 'thigh.R': [('Y', -0.50 * k)],
+            'shin.L': [('Y', 1.55 * k)], 'shin.R': [('Y', 0.95 * k)],
+            'foot.L': [('Y', -0.35 * k)], 'foot.R': [('Y', -0.25 * k)],
+            'upperarm.L': [('Y', -2.20 * k), ('X', 0.30 * k)],
             'forearm.L': [('Y', -0.55 * k)],
-            'upperarm.R': [('Y', -0.95 * k)],
-            'forearm.R': [('Y', -0.5 * k)],
-            'tail1': [('Y', -0.35 * k)], 'tail2': [('Y', -0.15 * k)], 'tail3': [('Y', 0.2 * k)],
-            'feather.L': [('Y', -0.30 * k)], 'feather.R': [('Y', -0.30 * k)],
+            'upperarm.R': [('Y', -2.00 * k), ('X', -0.25 * k)],
+            'forearm.R': [('Y', -0.50 * k)],
+            'tail1': [('Y', 0.45 * k)], 'tail2': [('Y', 0.35 * k)], 'tail3': [('Y', 0.30 * k)],
+            'feather.L': [('Y', 0.40 * k)], 'feather.R': [('Y', 0.40 * k)],
         }
     make_action(rig, 'Jump', [1, 3, 5, 7], pose_jump)
 
-    # ---- Fall：下落张开
+    # ---- Fall：下落（双臂张开上举、双腿后拖、尾巴上扬）
     def pose_fall(t):
-        s = math.sin(math.tau * t)
+        s = math.sin(TAU * t)
         return {
-            'spine': [('Y', -0.14)],
-            'head': [('Y', 0.12)],
-            'thigh.L': [('Y', 0.20 + 0.05 * s)], 'thigh.R': [('Y', -0.22 + 0.05 * s)],
-            'shin.L': [('Y', 0.45)], 'shin.R': [('Y', 0.65)],
-            'foot.L': [('Y', 0.2)], 'foot.R': [('Y', 0.15)],
-            'upperarm.L': [('Y', 0.45 + 0.06 * s), ('X', 0.7)],
-            'forearm.L': [('Y', -0.35)],
-            'upperarm.R': [('Y', -0.55), ('X', -0.6)],
-            'forearm.R': [('Y', -0.45)],
-            'tail1': [('Y', -0.45)], 'tail2': [('Y', -0.35)], 'tail3': [('Y', 0.15 + 0.1 * s)],
-            'feather.L': [('Y', -0.5)], 'feather.R': [('Y', -0.5)],
+            'pelvis': [('Y', -0.10)],
+            'spine': [('Y', -0.18)],
+            'head': [('Y', 0.16)],
+            'thigh.L': [('Y', 0.35 + 0.06 * s)], 'thigh.R': [('Y', -0.40 + 0.06 * s)],
+            'shin.L': [('Y', 0.70)], 'shin.R': [('Y', 1.05)],
+            'foot.L': [('Y', 0.35)], 'foot.R': [('Y', 0.25)],
+            'upperarm.L': [('Y', -1.85 - 0.10 * s), ('X', 1.05)],
+            'forearm.L': [('Y', -0.30)],
+            'upperarm.R': [('Y', -1.60 + 0.10 * s), ('X', -1.00)],
+            'forearm.R': [('Y', -0.25)],
+            'tail1': [('Y', 0.55)], 'tail2': [('Y', 0.40 + 0.10 * s)], 'tail3': [('Y', 0.30 + 0.15 * s)],
+            'feather.L': [('Y', 0.55 + 0.08 * s)], 'feather.R': [('Y', 0.55 + 0.08 * s)],
         }
     make_action(rig, 'Fall', [1, 4, 7, 10], pose_fall)
 
-    # ---- Flip：筋斗云团身
+    # ---- Flip：筋斗云团身（整体翻转由 JS 做，这里做快速团身）
     def pose_flip(t):
+        k = _sm(min(1.0, t * 4.0))
         return {
-            'spine': [('Y', 0.38)],
-            'chest': [('Y', 0.22)],
-            'head': [('Y', 0.25)],
-            'thigh.L': [('Y', -1.15)], 'thigh.R': [('Y', -1.05)],
-            'shin.L': [('Y', 1.25)], 'shin.R': [('Y', 1.15)],
-            'foot.L': [('Y', 0.3)], 'foot.R': [('Y', 0.3)],
-            'upperarm.L': [('Y', -0.95), ('X', 0.35)],
-            'forearm.L': [('Y', -0.95)],
-            'upperarm.R': [('Y', -0.9), ('X', -0.35)],
-            'forearm.R': [('Y', -0.9)],
-            'tail1': [('Y', 0.55)], 'tail2': [('Y', 0.5)], 'tail3': [('Y', 0.45)],
-            'feather.L': [('Y', -0.7)], 'feather.R': [('Y', -0.7)],
+            'pelvis': [('Y', 0.30 * k)],
+            'spine': [('Y', 0.45 * k)],
+            'chest': [('Y', 0.30 * k)],
+            'head': [('Y', 0.30 * k)],
+            'thigh.L': [('Y', -1.45 * k)], 'thigh.R': [('Y', -1.35 * k)],
+            'shin.L': [('Y', 1.70 * k)], 'shin.R': [('Y', 1.60 * k)],
+            'foot.L': [('Y', -0.30 * k)], 'foot.R': [('Y', -0.30 * k)],
+            'upperarm.L': [('Y', -1.25 * k), ('X', 0.45 * k)],
+            'forearm.L': [('Y', -1.15 * k)],
+            'upperarm.R': [('Y', -1.20 * k), ('X', -0.45 * k)],
+            'forearm.R': [('Y', -1.10 * k)],
+            'tail1': [('Y', 0.70 * k)], 'tail2': [('Y', 0.60 * k)], 'tail3': [('Y', 0.55 * k)],
+            'feather.L': [('Y', 0.85 * k)], 'feather.R': [('Y', 0.85 * k)],
         }
     make_action(rig, 'Flip', [1, 4, 7, 10, 12], pose_flip)
 
-    # ---- Attack：挥棒（举棒 → 劈下 → 收）
-    def pose_attack(t):
-        hold = {
-            'spine': [('Y', 0.04)], 'chest': [('Y', 0.02)], 'head': [('Y', -0.03)],
-            'upperarm.L': [('Y', 0.06), ('X', 0.08)], 'forearm.L': [('Y', -0.25)],
-            'upperarm.R': [('Y', -0.28)], 'forearm.R': [('Y', -0.42)],
-            'tail1': [('Y', 0.0)], 'tail2': [('Y', 0.0)], 'tail3': [('Y', 0.0)],
-        }
-        if t < 0.30:  # 蓄力（往后上举）
-            k = t / 0.30
-            k = k * k * (3 - 2 * k)
-            return {
-                'spine': [('Y', 0.04 - 0.22 * k)], 'chest': [('Y', 0.02 - 0.25 * k)],
-                'head': [('Y', -0.03 + 0.12 * k)],
-                'upperarm.L': [('Y', 0.06 + 0.5 * k), ('X', 0.1)],
-                'forearm.L': [('Y', -0.25 - 0.2 * k)],
-                'upperarm.R': [('Y', -0.28 + 1.55 * k)],
-                'forearm.R': [('Y', -0.42 - 0.35 * k)],
-                'thigh.L': [('Y', -0.18 * k)], 'thigh.R': [('Y', 0.16 * k)],
-                'shin.L': [('Y', 0.2 * k)], 'shin.R': [('Y', 0.22 * k)],
-                'tail1': [('Y', 0.3 * k)], 'tail2': [('Y', 0.25 * k)], 'tail3': [('Y', 0.2 * k)],
-                'feather.L': [('Y', 0.25 * k)], 'feather.R': [('Y', 0.25 * k)],
-            }
-        if t < 0.55:  # 劈下
-            k = (t - 0.30) / 0.25
-            k = 1 - (1 - k) ** 3
-            return {
-                'spine': [('Y', -0.18 + 0.42 * k)], 'chest': [('Y', -0.23 + 0.50 * k)],
-                'head': [('Y', 0.09 - 0.20 * k)],
-                'upperarm.L': [('Y', 0.56 - 0.85 * k), ('X', 0.1)],
-                'forearm.L': [('Y', -0.45 + 0.2 * k)],
-                'upperarm.R': [('Y', 1.27 - 2.30 * k)],
-                'forearm.R': [('Y', -0.77 + 0.50 * k)],
-                'thigh.L': [('Y', -0.18 + 0.34 * k)],
-                'thigh.R': [('Y', 0.16 - 0.30 * k)],
-                'shin.L': [('Y', 0.2)], 'shin.R': [('Y', 0.22)],
-                'tail1': [('Y', 0.3 - 0.75 * k)], 'tail2': [('Y', 0.25 - 0.6 * k)], 'tail3': [('Y', 0.2 - 0.5 * k)],
-                'feather.L': [('Y', 0.25 - 0.55 * k)], 'feather.R': [('Y', 0.25 - 0.55 * k)],
-            }
-        # 收势
-        k = (t - 0.55) / 0.45
-        k = k * k * (3 - 2 * k)
-        return {
-            'spine': [('Y', 0.24 * (1 - k) + 0.04 * k)],
-            'chest': [('Y', 0.27 * (1 - k) + 0.02 * k)],
-            'head': [('Y', -0.11 * (1 - k) - 0.03 * k)],
-            'upperarm.L': [('Y', -0.29 * (1 - k) + 0.06 * k), ('X', 0.1)],
-            'forearm.L': [('Y', -0.25)],
-            'upperarm.R': [('Y', -1.03 * (1 - k) - 0.28 * k)],
-            'forearm.R': [('Y', -0.27 * (1 - k) - 0.42 * k)],
-            'thigh.L': [('Y', 0.16 * (1 - k))], 'thigh.R': [('Y', -0.14 * (1 - k))],
-            'shin.L': [('Y', 0.2 * (1 - k))], 'shin.R': [('Y', 0.22 * (1 - k))],
-            'tail1': [('Y', -0.45 * (1 - k))], 'tail2': [('Y', -0.35 * (1 - k))], 'tail3': [('Y', -0.3 * (1 - k))],
-            'feather.L': [('Y', -0.3 * (1 - k))], 'feather.R': [('Y', -0.3 * (1 - k))],
-        }
-    make_action(rig, 'Attack', [1, 3, 4, 6, 7, 9, 10, 12], pose_attack)
+    # ---- Attack：举棒过顶 → 劈下 → 收势（带躯干扭转）
+    HOLD = {'spine': 0.04, 'chestY': 0.02, 'chestZ': 0.0, 'headY': -0.03, 'headZ': 0.0,
+            'armLY': 0.06, 'armRY': -0.30, 'foreLY': -0.30, 'foreRY': -0.45,
+            'thighL': 0.0, 'thighR': 0.0, 'shinL': 0.0, 'shinR': 0.0,
+            'tail': 0.0, 'feather': 0.0}
+    WIND = {'spine': -0.34, 'chestY': -0.34, 'chestZ': -0.40, 'headY': 0.24, 'headZ': 0.26,
+            'armLY': -0.75, 'armRY': 2.95, 'foreLY': -0.70, 'foreRY': -1.05,
+            'thighL': -0.30, 'thighR': 0.24, 'shinL': 0.35, 'shinR': 0.30,
+            'tail': 0.40, 'feather': 0.45}
+    STRIKE = {'spine': 0.46, 'chestY': 0.40, 'chestZ': 0.44, 'headY': -0.20, 'headZ': -0.24,
+              'armLY': 0.70, 'armRY': -0.80, 'foreLY': -0.20, 'foreRY': -0.30,
+              'thighL': 0.22, 'thighR': -0.26, 'shinL': 0.22, 'shinR': 0.30,
+              'tail': -0.45, 'feather': -0.35}
 
-    # ---- Hurt：受击后仰
+    def blend(a, b, k):
+        return {key: _mix(a[key], b[key], k) for key in a}
+
+    def pose_attack(t):
+        if t < 0.30:
+            v = blend(HOLD, WIND, _sm(t / 0.30))
+        elif t < 0.55:
+            v = blend(WIND, STRIKE, 1 - (1 - (t - 0.30) / 0.25) ** 3)
+        else:
+            v = blend(STRIKE, HOLD, _sm((t - 0.55) / 0.45))
+        return {
+            'pelvis': [('Y', 0.12 * v['spine'])],
+            'spine': [('Y', v['spine'])],
+            'chest': [('Y', v['chestY']), ('Z', v['chestZ'])],
+            'head': [('Y', v['headY']), ('Z', v['headZ'])],
+            'thigh.L': [('Y', v['thighL'])], 'thigh.R': [('Y', v['thighR'])],
+            'shin.L': [('Y', v['shinL'])], 'shin.R': [('Y', v['shinR'])],
+            'upperarm.L': [('Y', v['armLY']), ('X', 0.10)],
+            'forearm.L': [('Y', v['foreLY'])],
+            'upperarm.R': [('Y', v['armRY'])],
+            'forearm.R': [('Y', v['foreRY'])],
+            'tail1': [('Y', v['tail'])], 'tail2': [('Y', v['tail'] * 0.85)], 'tail3': [('Y', v['tail'] * 0.7)],
+            'feather.L': [('Y', v['feather'])], 'feather.R': [('Y', v['feather'])],
+        }
+    make_action(rig, 'Attack', [1, 3, 4, 5, 6, 7, 8, 10, 12], pose_attack)
+
+    # ---- Hurt：受击后仰（幅度加大 + 双臂前甩）
     def pose_hurt(t):
         k = math.sin(math.pi * min(1.0, t * 1.05))
         return {
-            'spine': [('Y', -0.42 * k)],
-            'chest': [('Y', -0.25 * k)],
-            'head': [('Y', 0.38 * k)],
-            'thigh.L': [('Y', -0.25 * k)], 'thigh.R': [('Y', -0.1 * k)],
-            'shin.L': [('Y', 0.35 * k)], 'shin.R': [('Y', 0.3 * k)],
-            'upperarm.L': [('Y', 0.75 * k), ('X', 0.4 * k)],
-            'forearm.L': [('Y', -0.45 * k)],
-            'upperarm.R': [('Y', -0.2 + 0.5 * k)],
-            'forearm.R': [('Y', -0.35 * k)],
-            'tail1': [('Y', 0.45 * k)], 'tail2': [('Y', 0.4 * k)], 'tail3': [('Y', 0.45 * k)],
-            'feather.L': [('Y', 0.35 * k)], 'feather.R': [('Y', 0.35 * k)],
+            'pelvis': [('Y', -0.18 * k)],
+            'spine': [('Y', -0.72 * k)],
+            'chest': [('Y', -0.35 * k), ('Z', 0.25 * k)],
+            'head': [('Y', 0.60 * k), ('Z', 0.20 * k)],
+            'thigh.L': [('Y', -0.45 * k)], 'thigh.R': [('Y', -0.15 * k)],
+            'shin.L': [('Y', 0.55 * k)], 'shin.R': [('Y', 0.45 * k)],
+            'upperarm.L': [('Y', -1.15 * k), ('X', 0.55 * k)],
+            'forearm.L': [('Y', -0.60 * k)],
+            'upperarm.R': [('Y', -0.85 * k)],
+            'forearm.R': [('Y', -0.55 * k)],
+            'tail1': [('Y', 0.65 * k)], 'tail2': [('Y', 0.55 * k)], 'tail3': [('Y', 0.60 * k)],
+            'feather.L': [('Y', 0.55 * k)], 'feather.R': [('Y', 0.55 * k)],
         }
     make_action(rig, 'Hurt', [1, 3, 5, 7, 8], pose_hurt)
 
-    # ---- Dead：倒地（后仰摊开，整体旋转由 JS 处理）
+    # ---- Dead：倒地前摊开（整体倒地旋转由 JS 的 group.rotation.z 做）
     def pose_dead(t):
-        k = 1 - (1 - t) ** 2
+        k = _sm(min(1.0, t * 1.6))
         return {
-            'spine': [('Y', -0.55 * k)],
-            'chest': [('Y', -0.30 * k)],
-            'head': [('Y', 0.5 * k)],
-            'thigh.L': [('Y', -0.45 * k)], 'thigh.R': [('Y', 0.2 * k)],
-            'shin.L': [('Y', 0.85 * k)], 'shin.R': [('Y', 0.35 * k)],
-            'foot.L': [('Y', 0.25 * k)], 'foot.R': [('Y', 0.2 * k)],
-            'upperarm.L': [('Y', 1.1 * k), ('X', 0.8 * k)],
-            'forearm.L': [('Y', -0.5 * k)],
-            'upperarm.R': [('Y', 0.4 * k), ('X', -0.7 * k)],
-            'forearm.R': [('Y', -0.6 * k)],
-            'tail1': [('Y', 0.5 * k)], 'tail2': [('Y', 0.6 * k)], 'tail3': [('Y', 0.4 * k)],
-            'feather.L': [('Y', 0.5 * k)], 'feather.R': [('Y', 0.5 * k)],
+            'pelvis': [('Y', 0.10 * k)],
+            'spine': [('Y', -0.22 * k)],
+            'chest': [('Y', -0.12 * k)],
+            'head': [('Y', 0.40 * k), ('Z', 0.25 * k)],
+            'thigh.L': [('Y', -0.45 * k), ('X', 0.30 * k)], 'thigh.R': [('Y', 0.25 * k), ('X', -0.30 * k)],
+            'shin.L': [('Y', 0.75 * k)], 'shin.R': [('Y', 0.45 * k)],
+            'foot.L': [('Y', 0.30 * k)], 'foot.R': [('Y', 0.22 * k)],
+            'upperarm.L': [('Y', -0.35 * k), ('X', 1.35 * k)],
+            'forearm.L': [('Y', -0.30 * k)],
+            'upperarm.R': [('Y', -0.20 * k), ('X', -1.30 * k)],
+            'forearm.R': [('Y', -0.35 * k)],
+            'tail1': [('Y', 0.45 * k)], 'tail2': [('Y', 0.55 * k)], 'tail3': [('Y', 0.35 * k)],
+            'feather.L': [('Y', 0.55 * k)], 'feather.R': [('Y', 0.55 * k)],
         }
     make_action(rig, 'Dead', [1, 4, 8, 13], pose_dead)
 
 
 # ------------------------------------------------------------------ 主流程
-def main():
+def build_rigged():
+    """建模 + 骨架 + 蒙皮 + 合并，返回 (body, armor, staff, rig)"""
     BW.build()
     bpy.context.scene.render.fps = FPS
     objs = prep_meshes()
     defs = bone_defs()
 
-    # 先按组算权重再 join
     for o in objs:
         g = o['grp']
         if g == 'body':
             assign_weights(o, candidates_for(o.name), defs)
         elif g == 'armor':
-            vg = o.vertex_groups.new(name='chest')
-            vg.add(list(range(len(o.data.vertices))), 1.0, 'REPLACE')
+            assign_weights(o, armor_candidates(o.name), defs)
         else:
             vg = o.vertex_groups.new(name='staff')
             vg.add(list(range(len(o.data.vertices))), 1.0, 'REPLACE')
@@ -459,14 +482,17 @@ def main():
         return [bpy.data.objects[n] for n in names[g]]
 
     body = join(pick('body'), 'WukongBody')
-    names['armor'] = [n for n in names['armor']]
     armor = join(pick('armor'), 'WukongArmor')
     staff = join(pick('staff'), 'WukongStaff')
 
     rig = build_armature()
     for o in (body, armor, staff):
         bind(o, rig)
+    return body, armor, staff, rig
 
+
+def main():
+    body, armor, staff, rig = build_rigged()
     clips(rig)
     # 导出前把 action 清空，避免 Rest/Idle 混乱
     rig.animation_data.action = None
@@ -483,7 +509,10 @@ def main():
         export_anim_slide_to_zero=True, export_skins=True,
         export_cameras=False, export_lights=False,
     )
-    tri = sum(len(o.data.loop_triangles) for o in (body, armor, staff) if (o.data.calc_loop_triangles() or True))
+    tri = 0
+    for o in (body, armor, staff):
+        o.data.calc_loop_triangles()
+        tri += len(o.data.loop_triangles)
     print(f'[rig_wukong] exported {OUT_GLB} ({os.path.getsize(OUT_GLB) / 1024:.0f} KB, {tri} tris, actions={[a.name for a in bpy.data.actions]})')
 
 

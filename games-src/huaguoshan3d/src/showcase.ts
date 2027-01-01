@@ -328,6 +328,18 @@ document.querySelectorAll<HTMLButtonElement>('[data-key]').forEach((btn) => {
   btn.addEventListener('pointerleave', up);
   btn.addEventListener('contextmenu', (e) => e.preventDefault());
 });
+// ---- 单个动画 clip 选择器 ----
+let clipOverride: string | null = null;
+const clipBtns = document.querySelectorAll<HTMLButtonElement>('[data-clip]');
+clipBtns.forEach((b) => {
+  b.addEventListener('click', () => {
+    const c = b.dataset.clip!;
+    clipOverride = c === 'auto' ? null : c;
+    (monkey as any).overrideClip = clipOverride;
+    clipBtns.forEach((x) => x.classList.toggle('on', x === b));
+  });
+});
+
 // 折叠说明面板（小屏默认折叠）
 const panelEl = document.getElementById('panel')!;
 const foldBtn = document.getElementById('fold');
@@ -442,7 +454,7 @@ function frame(now: number) {
   // 状态面板
   statusEl.innerHTML =
     `体型 <b>x${monkey.scaleMul.toFixed(2)}</b>　护甲 <b>${pose.armor ? 'ON' : 'off'}</b>　金箍棒 <b>${pose.hasStaff ? 'ON' : 'off'}</b><br>` +
-    `主题 <b>${themeName}</b>　模型廊 <b>${galleryOn ? 'ON' : 'off'}</b>　${pose.dead ? '倒地' : pose.onGround ? (Math.abs(pose.vx) > 20 ? '跑动' : '待机') : pose.flipT > 0 ? '筋斗云' : '空中'}`;
+    `主题 <b>${themeName}</b>　模型廊 <b>${galleryOn ? 'ON' : 'off'}</b>　${clipOverride ? `单播 <b>${clipOverride}</b>` : (pose.dead ? '倒地' : pose.onGround ? (Math.abs(pose.vx) > 20 ? '跑动' : '待机') : pose.flipT > 0 ? '筋斗云' : '空中')}`;
 
   renderer.render(scene, camera);
   requestAnimationFrame(frame);

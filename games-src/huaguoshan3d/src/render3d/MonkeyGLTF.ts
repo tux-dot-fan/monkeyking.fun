@@ -36,6 +36,9 @@ export class MonkeyModel {
   private lastAnimT = 0;
   private lastAttackT = 0;
   private lastHurtT = 0;
+  /** 调试台用：强制播放某个 clip（null = 按状态机自动选） */
+  overrideClip: ClipName | null = null;
+  private lastOverride: ClipName | null = null;
 
   constructor(url?: string) {
     this.group.name = 'MonkeyRig';
@@ -103,6 +106,13 @@ export class MonkeyModel {
     if (!next) return;
     if (this.current === name && !restart) return;
     const prev = this.current ? this.actions[this.current] : undefined;
+    const once = !this.overrideClip && (name === 'Dead' || name === 'Attack' || name === 'Hurt');
+    if (once) {
+      next.setLoop(THREE.LoopOnce, 1);
+      next.clampWhenFinished = true;
+    } else {
+      next.setLoop(THREE.LoopRepeat, Infinity);
+    }
     if (restart || !next.isRunning()) {
       next.reset();
       next.enabled = true;
@@ -150,7 +160,13 @@ export class MonkeyModel {
     this.lastAttackT = p.attackT;
     this.lastHurtT = p.hurtT;
 
-    const restart = (want === 'Attack' && newAttack) || (want === 'Hurt' && newHurt);
+    const ovChanged = this.overrideClip !== this.lastOverride;
+    this.lastOverride = this.overrideClip;
+    let restart = (want === 'Attack' && newAttack) || (want === 'Hurt' && newHurt);
+    if (this.overrideClip) {
+      want = this.overrideClip;
+      restart = restart || ovChanged;
+    }
     const fade = want === 'Attack' || want === 'Flip' ? 0.06 : 0.12;
     this.play(want, fade, restart);
 
