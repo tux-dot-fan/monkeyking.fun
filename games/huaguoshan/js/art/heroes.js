@@ -635,6 +635,172 @@ function drawGuanyinBody(ctx, p, t) {
   ctx.restore();
 }
 
+/* ---------- 唐太宗：平天冠（冕旒）+ 明黄龙袍 + 玉带 + 天子剑 ---------- */
+function drawTaizongBody(ctx, p, t) {
+  const moving = p.onGround && Math.abs(p.vx || 0) > 25;
+  const run = p.runPhase || 0;
+  const bob = moving ? Math.abs(Math.sin(run)) * 1.8 : Math.sin(p.animT * 2.1) * 0.5;
+  const atk = p.attackT > 0 ? 1 - p.attackT / (p.attackDur || 0.31) : -1;
+  const lean = moving ? 0.07 : 0;
+
+  ctx.save();
+  ctx.translate(0, -bob);
+  ctx.rotate(lean);
+
+  // 后垂的龙袍下摆
+  const fl = Math.sin(t * 5 + (moving ? run * 2 : 0)) * (2 + (moving ? 3 : 0));
+  ctx.fillStyle = '#D8A32C';
+  ctx.beginPath();
+  ctx.moveTo(-3, -22);
+  ctx.quadraticCurveTo(-16, -20 + fl, -22 - (moving ? 3 : 0), -4 + fl * 1.2);
+  ctx.quadraticCurveTo(-12, -9 + fl * 0.5, -3, -12);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.1; ctx.stroke();
+
+  legs(ctx, p, ['#3A2E42', '#2A2230', '#1A1620'], 11);
+
+  // 明黄龙袍（robe === 'official' 时改成魏征的绛紫官袍，用于剧情同框）
+  const official = p.robe === 'official';
+  const rg = ctx.createLinearGradient(-11, -42, 11, -4);
+  if (official) {
+    rg.addColorStop(0, '#6E3050'); rg.addColorStop(0.55, '#4E2038'); rg.addColorStop(1, '#331526');
+  } else {
+    rg.addColorStop(0, '#F6D45A'); rg.addColorStop(0.55, '#E0A828'); rg.addColorStop(1, '#B47C18');
+  }
+  ctx.fillStyle = rg;
+  ctx.beginPath();
+  ctx.moveTo(-11, -6); ctx.quadraticCurveTo(-13, -34, -6, -42);
+  ctx.lineTo(6, -42); ctx.quadraticCurveTo(13, -34, 11, -6);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.stroke();
+  // 龙袍团龙纹（皇帝才有）
+  if (!official) {
+    ctx.strokeStyle = 'rgba(150,90,20,0.75)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(0, -30, 6.4, 0, TAU); ctx.stroke();
+    ctx.fillStyle = 'rgba(150,90,20,0.7)';
+    ctx.beginPath();
+    ctx.moveTo(-3.4, -30); ctx.quadraticCurveTo(0, -35, 3.4, -30);
+    ctx.quadraticCurveTo(0, -27, -3.4, -30);
+    ctx.fill();
+  }
+  // 下摆云纹
+  ctx.strokeStyle = 'rgba(150,90,20,0.55)'; ctx.lineWidth = 1.1;
+  for (const dx of [-6, 0, 6]) {
+    ctx.beginPath(); ctx.arc(dx, -11, 3, Math.PI, 0); ctx.stroke();
+  }
+  // 玉带
+  oRR(ctx, -11.5, -22, 23, 5.4, 2, '#2E6A8A', INK, 1.0);
+  ctx.fillStyle = '#EAF6FF';
+  for (const dx of [-7, 0, 7]) { ctx.beginPath(); ctx.arc(dx, -19.4, 1.5, 0, TAU); ctx.fill(); }
+  // 蔽膝（红金）
+  oRR(ctx, -4.6, -16, 9.2, 12, 2, '#C8362E', INK, 1.0);
+
+  // 头（平天冠 + 冕旒 + 短须）
+  ctx.save();
+  ctx.translate(0, -52);
+  sph(ctx, 0, 0, 9.2, 9.6, '#FFE4C6', '#F2C8A4', '#C8946C', INK, 1.4);
+  if (official) {
+    // 乌纱帽（双翅）
+    ctx.fillStyle = '#1A1E24';
+    ctx.beginPath();
+    ctx.moveTo(-11, -3); ctx.quadraticCurveTo(0, -18, 11, -3);
+    ctx.lineTo(9, 1); ctx.lineTo(-9, 1); ctx.closePath(); ctx.fill();
+    ctx.fillRect(-22, -6, 12, 3.6);
+    ctx.fillRect(10, -6, 12, 3.6);
+    ctx.strokeStyle = '#C8A050'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(-9, -2); ctx.lineTo(9, -2); ctx.stroke();
+  } else {
+    // 平天冠（黑冠板 + 前后旒珠）
+    ctx.fillStyle = '#1E1A22';
+    ctx.beginPath();
+    ctx.moveTo(-13, -9); ctx.lineTo(13, -9); ctx.lineTo(11, -4); ctx.lineTo(-11, -4);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#F2CE6E'; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.fillStyle = '#1E1A22';
+    ctx.beginPath();
+    ctx.moveTo(-14, -9); ctx.lineTo(14, -9); ctx.lineTo(12, -14); ctx.lineTo(-12, -14);
+    ctx.closePath(); ctx.fill();
+    // 旒珠
+    for (const sd of [-1, 1]) {
+      for (let i = 0; i < 5; i++) {
+        const bx = sd * (12 - i * 2.6);
+        ctx.strokeStyle = 'rgba(242,206,110,0.95)'; ctx.lineWidth = 0.9;
+        ctx.beginPath(); ctx.moveTo(bx, -13); ctx.lineTo(bx, -6); ctx.stroke();
+        ctx.fillStyle = '#FFFDF2';
+        ctx.beginPath(); ctx.arc(bx, -7.4, 1.1, 0, TAU); ctx.fill();
+      }
+    }
+    // 冠上红缨
+    ctx.fillStyle = '#C8362E';
+    ctx.beginPath(); ctx.arc(0, -16, 2.6, 0, TAU); ctx.fill();
+  }
+  // 眼（威严）+ 眉 + 短须
+  if (p.blink > 0) {
+    ctx.strokeStyle = '#2E2220'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(-6.4, 0.6); ctx.lineTo(-2.6, 0.6); ctx.moveTo(2.6, 0.6); ctx.lineTo(6.4, 0.6); ctx.stroke();
+  } else {
+    ctx.fillStyle = '#2E2220';
+    ctx.beginPath(); ctx.arc(-4.6, 0.6, 1.8, 0, TAU); ctx.arc(4.6, 0.6, 1.8, 0, TAU); ctx.fill();
+  }
+  ctx.strokeStyle = '#2E2220'; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(-7.4, -2.6); ctx.lineTo(-2.6, -1.4);
+  ctx.moveTo(7.4, -2.6); ctx.lineTo(2.6, -1.4); ctx.stroke();
+  // 八字须 + 短髯
+  ctx.strokeStyle = '#33262A'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(-5, 5.2); ctx.quadraticCurveTo(-8, 6.6, -8.6, 9.4);
+  ctx.moveTo(5, 5.2); ctx.quadraticCurveTo(8, 6.6, 8.6, 9.4); ctx.stroke();
+  ctx.fillStyle = '#33262A';
+  ctx.beginPath();
+  ctx.moveTo(-3.4, 8.6); ctx.quadraticCurveTo(0, 14.6, 3.4, 8.6); ctx.quadraticCurveTo(0, 12.4, -3.4, 8.6);
+  ctx.fill();
+  ctx.restore();
+
+  // 天子剑（长剑，挥击横扫）——剧情同框时可用 p.noSword 隐藏
+  if (p.noSword) { ctx.restore(); return; }
+  const back = -2.05, end = 0.95;
+  let ang = atk < 0 ? -0.66 : (atk < 0.18 ? -0.66 + (atk / 0.18) * (back + 0.66) : back + (end - back) * Math.min(1, (atk - 0.18) / 0.5));
+  const hx = 10, hy = -24;
+  ctx.save();
+  ctx.translate(hx, hy);
+  ctx.rotate(ang);
+  // 剑身
+  const bg = ctx.createLinearGradient(-3, 0, 3, 0);
+  bg.addColorStop(0, '#F2F8FF'); bg.addColorStop(0.5, '#C8D8E8'); bg.addColorStop(1, '#8CA2B8');
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.moveTo(-3, -6); ctx.lineTo(-3, -40); ctx.lineTo(0, -46); ctx.lineTo(3, -40); ctx.lineTo(3, -6);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.stroke();
+  // 剑脊血槽
+  ctx.strokeStyle = 'rgba(120,140,160,0.8)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(0, -40); ctx.stroke();
+  // 剑格（金）+ 剑柄 + 剑首
+  oRR(ctx, -8, -8, 16, 4.4, 2, '#F2CE6E', INK, 1.0);
+  ctx.strokeStyle = INK; ctx.lineWidth = 4.2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(0, -4); ctx.lineTo(0, 9); ctx.stroke();
+  ctx.strokeStyle = '#8A2E28'; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.moveTo(0, -4); ctx.lineTo(0, 8); ctx.stroke();
+  oCircle(ctx, 0, 11, 2.8, '#F2CE6E', INK, 1.0);
+  ctx.restore();
+  oCircle(ctx, hx, hy, 4.2, '#FFE4C6', INK, 1.1);
+
+  // 挥击剑气（金色弧形剑气，比兵器更长）
+  if (atk >= 0.18 && atk < 0.9) {
+    const k = (atk - 0.18) / 0.72;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = (1 - k) * 0.9;
+    ctx.strokeStyle = '#FFE08A';
+    ctx.lineWidth = 6.5 - k * 3;
+    ctx.beginPath(); ctx.arc(14, -24, 42, -1.4 + k * 2.1, -0.35 + k * 2.4); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(14, -24, 42, -1.4 + k * 2.1, -0.35 + k * 2.4); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
 export function drawHeroBody(ctx, p, t) {
   const body = (p.hero && p.hero.body) || 'wukong';
   switch (body) {
@@ -643,6 +809,7 @@ export function drawHeroBody(ctx, p, t) {
     case 'sha': return drawShaBody(ctx, p, t);
     case 'dragon': return drawDragonBody(ctx, p, t);
     case 'guanyin': return drawGuanyinBody(ctx, p, t);
+    case 'taizong': return drawTaizongBody(ctx, p, t);
     default: return drawMonkeyBody(ctx, p, t);
   }
 }

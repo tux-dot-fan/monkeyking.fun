@@ -64,6 +64,18 @@ export const HEROES = {
     waterSafe: true,
     perk: 'mercy',
   },
+  // 唐太宗李世民（支线 s3 · 唐王游地府）：天子剑 + 龙威（击杀震退）
+  taizong: {
+    id: 'taizong',
+    name: { zh: '唐太宗', en: 'Emperor Taizong' },
+    body: 'taizong',
+    w: 26, h: 34, hp: 4,
+    speed: 190, accel: 1620, airAccel: 1140,
+    jumpV: -448, airJumps: 1, airJumpV: -380, airKind: 'cloud',
+    attack: { dur: 0.31, cd: 0.36, reach: 58, h: 42, sfx: 'swing', fx: '#FFE08A' },
+    waterSafe: false,
+    perk: 'dragon',
+  },
   // 小白龙（白龙马）：最快、攻最快、能腾云两段（共三段跳）、入水不伤
   dragon: {
     id: 'dragon',
