@@ -441,6 +441,11 @@ LEVELS_META = [
      'theme': 'palm', 'rank': [9400, 6500, 4000], 'reward': ['item.seal'],
      'form': {'id': 'armor', 'armor': True, 'staff': True, 'cloud': True, 'eyes': True,
               'name': {'zh': '齐天大圣', 'en': 'Great Sage Equal to Heaven'}}},
+    {'id': 'l18', 'chapter': 'ch7', 'goalKind': 'sealrock', 'hero': 'tangseng',
+     'name': {'zh': '7-1 · 两界山', 'en': '7-1 · The Two-Border Mountain'},
+     'theme': 'liangjie', 'rank': [9000, 6200, 3900], 'reward': ['item.disciple'],
+     'form': {'id': 'tangseng', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '唐僧 · 江流儿', 'en': 'Tang Sanzang'}}},
 ]
 
 
@@ -975,8 +980,62 @@ def build_l17():
     return L
 
 
+def build_l18():
+    L = Level(100)
+    # A 长安城外古道
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥九环锡杖\n荡开妖邪', 'J = swing the nine-ring staff\nagainst evil')
+    L.ent('flyer', 7, 10)
+    L.ent('crate', 10, 13)
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('bamboo', 15, 13)
+    L.ent('walker', 17, 13)
+    # B 山涧一跳
+    L.water(19, 22, 16)
+    L.plat(20, 12, 3); L.ent('jade', 21, 10)
+    # C 秋山林径
+    L.ground(23, 40, 13)
+    L.ent('flyer', 26, 9)
+    L.ent('walker', 29, 12)
+    L.ent('crate', 31, 12)
+    L.spikes(33, 12, 1)
+    L.ent('walker', 36, 12)
+    L.plat(37, 11, 3); L.ent('peach', 38, 9)
+    L.ent('checkpoint', 39, 12)
+    L.ent('bamboo', 25, 12)
+    # D 枫林二段
+    L.water(41, 46, 16)
+    L.plat(42, 11, 3); L.ent('peach', 43, 9)
+    L.plat(45, 10, 3); L.ent('jade', 46, 8)
+    # E 两界山前
+    L.ground(47, 66, 12)
+    L.ent('walker', 50, 11)
+    L.ent('flyer', 53, 9)
+    L.spikes(56, 11, 1)
+    L.ent('walker', 59, 11)
+    L.ent('crate', 49, 11)
+    L.plat(62, 10, 3); L.ent('peach', 63, 8)
+    L.ent('checkpoint', 66, 11)
+    L.ent('bamboo', 52, 11); L.ent('bamboo', 60, 11)
+    # F 石桥三段
+    L.water(67, 71, 16)
+    L.plat(68, 11, 3); L.ent('peach', 69, 9)
+    # G 两界山 · 压帖石山
+    L.ground(72, 99, 13)
+    L.ent('heart', 76, 11)
+    npc(L, 80, 12, 'sage', '此山旧名五行山，今改作两界山。山下压着一个神猴，只等取经人来救他。', 'This mountain was once the Five-Element Mountain. A divine monkey is pinned beneath it, waiting for the scripture pilgrim.')
+    L.ent('peach', 84, 12); L.ent('peach', 85, 12)
+    L.ent('crate', 87, 12)
+    sign(L, 89, 12, '两界山', 'Two-Border Mountain')
+    L.ent('goal', 94, 12)
+    L.ent('tree', 74, 12); L.ent('tree', 97, 12)
+    L.ent('bamboo', 82, 12); L.ent('bamboo', 95, 12)
+    return L
+
+
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()

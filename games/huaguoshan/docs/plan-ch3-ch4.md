@@ -15,7 +15,10 @@
 > ✅ l15 八卦炉（5-4 · 100 格 · theme furnace = heaven 派生：终点换八卦炉 goalKind=cauldron；序幕「斩妖台·刀雷不伤」+ 结局幕「踢翻丹炉·火眼金睛」；reward=item.eyes；第五回完结）
 > ✅ l16 大闹天宫（6-1 · theme lingxiao = heaven 派生：雷将/雷部飞将换皮；通明殿门 goalKind=hall；序幕「打上灵霄」+ 结局幕「宣请如来」；如来新立绘 drawRulaiArt）
 > ✅ l17 五行山（6-2 · theme palm = heaven 派生：背景叠加天边五指远柱；终点「如来掌心」goalKind=palm；序幕「掌中世界」9/10 + 结局幕「五行山压顶」8/10；reward=item.seal 六字真言帖；第六回完结 / 第七回开场）
-> ⬜ l18 第七回：两界山 / 唐僧（江流儿）+ 观音赐紧箍咒 → 悟空出山拜师（新主题：两界山秋色 + 唐僧立绘）
+> ✅ l18 两界山（7-1 · **hero: tangseng**（唐僧为主角，hp 4 / 九环锡杖 reach 62 / 袈裟飘二段）；theme liangjie = huaguo 派生秋色枫叶；终点「压帖石山」goalKind=sealrock（揭帖飞升+山裂金光）；序幕「唐僧西行」+ 结局幕「揭帖出山」；reward=item.disciple 大徒弟孙悟空；第三回/第七回开头）
+> ✅ **多主角系统（heroes.js）**：wukong（棍+筋斗云）/ tangseng（锡杖/袈裟飘/4心）/ bajie（九齿钉耙 reach70 慢重/贪吃吃桃双倍分+回血/4心）/ sha（降妖宝杖/水行不淹/4心）/ dragon（白龙马：最快/三段跳/水行/快攻）；关卡 meta 写 hero: '<id>' 即切换主角，HUD 与按键文案（ctrl/pad/tips/i18n）随主角变
+> ✅ **FX 层（fx.js）**：fxRing/fxStar/fxFlash/fxPillar/fxBolt/screenFlash；分级拾取特效 fxPickPeach（小环）/ fxPickJade（双环+光柱+闪）/ fxPickHeart（三环+光柱+屏幕闪+震屏）/ fxPickRelic（通关震撼级）/ fxKill；环用 source-over + 暗边 + 白芯（浅色天空也看得清）；光柱改双层柔边
+> ⬜ l19 高老庄（7-2 · hero: bajie）/ l20 流沙河（8-1 · hero: sha）/ l21 鹰愁涧（8-2 · hero: dragon）—— 每关换主角 + 对应技能
 >
 > 【发布约定】用户定：不要每关 push+deploy，攒 4–5 关一起发。当前本地已做未发布：l16、l17（发布后清空此条）
 

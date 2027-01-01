@@ -6,6 +6,7 @@ import { LEVELS } from './levels/index.js';
 import { t } from './i18n.js';
 import { clamp, lerp, rand, aabb, Particles } from './engine.js';
 import * as E from './entities.js';
+import { ensureFx, clearFx, updateFx, drawFx, drawScreenFlash, fxPickPeach, fxPickJade, fxPickHeart, fxPickRelic, fxKill, fxRing, fxStar, fxFlash, fxPillar, screenFlash } from './fx.js';
 
 const T = CFG.TILE;
 export const SOLID = new Set(['G', '#']);
@@ -15,6 +16,7 @@ export class World {
     this.game = game;
     this.particles = new Particles();
     this.popups = [];
+    ensureFx(this);
     this.load(0);
   }
 
@@ -39,6 +41,7 @@ export class World {
     this.movers = [];
     this.particles.clear();
     this.popups.length = 0;
+    clearFx(this);
 
     this.time = 0;
     this.score = 0;
@@ -48,6 +51,8 @@ export class World {
     this.kills = 0;
     this.peachesTotal = 0;
     this.finished = false;
+    this.cleared = false;
+    this.relicT = 0;
 
     this.shakeT = 0;
     this.shakePeak = 0.2;
@@ -118,7 +123,10 @@ export class World {
     for (let ty = y0; ty <= y1; ty++) {
       for (let tx = x0; tx <= x1; tx++) {
         const c = this.tile(tx, ty);
-        if (c === '~') return 'water';
+        if (c === '~') {
+          if (this.player && this.player.hero && this.player.hero.waterSafe) continue;   // 沙僧/小白龙：水行不淹
+          return 'water';
+        }
         if (c === '^' && b.y + b.h > ty * T + 12) return 'spike';
       }
     }
@@ -234,28 +242,38 @@ export class World {
   /* ---------------- 收集 / 得分 ---------------- */
   collect(e) {
     const p = this.player;
+    const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
     if (e.kind === 'peach') {
       this.peaches++;
-      this.score += CFG.SCORE.peach;
+      const glutton = p.hero && p.hero.perk === 'glutton';     // 八戒：贪吃，双倍分 + 回血
+      const gain = CFG.SCORE.peach * (glutton ? 2 : 1);
+      this.score += gain;
       this.game.audio.sfx('peach');
-      this.popup(e.x + e.w / 2, e.y, `+${CFG.SCORE.peach}`, '#FFD1DC');
-      this.particles.burst(e.x + e.w / 2, e.y + e.h / 2, 10, {
+      this.popup(cx, e.y - (glutton ? 10 : 0), `+${gain}`, '#FFD1DC');
+      if (glutton && p.hp < p.maxHp) {
+        p.hp++;
+        this.popup(cx, e.y - 26, '+1 ♥', '#FFE066');
+      }
+      this.particles.burst(cx, cy, 10, {
         color: ['#FFB3C1', '#FF6B81', '#FFE3E8'], spMax: 130, life: 0.45, gravity: 320, size: 4,
       });
+      fxPickPeach(this, cx, cy);
     } else if (e.kind === 'jade') {
       this.jades++;
       this.score += CFG.SCORE.jade;
       this.game.audio.sfx('jade');
-      this.popup(e.x + e.w / 2, e.y, `+${CFG.SCORE.jade}`, '#B2F7EF');
-      this.particles.burst(e.x + e.w / 2, e.y + e.h / 2, 16, {
+      this.popup(cx, e.y, `+${CFG.SCORE.jade}`, '#B2F7EF');
+      this.particles.burst(cx, cy, 16, {
         color: ['#7BF1E2', '#E0FFFB', '#38C7D6'], spMax: 190, life: 0.6, gravity: 140, size: 4,
       });
       this.shake(0.12, 4);
+      fxPickJade(this, cx, cy);
     } else if (e.kind === 'heart') {
       p.hp = Math.min(p.maxHp, p.hp + 1);
       this.score += CFG.SCORE.heart;
       this.game.audio.sfx('heart');
-      this.popup(e.x + e.w / 2, e.y, t('fx.life'), '#FFD166');
+      this.popup(cx, e.y - 8, t('fx.life'), '#FFD166');
+      fxPickHeart(this, cx, cy);
     }
   }
 
@@ -268,6 +286,7 @@ export class World {
     });
     this.shake(0.16, 6);
     this.game.audio.sfx(how === 'stomp' ? 'stomp' : 'hit');
+    fxKill(this, e.x + e.w / 2, e.y + e.h / 2, how === 'stomp' ? '#FFF3B0' : ((this.player.P && this.player.P.ATTACK_FX) || '#FFF3B0'));
   }
 
   crateBreak(e) {
@@ -281,6 +300,8 @@ export class World {
       spMax: 220, life: 0.55, shape: 'rect', size: 6, gravity: 700,
     });
     this.shake(0.12, 5);
+    fxRing(this, e.x + e.w / 2, e.y + e.h / 2, { color: '#FFD9A0', r0: 4, r1: 52, life: 0.3, width: 3.4 });
+    fxStar(this, e.x + e.w / 2, e.y + e.h / 2, { color: '#FFE3C0', n: 8, speed: 170, size: 3.6, gravity: 500, life: 0.45 });
   }
 
   setCheckpoint(e) {
@@ -292,6 +313,9 @@ export class World {
     this.particles.burst(e.x + 16, e.y + 8, 14, {
       color: ['#FFE066', '#FFF7CC', '#FFB703'], spMax: 150, life: 0.7, gravity: -40, size: 4,
     });
+    fxRing(this, e.x + 16, e.y + 8, { color: '#BFE9FF', r0: 6, r1: 90, life: 0.5, width: 4.5 });
+    fxPillar(this, e.x + 16, e.y + 12, { color: '#CFEFFF', width: 26, height: 200, life: 0.6 });
+    screenFlash(this, '#CFEFFF', 0.16, 0.2);
   }
 
   /* ---------------- 受伤 / 倒地 / 重生 ---------------- */
@@ -375,6 +399,10 @@ export class World {
   finish() {
     if (this.finished) return;
     this.finished = true;
+    this.cleared = true;
+    this.relicT = 0;
+    // 通关大特效（震撼级）：多重冲击环 + 光柱 + 屏幕闪白 + 强震
+    fxPickRelic(this, this.player.x + this.player.w / 2, this.player.y + this.player.h / 2, '#FFE066');
     const S = CFG.SCORE;
     const timeBonus = Math.max(0, Math.round((S.timeBase - this.time) * S.timeBonus));
     const noDeath = this.deaths === 0 ? S.noDeathBonus : 0;
@@ -405,6 +433,7 @@ export class World {
   /* ---------------- 主更新 ---------------- */
   update(dt) {
     this.time += dt;
+    if (this.cleared && this.relicT < 3) this.relicT += dt;
 
     // 1. 移动平台先动
     for (const m of this.movers) m.update(dt);

@@ -3,6 +3,8 @@
 // ============================================================
 import { CFG } from './config.js';
 import { clamp, approach, rand, aabb, hash, lerp } from './engine.js';
+import { getHero, heroParams } from './heroes.js';
+import { fxRing, fxStar } from './fx.js';
 
 const T = CFG.TILE;
 
@@ -11,7 +13,12 @@ const T = CFG.TILE;
    ============================================================ */
 export class Player {
   constructor(world, tx, ty) {
-    const P = CFG.PLAYER;
+    // 本关主角：level.hero 未写则默认孙悟空
+    const heroId = (world.level && world.level.hero) || 'wukong';
+    const fmIn = world.form || { armor: true, staff: true, cloud: true };
+    this.hero = getHero(heroId);
+    this.P = heroParams(this.hero, fmIn);
+    const P = this.P;
     this.kind = 'player';
     this.w = P.W;
     this.h = P.H;
@@ -24,17 +31,19 @@ export class Player {
     this.groundMover = null;
     this.coyote = 0;
     this.buffer = 0;
-    const fm = world.form || { armor: true, staff: true, cloud: true };
+    const fm = fmIn;
     this.form = fm;
-    this.hasStaff = fm.staff !== false;
-    this.canCloud = fm.cloud !== false;
-    this.attackDur = this.hasStaff ? P.ATTACK_TIME : P.PUNCH_TIME;
+    // 悟空：石猴形态（无披挂 → 空手）；其他主角始终有兵器
+    this.hasStaff = this.hero.id === 'wukong' ? fm.staff !== false : true;
+    this.canCloud = P.AIR_JUMPS > 0;
+    this.airKind = P.AIR_KIND;
+    this.attackDur = this.hero.id === 'wukong' && !this.hasStaff ? P.PUNCH_TIME : P.ATTACK_TIME;
     this.airJumps = this.canCloud ? P.AIR_JUMPS : 0;
     this.jumping = false;
     this.jumpCut = false;
     this.jumpT = 0;
-    this.hp = 3;
-    this.maxHp = 3;
+    this.hp = this.hero.hp;
+    this.maxHp = this.hero.hp;
     this.invuln = 0;
     this.hurtT = 0;
     this.dead = false;
@@ -59,7 +68,7 @@ export class Player {
   }
 
   attackBox() {
-    const P = CFG.PLAYER;
+    const P = this.P;
     if (!this.hasStaff) {
       // 石猴形态：空手出拳，范围短
       return {
@@ -78,7 +87,7 @@ export class Player {
   }
 
   update(dt, input, w) {
-    const P = CFG.PLAYER;
+    const P = this.P;
     const a = w.game.audio;
     this.animT += dt;
 
@@ -170,15 +179,29 @@ export class Player {
         this.jumpCut = false;
         this.sx = 0.84;
         this.sy = 1.2;
-        this.cloudT = 0.46;
-        this.flipT = 0.44;
-        this.ghostT = 0;
         this.burstT = 0.3;
+        this.ghostT = 0;
+        if (this.airKind === 'cloud') {
+          this.cloudT = 0.46;
+          this.flipT = 0.44;
+          if (w.game.bark) w.game.bark('hero_cloud', 0.9);
+          w.particles.burst(this.x + this.w / 2, this.y + this.h - 2, 11, {
+            color: ['#FFFFFF', '#E8F6FF', '#CFE9F7'], spMax: 130, life: 0.5, size: 6, gravity: 40,
+          });
+        } else if (this.airKind === 'kasaya') {      // 唐僧：袈裟一飘（金屑）
+          w.particles.burst(this.x + this.w / 2, this.y + this.h - 2, 12, {
+            color: ['#FFF3C0', '#FFE066', '#F2CE6E'], spMax: 120, life: 0.5, size: 5, gravity: 70,
+          });
+        } else if (this.airKind === 'water') {       // 沙僧：水花
+          w.particles.burst(this.x + this.w / 2, this.y + this.h - 2, 12, {
+            color: ['#9BE7FF', '#D8F6FF', '#6AC8E8'], spMax: 140, life: 0.5, size: 5, gravity: 220,
+          });
+        } else if (this.airKind === 'dragon') {      // 白龙马：龙息云气
+          w.particles.burst(this.x + this.w / 2, this.y + this.h - 2, 13, {
+            color: ['#FFFFFF', '#CFE9FF', '#9CC8F0'], spMax: 150, life: 0.55, size: 6, gravity: 30,
+          });
+        }
         a.sfx('djump');
-        if (w.game.bark) w.game.bark('hero_cloud', 0.9);
-        w.particles.burst(this.x + this.w / 2, this.y + this.h - 2, 11, {
-          color: ['#FFFFFF', '#E8F6FF', '#CFE9F7'], spMax: 130, life: 0.5, size: 6, gravity: 40,
-        });
       }
     }
 
@@ -236,7 +259,7 @@ export class Player {
       this.attackT = this.attackDur;
       this.attackCd = this.hasStaff ? P.ATTACK_CD : P.PUNCH_CD;
       this.attackHit.clear();
-      a.sfx(this.hasStaff ? 'swing' : 'punch');
+      a.sfx(this.hero.id === 'wukong' && !this.hasStaff ? 'punch' : P.ATTACK_SFX);
       if (w.game.bark) w.game.bark(this.hasStaff ? 'hero_attack' : 'hero_punch', 0.75);
     }
     if (this.attackT > 0) {
@@ -251,6 +274,11 @@ export class Player {
             this.attackHit.add(e);
             e.kill('staff', w);
             this.hitFlash = 0.16;
+            if (P.SMITE) {                       // 唐僧：锡杖超度（额外金光环 + 加分）
+              fxRing(w, e.x + e.w / 2, e.y + e.h / 2, { color: '#FFF3C0', r0: 6, r1: 96, life: 0.45, width: 5 });
+              fxStar(w, e.x + e.w / 2, e.y + e.h / 2, { color: '#FFE066', n: 12, speed: 190, size: 4.2, gravity: -60, life: 0.6 });
+              w.score += 50;
+            }
           } else if (e.kind === 'crate' && !this.attackHit.has(e) && aabb(box, e)) {
             this.attackHit.add(e);
             e.break(w);

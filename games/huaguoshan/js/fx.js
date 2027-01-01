@@ -1,0 +1,262 @@
+// ============================================================
+//  fx.js —— 屏幕级特效层（大特效 / 小特效）
+//  与 world.particles（细粒子）分开：这一层处理
+//    · 冲击环（ring）：吃桃小环、吃玉中环、吃心/法宝大环（多重扩散）
+//    · 十字星芒（star）/ 圣光柱（pillar）/ 光爆（flash）
+//    · 屏幕闪白（screen flash）+ 屏幕震动（world.shake 已有）
+//  用法：world.fx 由 ensureFx(world) 惰性创建；updateFx/drawFx 由 main.js 每帧调用。
+// ============================================================
+
+export function ensureFx(w) {
+  if (!w.fx) {
+    w.fx = { list: [], flash: 0, flashLife: 0.22, flashColor: '#FFFFFF', flashAlpha: 0 };
+  }
+  return w.fx;
+}
+
+/* ---------- 构造器 ---------- */
+export function fxRing(w, x, y, o = {}) {
+  const f = ensureFx(w);
+  f.list.push({
+    type: 'ring', x, y, t: 0,
+    life: o.life || 0.45,
+    r0: o.r0 != null ? o.r0 : 6,
+    r1: o.r1 != null ? o.r1 : 90,
+    color: o.color || '#FFE9A8',
+    width: o.width || 5,
+    delay: o.delay || 0,
+    glow: o.glow !== false,
+  });
+  if (f.list.length > 120) f.list.shift();
+}
+
+export function fxStar(w, x, y, o = {}) {
+  const f = ensureFx(w);
+  const n = o.n != null ? o.n : 8;
+  for (let i = 0; i < n; i++) {
+    const a = (o.angle != null ? o.angle : -Math.PI / 2) + (o.spread != null ? o.spread : Math.PI * 2) * (i / n);
+    const sp = (o.speed || 130) * (0.65 + ((i * 37) % 100) / 160);
+    f.list.push({
+      type: 'spark', x, y, t: 0, life: (o.life || 0.5) * (0.75 + ((i * 53) % 100) / 300),
+      vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+      color: o.color || '#FFF3C0', size: o.size || 4, drag: o.drag != null ? o.drag : 2.2,
+      gravity: o.gravity != null ? o.gravity : 120,
+    });
+  }
+  if (f.list.length > 240) f.list.splice(0, f.list.length - 240);
+}
+
+export function fxPillar(w, x, y, o = {}) {
+  const f = ensureFx(w);
+  f.list.push({
+    type: 'pillar', x, y, t: 0,
+    life: o.life || 0.55,
+    width: o.width || 26,
+    height: o.height || 220,
+    color: o.color || '#FFF3C0',
+    delay: o.delay || 0,
+  });
+}
+
+export function fxFlash(w, x, y, o = {}) {
+  const f = ensureFx(w);
+  f.list.push({
+    type: 'flash', x, y, t: 0,
+    life: o.life || 0.35,
+    r0: o.r0 != null ? o.r0 : 8,
+    r1: o.r1 != null ? o.r1 : 120,
+    color: o.color || '#FFFFFF',
+    delay: o.delay || 0,
+  });
+}
+
+export function fxBolt(w, x0, y0, x1, y1, o = {}) {
+  const f = ensureFx(w);
+  f.list.push({
+    type: 'bolt', x: x0, y: y0, x1, y1, t: 0,
+    life: o.life || 0.28, color: o.color || '#FFF2B0', width: o.width || 4,
+    seed: (o.seed != null ? o.seed : Math.random() * 999),
+  });
+}
+
+/* 屏幕闪白 / 屏幕色闪（大特效收尾用） */
+export function screenFlash(w, color = '#FFFFFF', alpha = 0.5, life = 0.24) {
+  const f = ensureFx(w);
+  f.flash = 1; f.flashLife = life; f.flashColor = color; f.flashAlpha = alpha;
+}
+
+/* ---------- 组合特效：吃到不同东西的「震撼度」分级 ---------- */
+// 桃：小特效（一圈小环 + 几粒星屑）
+export function fxPickPeach(w, x, y) {
+  fxRing(w, x, y, { color: '#FF6F91', r0: 4, r1: 46, life: 0.3, width: 4 });
+  fxStar(w, x, y, { color: '#FFE3E8', n: 6, speed: 120, size: 3.4, gravity: 260, life: 0.38 });
+}
+
+// 灵玉：中特效（双环 + 星芒 + 短闪 + 光柱细）
+export function fxPickJade(w, x, y) {
+  fxRing(w, x, y, { color: '#19D6C0', r0: 6, r1: 88, life: 0.45, width: 6 });
+  fxRing(w, x, y, { color: '#7BFFF0', r0: 2, r1: 58, life: 0.52, width: 4, delay: 0.06 });
+  fxStar(w, x, y, { color: '#CFFFF8', n: 12, speed: 190, size: 4.2, gravity: 120, life: 0.55 });
+  fxFlash(w, x, y, { color: '#B8FFF6', r1: 90, life: 0.3 });
+  fxPillar(w, x, y, { color: '#9BF6EA', width: 16, height: 150, life: 0.42 });
+  screenFlash(w, '#D8FFFB', 0.14, 0.18);
+}
+
+// 心（回血）：大特效（三重冲击环 + 光柱 + 上升光羽 + 明显闪白 + 震屏）
+export function fxPickHeart(w, x, y) {
+  fxRing(w, x, y, { color: '#FFC61A', r0: 8, r1: 168, life: 0.58, width: 9 });
+  fxRing(w, x, y, { color: '#FFF3A8', r0: 4, r1: 120, life: 0.62, width: 6, delay: 0.07 });
+  fxRing(w, x, y, { color: '#FF4D6D', r0: 2, r1: 78, life: 0.64, width: 5, delay: 0.14 });
+  fxPillar(w, x, y, { color: '#FFF3B0', width: 44, height: 300, life: 0.6 });
+  fxStar(w, x, y, { color: '#FFE9A8', n: 20, speed: 230, size: 5, gravity: -40, life: 0.75 });
+  fxFlash(w, x, y, { color: '#FFF6D0', r0: 10, r1: 190, life: 0.45 });
+  screenFlash(w, '#FFF4CC', 0.34, 0.26);
+  if (w.shake) w.shake(0.3, 11);
+}
+
+// 法宝 / 关底大奖励（goal、法宝、特殊收集物）：「震撼」级
+export function fxPickRelic(w, x, y, color = '#FFE066') {
+  fxRing(w, x, y, { color, r0: 10, r1: 250, life: 0.78, width: 12 });
+  fxRing(w, x, y, { color: '#FFFFFF', r0: 6, r1: 190, life: 0.88, width: 8, delay: 0.1 });
+  fxRing(w, x, y, { color: '#FF4D6D', r0: 2, r1: 126, life: 0.92, width: 6, delay: 0.2 });
+  fxPillar(w, x, y, { color, width: 70, height: 380, life: 0.85 });
+  fxStar(w, x, y, { color, n: 28, speed: 280, size: 6, gravity: -30, life: 0.95 });
+  fxStar(w, x, y, { color: '#FFFFFF', n: 16, speed: 170, size: 4, gravity: 60, life: 0.8 });
+  fxFlash(w, x, y, { color: '#FFFFFF', r0: 14, r1: 280, life: 0.6 });
+  screenFlash(w, '#FFF6D8', 0.38, 0.34);
+  if (w.shake) w.shake(0.42, 15);
+}
+
+// 击杀特效（按武器色）：小爆环 + 星屑
+export function fxKill(w, x, y, color = '#FFF3B0') {
+  fxRing(w, x, y, { color, r0: 4, r1: 60, life: 0.32, width: 4.6 });
+  fxStar(w, x, y, { color, n: 10, speed: 200, size: 4, gravity: 420, life: 0.5 });
+}
+
+/* ---------- 更新 ---------- */
+export function updateFx(w, dt) {
+  const f = w.fx;
+  if (!f) return;
+  for (let i = f.list.length - 1; i >= 0; i--) {
+    const p = f.list[i];
+    if (p.delay > 0) { p.delay -= dt; continue; }
+    p.t += dt;
+    if (p.type === 'spark') {
+      p.vy += (p.gravity || 0) * dt;
+      const d = Math.exp(-(p.drag || 0) * dt);
+      p.vx *= d; p.vy *= d;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+    }
+    if (p.t >= p.life) f.list.splice(i, 1);
+  }
+  if (f.flashLife > 0) f.flash -= dt / f.flashLife;
+  f.flash = Math.max(0, Math.min(1, f.flash));
+}
+
+/* ---------- 绘制（在相机变换里，坐标要减 cam） ---------- */
+export function drawFx(ctx, w, t) {
+  const f = w.fx;
+  if (!f || !f.list.length) return;
+  const cam = w.cam.x;
+  ctx.save();
+  for (const p of f.list) {
+    if (p.delay > 0) continue;
+    const k = Math.min(1, p.t / p.life);
+    if (p.type === 'ring') {
+      // 冲击环：暗道边 + 实色环 + 白芯（source-over，浅色天空/沙地上也看得清）
+      const e = 1 - Math.pow(1 - k, 2.2);
+      const r = p.r0 + (p.r1 - p.r0) * e;
+      const a = (1 - k);
+      const lw = Math.max(1.2, p.width * (1 - k * 0.7));
+      ctx.globalCompositeOperation = 'source-over';
+      // 暗边（对比）
+      ctx.globalAlpha = a * 0.4;
+      ctx.strokeStyle = 'rgba(60,24,10,0.9)';
+      ctx.lineWidth = lw + 3.2;
+      ctx.beginPath(); ctx.arc(p.x - cam, p.y, r, 0, Math.PI * 2); ctx.stroke();
+      // 主环
+      ctx.globalAlpha = a * 0.98;
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = lw;
+      ctx.beginPath(); ctx.arc(p.x - cam, p.y, r, 0, Math.PI * 2); ctx.stroke();
+      // 白芯
+      ctx.globalAlpha = a * 0.9;
+      ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+      ctx.lineWidth = Math.max(0.8, lw * 0.34);
+      ctx.beginPath(); ctx.arc(p.x - cam, p.y, r, 0, Math.PI * 2); ctx.stroke();
+    } else if (p.type === 'spark') {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = Math.sin((1 - k) * Math.PI) * 0.95;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x - cam, p.y, p.size * (1 - k * 0.6), 0, Math.PI * 2);
+      ctx.fill();
+    } else if (p.type === 'flash') {
+      const r = p.r0 + (p.r1 - p.r0) * (1 - Math.pow(1 - k, 2));
+      const g = ctx.createRadialGradient(p.x - cam, p.y, 0, p.x - cam, p.y, r);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = (1 - k) * 0.95;
+      g.addColorStop(0, 'rgba(255,255,255,0.98)');
+      g.addColorStop(0.28, p.color);
+      g.addColorStop(0.62, p.color);
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(p.x - cam, p.y, r, 0, Math.PI * 2); ctx.fill();
+    } else if (p.type === 'pillar') {
+      // 光柱：两层（外晕 + 细芯），柔边、低不透明度、向上渐隐 —— 不要画成硬边白锥
+      const grow = 0.55 + 0.45 * Math.sin(Math.min(1, k * 1.15) * Math.PI);
+      const hgt = p.height * (0.35 + 0.65 * (1 - Math.pow(1 - k, 2.6)));
+      const x0 = p.x - cam;
+      const a0 = Math.pow(1 - k, 1.4);
+      ctx.globalCompositeOperation = 'source-over';
+      for (const [wf, af] of [[1.15, 0.3], [0.5, 0.85]]) {
+        const wdt = p.width * grow * wf;
+        const g = ctx.createLinearGradient(0, p.y - hgt, 0, p.y + 4);
+        g.addColorStop(0, 'rgba(255,255,255,0)');
+        g.addColorStop(0.35, p.color);
+        g.addColorStop(1, p.color);
+        ctx.globalAlpha = a0 * af;
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(x0 - wdt * 0.5, p.y + 4);
+        ctx.quadraticCurveTo(x0 - wdt * 0.2, p.y - hgt * 0.55, x0 - wdt * 0.06, p.y - hgt);
+        ctx.lineTo(x0 + wdt * 0.06, p.y - hgt);
+        ctx.quadraticCurveTo(x0 + wdt * 0.2, p.y - hgt * 0.55, x0 + wdt * 0.5, p.y + 4);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else if (p.type === 'bolt') {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = (1 - k) * 0.95;
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = p.width * (1 - k * 0.5);
+      ctx.beginPath();
+      const N = 7;
+      ctx.moveTo(p.x - cam, p.y);
+      for (let i = 1; i < N; i++) {
+        const u = i / N;
+        const jx = Math.sin(p.seed + i * 2.3) * 14 * (1 - Math.abs(u - 0.5) * 2);
+        const jy = Math.cos(p.seed * 1.7 + i * 1.9) * 14 * (1 - Math.abs(u - 0.5) * 2);
+        ctx.lineTo(p.x + (p.x1 - p.x) * u - cam + jx, p.y + (p.y1 - p.y) * u + jy);
+      }
+      ctx.lineTo(p.x1 - cam, p.y1);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+/* ---------- 屏幕闪（在相机变换之外，全屏覆盖） ---------- */
+export function drawScreenFlash(ctx, w) {
+  const f = w.fx;
+  if (!f || f.flash <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = f.flash * f.flashAlpha;
+  ctx.fillStyle = f.flashColor;
+  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.restore();
+}
+
+export function clearFx(w) {
+  if (w.fx) { w.fx.list.length = 0; w.fx.flash = 0; }
+}

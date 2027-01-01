@@ -3,6 +3,7 @@
 // ============================================================
 import { W, TAU, FONT, INK, rr, sparkle } from './core.js';
 import { drawMonkeyBody, drawGhost, drawKinDouYun } from './monkey.js';
+import { drawHeroBody } from './heroes.js';
 import { drawKidArt, drawElderArt, drawTudiArt, drawTurtleArt, drawSpeechBubble, drawWoodcutterArt, drawSageArt, drawDragonKingArt, DRAGON_PAL, drawDemonKingArt, drawGhostArt, drawOxHeadArt, drawHorseFaceArt, drawYamaArt, drawTaibaiArt, drawStableOfficerArt, drawJulingArt, drawNezhaArt, drawLiTianwangArt, drawTudigongArt, drawFairyArt, drawChijiaoArt, drawErlangArt, drawLaoziArt, drawRulaiArt } from './people.js';
 import { T as tr, t as trs, getLang } from '../i18n.js';
 import { clamp } from '../engine.js';
@@ -11,8 +12,8 @@ function drawPlayer(ctx, p, t, cam) {
   const cx = p.x + p.w / 2 - cam;
   const feet = p.y + p.h;
 
-  // 残影（最底层）
-  if (p.ghosts && p.ghosts.length) {
+  // 残影（最底层，孙悟空专属）
+  if (p.ghosts && p.ghosts.length && (!p.hero || p.hero.id === 'wukong')) {
     for (const g of p.ghosts) drawGhost(ctx, g, cam);
   }
 
@@ -52,7 +53,7 @@ function drawPlayer(ctx, p, t, cam) {
     ctx.translate(cx, feet);
     ctx.rotate((1 - k) * 1.5);
     ctx.scale(p.facing, 1);
-    drawMonkeyBody(ctx, p, t);
+    drawHeroBody(ctx, p, t);
     ctx.restore();
     return;
   }
@@ -84,7 +85,7 @@ function drawPlayer(ctx, p, t, cam) {
     ctx.rotate(prog * TAU);
     ctx.translate(0, 17);
   }
-  drawMonkeyBody(ctx, p, t);
+  drawHeroBody(ctx, p, t);
   ctx.restore();
 }
 

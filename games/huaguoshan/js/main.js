@@ -5,6 +5,8 @@ import { CFG } from './config.js';
 import { Input, AudioEngine, clamp } from './engine.js';
 import { World } from './world.js';
 import { drawBackground, drawTiles, drawDecos, drawEntities, drawPopups, drawPrologue, drawOutro, drawUnderwaterFx } from './render.js';
+import { updateFx, drawFx, drawScreenFlash } from './fx.js';
+import { HEROES } from './heroes.js';
 import { LEVELS, INTROS, OUTROS, THEMES } from './levels/index.js';
 import { playVoice, stopVoices, setVoiceMuted } from './voices.js';
 import { initLang, setLang, getLang, t, T, applyDom, t as trs } from './i18n.js';
@@ -382,11 +384,18 @@ class Game {
   /* 攻击键文案跟形态走：石猴/寻道者 = 出拳，拿到金箍棒之后 = 挥棒 */
   applyAttackLabels() {
     const lv = LEVELS[this.levelIndex] || LEVELS[0];
+    const heroId = lv.hero && HEROES[lv.hero] ? lv.hero : null;
     const has = !!(lv.form && lv.form.staff);
-    const k = has ? '.staff' : '.fist';
+    const k = heroId && heroId !== 'wukong' ? '.' + heroId : (has ? '.staff' : '.fist');
     for (const el of document.querySelectorAll('[data-i18n="ctrl.attack"]')) el.textContent = t('ctrl.attack' + k);
     for (const el of document.querySelectorAll('[data-i18n="pad.attack"]')) el.textContent = t('pad.attack' + k);
     for (const el of document.querySelectorAll('[data-i18n="tips.keyboard"]')) el.textContent = t('tips.keyboard' + k);
+    // 跳跃说明也跟主角走（悟空 = 筋斗云，其他主角各有说法）
+    const jk = heroId && heroId !== 'wukong' ? '.jump.' + heroId : '';
+    for (const el of document.querySelectorAll('[data-i18n="ctrl.jump"]')) {
+      el.textContent = heroId && heroId !== 'wukong' ? t('ctrl.jump.' + heroId) : t('ctrl.jump');
+    }
+    void jk;
   }
 
   applyLang() {
@@ -665,7 +674,9 @@ class Game {
     this.el.jade.textContent = `${w.jades}/${w.jadeTotal}`;
     this.el.time.textContent = `${t('hud.time')} ${this.fmtTime(w.time)}`;
     this.el.score.textContent = `${t('hud.score')} ${w.score}`;
-    this.el.levelName.textContent = T(LEVELS[this.levelIndex].name);
+    const lvNow = LEVELS[this.levelIndex];
+    const hn = lvNow.hero && HEROES[lvNow.hero] ? ` · ${T(HEROES[lvNow.hero].name)}` : '';
+    this.el.levelName.textContent = T(lvNow.name) + hn;
     const uw = w.theme === 'underwater';
     if (this.el.labPeach) this.el.labPeach.textContent = t(uw ? 'hud.pearl' : 'hud.peach');
     if (this.el.labJade) this.el.labJade.textContent = t(uw ? 'hud.gem' : 'hud.jade');
@@ -732,6 +743,7 @@ class Game {
     } else if (this.state === 'win') {
       this.t += dt;
       this.world.particles.update(dt);
+      updateFx(this.world, dt);
       if (this.input.hit('restart')) this.restart();
       else if (this.input.hit('confirm')) {
         if (this.levelIndex + 1 < LEVELS.length) this.nextLevel();
@@ -799,8 +811,12 @@ class Game {
     drawEntities(ctx, w, t);
     if (w.theme === 'underwater') drawUnderwaterFx(ctx, w, t);
     w.particles.draw(ctx, w.cam.x);
+    drawFx(ctx, w, t);
     drawPopups(ctx, w);
     ctx.restore();
+
+    // 屏幕级特效闪白（吃心 / 法宝 / 存档点等大特效）
+    drawScreenFlash(ctx, w);
 
     // 受伤红晕
     const p = w.player;
