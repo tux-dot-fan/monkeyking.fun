@@ -666,6 +666,21 @@ LEVELS_META = [
      'theme': 'pipa', 'rank': [47900, 30500, 18800], 'reward': ['item.scorpiontail'],
      'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
               'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l63', 'chapter': 'ch56', 'goalKind': 'bandit', 'hero': 'wukong',
+     'name': {'zh': '56-1 · 荒山草寇', 'en': '56-1 · The Robbers'},
+     'theme': 'caokou', 'rank': [49400, 31400, 19400], 'reward': ['item.banditblade'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l64', 'chapter': 'ch57', 'goalKind': 'twin', 'hero': 'wukong',
+     'name': {'zh': '57-1 · 六耳猕猴', 'en': '57-1 · The Six-Eared Macaque'},
+     'theme': 'liuer', 'rank': [50900, 32300, 20000], 'reward': ['item.fakepass'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l65', 'chapter': 'ch58', 'goalKind': 'tathagata', 'hero': 'wukong',
+     'name': {'zh': '58-1 · 如来辨真假', 'en': '58-1 · The Buddha\'s Judgement'},
+     'theme': 'zhenjia', 'rank': [52400, 33200, 20600], 'reward': ['item.sixear'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
 # ---- 支线（唐僧前传，可跳过、随时可回头打，不进主线顺序）----
     {'id': 's1', 'chapter': 'side', 'side': True, 'goalKind': 'market', 'hero': 'guanyin',
      'name': {'zh': '支线 1 · 观音寻人', 'en': 'Side 1 · Guanyin Seeks the Pilgrim'},
@@ -4423,8 +4438,131 @@ def build_l62():
     return L
 
 
+def build_l63():
+    """56-1 · 荒山草寇（第56回） —— 162 格大关"""
+    L = Level(162)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n荒山剪径', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 161, 13)
+    _fill(L, 109, 148, 12, 4)
+    npc(L, 111, 12, 'tudi', '前面山道上有强盗拦路。师父有命：只许赶散，不可伤人性命。', "Robbers block the mountain road ahead. Your master's order: scatter them only — take no lives.")
+    L.ent('peach', 145, 12); L.ent('peach', 146, 12)
+    L.plat(143, 10, 4); L.ent('jade', 144, 8)
+    L.ent('checkpoint', 152, 12)
+    L.ent('heart', 149, 9)
+    sign(L, 154, 12, '荒山 · 剪径', 'The Barren Hills · The Robbers')
+    L.ent('goal', 158, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 161, 12)
+    return L
+
+
+def build_l64():
+    """57-1 · 六耳猕猴（第57回） —— 164 格大关"""
+    L = Level(164)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n一个自己', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 163, 13)
+    _fill(L, 109, 150, 12, 4)
+    npc(L, 111, 12, 'tudi', '有个妖精变作你的模样，打伤师父、抢走行李，此刻正在水帘洞里念关文。', 'A demon has taken your very shape, struck your master and stolen the baggage. He sits in the Water-Curtain Cave reading the passport aloud.')
+    L.ent('peach', 147, 12); L.ent('peach', 148, 12)
+    L.plat(145, 10, 4); L.ent('jade', 146, 8)
+    L.ent('checkpoint', 154, 12)
+    L.ent('heart', 151, 9)
+    sign(L, 156, 12, '真假对峙', 'The Two Alike')
+    L.ent('goal', 160, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 163, 12)
+    return L
+
+
+def build_l65():
+    """58-1 · 如来辨真假（第58回） —— 166 格大关"""
+    L = Level(166)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n灵山脚下', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 165, 13)
+    _fill(L, 109, 152, 12, 4)
+    npc(L, 111, 12, 'tudi', '天宫照不出、地府听不明。只有灵山如来，识得这假猴王的来历。', "Heaven's mirror cannot tell them apart, nor the underworld's ear. Only the Buddha on Lingshan knows this false king's name.")
+    L.ent('peach', 149, 12); L.ent('peach', 150, 12)
+    L.plat(147, 10, 4); L.ent('jade', 148, 8)
+    L.ent('checkpoint', 156, 12)
+    L.ent('heart', 153, 9)
+    sign(L, 158, 12, '灵山 · 辨伪', 'Lingshan · The Judgement')
+    L.ent('goal', 162, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 165, 12)
+    return L
+
+
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_l45, build_l46, build_l47, build_l48, build_l49, build_l50, build_l51, build_l52, build_l53, build_l54, build_l55, build_l56, build_l57, build_l58, build_l59, build_l60, build_l61, build_l62, build_s1, build_s2, build_s3, build_s4, build_s5]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_l45, build_l46, build_l47, build_l48, build_l49, build_l50, build_l51, build_l52, build_l53, build_l54, build_l55, build_l56, build_l57, build_l58, build_l59, build_l60, build_l61, build_l62, build_l63, build_l64, build_l65, build_s1, build_s2, build_s3, build_s4, build_s5]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()
