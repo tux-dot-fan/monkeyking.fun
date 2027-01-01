@@ -516,6 +516,21 @@ LEVELS_META = [
      'theme': 'qingyuan', 'rank': [10400, 6800, 4200], 'reward': ['item.monkey'],
      'form': {'id': 'bajie', 'armor': True, 'staff': True, 'cloud': True,
               'name': {'zh': '猪八戒', 'en': 'Zhu Bajie'}}},
+    {'id': 'l33', 'chapter': 'ch32', 'goalKind': 'cliff', 'hero': 'wukong',
+     'name': {'zh': '32-1 · 平顶山', 'en': '32-1 · Flat-Top Mountain'},
+     'theme': 'pingding', 'rank': [11200, 7200, 4400], 'reward': ['item.portrait'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l34', 'chapter': 'ch33', 'goalKind': 'gourd', 'hero': 'wukong',
+     'name': {'zh': '32-2 · 莲花洞', 'en': '32-2 · The Lotus Cave'},
+     'theme': 'lianhua', 'rank': [11800, 7600, 4600], 'reward': ['item.gourd'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l35', 'chapter': 'ch34', 'goalKind': 'vase', 'hero': 'wukong',
+     'name': {'zh': '33-1 · 羊脂玉瓶', 'en': '33-1 · The Jade Vase'},
+     'theme': 'yuping', 'rank': [12400, 8000, 4800], 'reward': ['item.cord'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
 # ---- 支线（唐僧前传，可跳过、随时可回头打，不进主线顺序）----
     {'id': 's1', 'chapter': 'side', 'side': True, 'goalKind': 'market', 'hero': 'guanyin',
      'name': {'zh': '支线 1 · 观音寻人', 'en': 'Side 1 · Guanyin Seeks the Pilgrim'},
@@ -2928,8 +2943,156 @@ def build_l32():
     return L
 
 
+def build_l33():
+    """32-1 · 平顶山（第32回 平顶山功曹传信 莲花洞木母逢灾）—— 84 格"""
+    L = Level(84)
+    L.ground(0, 16, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\n(悟空回队)', 'J = swing the golden staff')
+    L.ent('flyer', 7, 10)
+    L.ent('crate', 10, 13)
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('bamboo', 15, 13)
+    L.ent('walker', 16, 13)
+    # 荒岭
+    L.ground(17, 38, 13)
+    L.ent('flyer', 20, 9)
+    L.ent('walker', 23, 12)
+    L.ent('crate', 26, 12)
+    L.spikes(30, 12, 1)
+    L.ent('walker', 33, 12)
+    L.plat(27, 11, 3); L.ent('peach', 28, 9)
+    L.ent('checkpoint', 37, 12)
+    L.ent('bamboo', 19, 12)
+    # 山涧
+    L.water(39, 44, 16)
+    L.plat(40, 12, 3); L.ent('jade', 41, 10)
+    L.plat(43, 11, 2); L.ent('peach', 43, 9)
+    # 平顶山下
+    L.ground(45, 66, 12)
+    L.ent('walker', 48, 11)
+    L.ent('flyer', 52, 9)
+    L.ent('crate', 55, 11)
+    L.spikes(59, 11, 1)
+    L.ent('walker', 62, 11)
+    L.plat(56, 10, 3); L.ent('peach', 57, 8)
+    L.ent('checkpoint', 65, 11)
+    L.ent('bamboo', 47, 11); L.ent('bamboo', 64, 11)
+    L.ent('heart', 60, 9)
+    # 崖口
+    L.ground(67, 83, 13)
+    npc(L, 70, 12, 'tudi', '这山名平顶山，莲花洞里住着金角、银角二位大王，正画了影神图要拿唐僧。', 'This is Flat-Top Mountain. In the Lotus Cave live the Gold-Horn and Silver-Horn kings, and they have drawn a portrait of the monk to hunt him down.')
+    L.ent('peach', 73, 12); L.ent('peach', 74, 12)
+    L.ent('walker', 77, 12)
+    L.plat(74, 11, 3); L.ent('jade', 75, 9)
+    sign(L, 79, 12, '平顶山', 'Flat-Top Mountain')
+    L.ent('goal', 81, 12)
+    L.ent('tree', 68, 12); L.ent('tree', 83, 12)
+    return L
+
+
+def build_l34():
+    """32-2 · 莲花洞（第33回 外道迷真性 元神助本心）—— 88 格"""
+    L = Level(88)
+    L.ground(0, 16, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\n小心紫金红葫芦', 'J = swing the golden staff')
+    L.ent('flyer', 7, 10)
+    L.ent('crate', 10, 13)
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('bamboo', 15, 13)
+    L.ent('walker', 16, 13)
+    # 洞前坡
+    L.ground(17, 38, 13)
+    L.ent('flyer', 20, 9)
+    L.ent('walker', 23, 12)
+    L.ent('crate', 26, 12)
+    L.spikes(30, 12, 1)
+    L.ent('walker', 33, 12)
+    L.plat(27, 11, 3); L.ent('peach', 28, 9)
+    L.ent('checkpoint', 37, 12)
+    L.ent('bamboo', 19, 12)
+    # 妖涧
+    L.water(39, 45, 16)
+    L.plat(40, 12, 3); L.ent('jade', 41, 10)
+    L.plat(43, 11, 3); L.ent('peach', 44, 9)
+    # 莲花洞外
+    L.ground(46, 68, 12)
+    L.ent('walker', 49, 11)
+    L.ent('flyer', 53, 9)
+    L.ent('crate', 56, 11)
+    L.spikes(60, 11, 1)
+    L.ent('walker', 63, 11)
+    L.plat(57, 10, 3); L.ent('peach', 58, 8)
+    L.ent('checkpoint', 67, 11)
+    L.ent('bamboo', 48, 11); L.ent('bamboo', 66, 11)
+    L.ent('heart', 61, 9)
+    # 葫芦现处
+    L.ground(69, 87, 13)
+    npc(L, 72, 12, 'tudi', '银角那厮有个紫金红葫芦，叫人名字，应一声就装进去了！', 'Silver-Horn carries a purple-gold gourd. Call a name and if you answer, in you go!')
+    L.ent('peach', 75, 12); L.ent('peach', 76, 12)
+    L.ent('crate', 79, 12)
+    L.ent('walker', 82, 12)
+    L.plat(76, 11, 3); L.ent('jade', 77, 9)
+    sign(L, 83, 12, '莲花洞 · 葫芦', 'Lotus Cave · The Gourd')
+    L.ent('goal', 85, 12)
+    L.ent('tree', 70, 12); L.ent('tree', 87, 12)
+    return L
+
+
+def build_l35():
+    """33-1 · 羊脂玉瓶与幌金绳（第34回 魔王巧算困心猿 大圣腾那骗宝贝）—— 96 格"""
+    L = Level(96)
+    L.ground(0, 16, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\n幌金绳会捆人', 'J = swing the golden staff')
+    L.ent('flyer', 7, 10)
+    L.ent('crate', 10, 13)
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('bamboo', 15, 13)
+    L.ent('walker', 16, 13)
+    # 荒岭
+    L.ground(17, 40, 13)
+    L.ent('flyer', 20, 9)
+    L.ent('walker', 23, 12)
+    L.ent('crate', 26, 12)
+    L.spikes(31, 12, 1)
+    L.ent('walker', 34, 12)
+    L.plat(27, 11, 3); L.ent('peach', 28, 9)
+    L.ent('checkpoint', 39, 12)
+    L.ent('bamboo', 19, 12); L.ent('bamboo', 37, 12)
+    # 深涧
+    L.water(41, 48, 16)
+    L.plat(42, 12, 3); L.ent('jade', 43, 10)
+    L.plat(45, 11, 3); L.ent('peach', 46, 9)
+    L.plat(47, 12, 2)
+    # 压龙洞道
+    L.ground(49, 70, 12)
+    L.ent('walker', 52, 11)
+    L.ent('flyer', 56, 9)
+    L.ent('crate', 59, 11)
+    L.spikes(63, 11, 1)
+    L.ent('walker', 66, 11)
+    L.plat(60, 10, 3); L.ent('peach', 61, 8)
+    L.ent('checkpoint', 69, 11)
+    L.ent('bamboo', 51, 11); L.ent('bamboo', 68, 11)
+    L.ent('heart', 64, 9)
+    # 玉瓶处
+    L.ground(71, 95, 13)
+    npc(L, 74, 12, 'tudi', '这是羊脂玉瓶，还有一条幌金绳，都是那老妖婆的宝贝，可别应声！', 'This is the mutton-fat jade vase, and there is a golden cord too — the old hag\'s treasures. Do not answer when called!')
+    L.ent('peach', 79, 12); L.ent('peach', 80, 12)
+    L.ent('crate', 84, 12)
+    L.ent('walker', 88, 12)
+    L.plat(81, 11, 3); L.ent('jade', 82, 9)
+    L.spikes(90, 12, 1)
+    sign(L, 89, 12, '羊脂玉瓶 · 幌金绳', 'The Jade Vase & Golden Cord')
+    L.ent('goal', 93, 12)
+    L.ent('tree', 72, 12); L.ent('tree', 95, 12)
+    return L
+
+
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_s1, build_s2, build_s3, build_s4, build_s5]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_s1, build_s2, build_s3, build_s4, build_s5]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()
