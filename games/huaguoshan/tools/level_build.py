@@ -831,6 +831,21 @@ LEVELS_META = [
      'theme': 'tianzhu', 'rank': [96900, 61400, 40400], 'reward': ['item.brocadeball'],
      'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
               'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l96', 'chapter': 'ch94', 'goalKind': 'garden', 'hero': 'wukong',
+     'name': {'zh': '94-1 · 布金禅寺', 'en': '94-1 · Bujin Monastery'},
+     'theme': 'bujin', 'rank': [98500, 62400, 41100], 'reward': ['item.goldbrick'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l97', 'chapter': 'ch96', 'goalKind': 'table', 'hero': 'wukong',
+     'name': {'zh': '96-1 · 寇员外', 'en': '96-1 · Kou the Almsgiver'},
+     'theme': 'kou', 'rank': [100100, 63400, 41800], 'reward': ['item.feastbowl'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l98', 'chapter': 'ch98', 'goalKind': 'ferry', 'hero': 'tangseng',
+     'name': {'zh': '98-1 · 凌云渡', 'en': '98-1 · Lingyun Ferry'},
+     'theme': 'lingyun', 'rank': [101700, 64400, 42500], 'reward': ['item.sutra'],
+     'form': {'id': 'tangseng', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '唐僧 · 三藏', 'en': 'Tang Sanzang'}}},
 # ---- 支线（唐僧前传，可跳过、随时可回头打，不进主线顺序）----
     {'id': 's1', 'chapter': 'side', 'side': True, 'goalKind': 'market', 'hero': 'guanyin',
      'name': {'zh': '支线 1 · 观音寻人', 'en': 'Side 1 · Guanyin Seeks the Pilgrim'},
@@ -5941,8 +5956,131 @@ def build_l95():
     return L
 
 
+def build_l96():
+    """94-1 · 布金禅寺（第94回） —— 226 格大关"""
+    L = Level(226)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n给孤独园·布金禅寺', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 225, 13)
+    _fill(L, 109, 212, 12, 4)
+    npc(L, 111, 12, 'tudi', '这布金禅寺是给孤独园所在，当年须达多长者以黄金铺地买下此园。寺里锁着一位疯女子，其实是天竺国的真公主。', "This is the monastery of Anathapindika's garden, which Sudatta bought by paving it with gold. A madwoman is locked up here — she is really the true princess of Tianzhu.")
+    L.ent('peach', 209, 12); L.ent('peach', 210, 12)
+    L.plat(207, 10, 4); L.ent('jade', 208, 8)
+    L.ent('checkpoint', 216, 12)
+    L.ent('heart', 213, 9)
+    sign(L, 218, 12, '给孤独园 · 布金禅寺', "Anathapindika's Garden · Bujin Monastery")
+    L.ent('goal', 222, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 225, 12)
+    return L
+
+
+def build_l97():
+    """96-1 · 寇员外（第96回） —— 228 格大关"""
+    L = Level(228)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n铜台府·寇员外府', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 227, 13)
+    _fill(L, 109, 214, 12, 4)
+    npc(L, 111, 12, 'tudi', '铜台府地灵县的寇员外乐善好施，斋僧一万，今日功德圆满。可他夜遭强盗，竟被一脚踢死。', 'Kou, the rich man of Diling County, loved to give alms and had fed ten thousand monks; today the vow was fulfilled. But robbers came by night, and one kick killed him.')
+    L.ent('peach', 211, 12); L.ent('peach', 212, 12)
+    L.plat(209, 10, 4); L.ent('jade', 210, 8)
+    L.ent('checkpoint', 218, 12)
+    L.ent('heart', 215, 9)
+    sign(L, 220, 12, '铜台府 · 寇员外府', 'Tongtai Prefecture · House of Kou')
+    L.ent('goal', 224, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 227, 12)
+    return L
+
+
+def build_l98():
+    """98-1 · 凌云渡（第98回） —— 230 格大关"""
+    L = Level(230)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥九环锡杖\\n灵山·凌云渡', 'J = swing the nine-ring staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 229, 13)
+    _fill(L, 109, 216, 12, 4)
+    npc(L, 111, 12, 'tudi', '过了凌云渡，便是灵山。那船却是无底的，接引佛祖撑篙相渡——上得船去，凡胎自脱。', 'Cross Lingyun Ferry and Spirit Mountain lies before you. The boat has no bottom, and the Buddha Jieyin poles it across — step aboard and your mortal body falls away.')
+    L.ent('peach', 213, 12); L.ent('peach', 214, 12)
+    L.plat(211, 10, 4); L.ent('jade', 212, 8)
+    L.ent('checkpoint', 220, 12)
+    L.ent('heart', 217, 9)
+    sign(L, 222, 12, '灵山 · 凌云渡', 'Spirit Mountain · Lingyun Ferry')
+    L.ent('goal', 226, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 229, 12)
+    return L
+
+
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_l45, build_l46, build_l47, build_l48, build_l49, build_l50, build_l51, build_l52, build_l53, build_l54, build_l55, build_l56, build_l57, build_l58, build_l59, build_l60, build_l61, build_l62, build_l63, build_l64, build_l65, build_l66, build_l67, build_l68, build_l69, build_l70, build_l71, build_l72, build_l73, build_l74, build_l75, build_l76, build_l77, build_l78, build_l79, build_l80, build_l81, build_l82, build_l83, build_l84, build_l85, build_l86, build_l87, build_l88, build_l89, build_l90, build_l91, build_l92, build_l93, build_l94, build_l95, build_s1, build_s2, build_s3, build_s4, build_s5]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_l45, build_l46, build_l47, build_l48, build_l49, build_l50, build_l51, build_l52, build_l53, build_l54, build_l55, build_l56, build_l57, build_l58, build_l59, build_l60, build_l61, build_l62, build_l63, build_l64, build_l65, build_l66, build_l67, build_l68, build_l69, build_l70, build_l71, build_l72, build_l73, build_l74, build_l75, build_l76, build_l77, build_l78, build_l79, build_l80, build_l81, build_l82, build_l83, build_l84, build_l85, build_l86, build_l87, build_l88, build_l89, build_l90, build_l91, build_l92, build_l93, build_l94, build_l95, build_l96, build_l97, build_l98, build_s1, build_s2, build_s3, build_s4, build_s5]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()

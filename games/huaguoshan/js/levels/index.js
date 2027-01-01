@@ -97,6 +97,9 @@ import { LEVEL as L92 } from './l92/level.js';
 import { LEVEL as L93 } from './l93/level.js';
 import { LEVEL as L94 } from './l94/level.js';
 import { LEVEL as L95 } from './l95/level.js';
+import { LEVEL as L96 } from './l96/level.js';
+import { LEVEL as L97 } from './l97/level.js';
+import { LEVEL as L98 } from './l98/level.js';
 import { LEVEL as S1 } from './s1/level.js';
 import { LEVEL as S2 } from './s2/level.js';
 import { LEVEL as S3 } from './s3/level.js';
@@ -198,6 +201,9 @@ import { INTRO as I92, OUTRO as O92 } from './l92/story.js';
 import { INTRO as I93, OUTRO as O93 } from './l93/story.js';
 import { INTRO as I94, OUTRO as O94 } from './l94/story.js';
 import { INTRO as I95, OUTRO as O95 } from './l95/story.js';
+import { INTRO as I96, OUTRO as O96 } from './l96/story.js';
+import { INTRO as I97, OUTRO as O97 } from './l97/story.js';
+import { INTRO as I98, OUTRO as O98 } from './l98/story.js';
 import { INTRO as SI1, OUTRO as SO1 } from './s1/story.js';
 import { INTRO as SI2, OUTRO as SO2 } from './s2/story.js';
 import { INTRO as SI3, OUTRO as SO3 } from './s3/story.js';
@@ -296,15 +302,18 @@ import { art as ART92 } from './l92/art.js';
 import { art as ART93 } from './l93/art.js';
 import { art as ART94 } from './l94/art.js';
 import { art as ART95 } from './l95/art.js';
+import { art as ART96 } from './l96/art.js';
+import { art as ART97 } from './l97/art.js';
+import { art as ART98 } from './l98/art.js';
 import { art as ART_S1 } from './s1/art.js';
 import { art as ART_S2 } from './s2/art.js';
 import { art as ART_S3 } from './s3/art.js';
 import { art as ART_S4 } from './s4/art.js';
 import { art as ART_S5 } from './s5/art.js';
 
-export const LEVELS = [L1, L2, L3, L4, L5, L6, L7, L8, L9, L10, L11, L12, L13, L14, L15, L16, L17, L18, L19, L20, L21, L22, L23, L24, L25, L26, L27, L28, L29, L30, L31, L32, L33, L34, L35, L36, L37, L38, L39, L40, L41, L42, L43, L44, L45, L46, L47, L48, L49, L50, L51, L52, L53, L54, L55, L56, L57, L58, L59, L60, L61, L62, L63, L64, L65, L66, L67, L68, L69, L70, L71, L72, L73, L74, L75, L76, L77, L78, L79, L80, L81, L82, L83, L84, L85, L86, L87, L88, L89, L90, L91, L92, L93, L94, L95, S1, S2, S3, S4, S5];
-export const INTROS = [I1, I2, I3, I4, I5, I6, I7, I8, I9, I10, I11, I12, I13, I14, I15, I16, I17, I18, I19, I20, I21, I22, I23, I24, I25, I26, I27, I28, I29, I30, I31, I32, I33, I34, I35, I36, I37, I38, I39, I40, I41, I42, I43, I44, I45, I46, I47, I48, I49, I50, I51, I52, I53, I54, I55, I56, I57, I58, I59, I60, I61, I62, I63, I64, I65, I66, I67, I68, I69, I70, I71, I72, I73, I74, I75, I76, I77, I78, I79, I80, I81, I82, I83, I84, I85, I86, I87, I88, I89, I90, I91, I92, I93, I94, I95, SI1, SI2, SI3, SI4, SI5];
-export const OUTROS = [O1, O2, O3, O4, O5, O6, O7, O8, O9, O10, O11, O12, O13, O14, O15, O16, O17, O18, O19, O20, O21, O22, O23, O24, O25, O26, O27, O28, O29, O30, O31, O32, O33, O34, O35, O36, O37, O38, O39, O40, O41, O42, O43, O44, O45, O46, O47, O48, O49, O50, O51, O52, O53, O54, O55, O56, O57, O58, O59, O60, O61, O62, O63, O64, O65, O66, O67, O68, O69, O70, O71, O72, O73, O74, O75, O76, O77, O78, O79, O80, O81, O82, O83, O84, O85, O86, O87, O88, O89, O90, O91, O92, O93, O94, O95, SO1, SO2, SO3, SO4, SO5];
+export const LEVELS = [L1, L2, L3, L4, L5, L6, L7, L8, L9, L10, L11, L12, L13, L14, L15, L16, L17, L18, L19, L20, L21, L22, L23, L24, L25, L26, L27, L28, L29, L30, L31, L32, L33, L34, L35, L36, L37, L38, L39, L40, L41, L42, L43, L44, L45, L46, L47, L48, L49, L50, L51, L52, L53, L54, L55, L56, L57, L58, L59, L60, L61, L62, L63, L64, L65, L66, L67, L68, L69, L70, L71, L72, L73, L74, L75, L76, L77, L78, L79, L80, L81, L82, L83, L84, L85, L86, L87, L88, L89, L90, L91, L92, L93, L94, L95, L96, L97, L98, S1, S2, S3, S4, S5];
+export const INTROS = [I1, I2, I3, I4, I5, I6, I7, I8, I9, I10, I11, I12, I13, I14, I15, I16, I17, I18, I19, I20, I21, I22, I23, I24, I25, I26, I27, I28, I29, I30, I31, I32, I33, I34, I35, I36, I37, I38, I39, I40, I41, I42, I43, I44, I45, I46, I47, I48, I49, I50, I51, I52, I53, I54, I55, I56, I57, I58, I59, I60, I61, I62, I63, I64, I65, I66, I67, I68, I69, I70, I71, I72, I73, I74, I75, I76, I77, I78, I79, I80, I81, I82, I83, I84, I85, I86, I87, I88, I89, I90, I91, I92, I93, I94, I95, I96, I97, I98, SI1, SI2, SI3, SI4, SI5];
+export const OUTROS = [O1, O2, O3, O4, O5, O6, O7, O8, O9, O10, O11, O12, O13, O14, O15, O16, O17, O18, O19, O20, O21, O22, O23, O24, O25, O26, O27, O28, O29, O30, O31, O32, O33, O34, O35, O36, O37, O38, O39, O40, O41, O42, O43, O44, O45, O46, O47, O48, O49, O50, O51, O52, O53, O54, O55, O56, O57, O58, O59, O60, O61, O62, O63, O64, O65, O66, O67, O68, O69, O70, O71, O72, O73, O74, O75, O76, O77, O78, O79, O80, O81, O82, O83, O84, O85, O86, O87, O88, O89, O90, O91, O92, O93, O94, O95, O96, O97, O98, SO1, SO2, SO3, SO4, SO5];
 
 // 主题 → 美术模块（l3 竹筏渡海、l5 方寸山复用 sea 主题；场景按名跨主题查）
 export const THEMES = {
@@ -400,6 +409,9 @@ export const THEMES = {
   jinping: ART93,
   xuanying: ART94,
   tianzhu: ART95,
+  bujin: ART96,
+  kou: ART97,
+  lingyun: ART98,
   changan: ART_S1,
   jiangliu: ART_S2,
   difu: ART_S3,
