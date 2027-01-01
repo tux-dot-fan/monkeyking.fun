@@ -9,19 +9,8 @@ import { buildScene } from './Story3D';
 const U = CFG.TILE;           // 32 px = 1 unit
 const VIEW_W = CFG.W / U;     // 32
 const VIEW_H = CFG.H / U;     // 18
-/* 相机：更近的 3/4 俯视 diorama 机位（原 18 单位一屏太远，角色只有 5% 屏高，地形像一堵墙） */
-const VIEW_H_VISIBLE = 11;                     // 一屏覆盖的世界高度（地面 4 + 天空 7）
-const FOV = 30;
-const CAM_DIST = (VIEW_H_VISIBLE / 2) / Math.tan((FOV / 2) * Math.PI / 180); // ≈ 20.5
-const CAM_YAW = 26 * Math.PI / 180;            // 向右前方偏转，露出地形顶面/侧面
-const CAM_PITCH = 32 * Math.PI / 180;          // 俯视角
-const CAM_DIR = new THREE.Vector3(
-  Math.cos(CAM_PITCH) * Math.sin(CAM_YAW),
-  Math.sin(CAM_PITCH),
-  Math.cos(CAM_PITCH) * Math.cos(CAM_YAW),
-);
-const TILE_DEPTH = 2.6;                        // 地形厚度（z 方向）：让平台是「厚板」而不是一面墙
-const GROUND_TOP = 4;                          // 第 14 行草皮顶的高度（18-14）
+/* 相机：正交平视（伪 3D）——构图与 2D 原版一致（32×18 单位一屏），3D 只用来做光影/纵深/特效 */
+const TILE_DEPTH = 1.6;                        // 地形 z 向厚度（平视下看不到顶面，只为自遮挡/阴影）
 const wx = (px: number) => px / U;
 const wy = (py: number) => VIEW_H - py / U;
 
@@ -40,8 +29,8 @@ const skyFrag = /* glsl */`
   uniform vec3 top; uniform vec3 mid; uniform vec3 bottom;
   varying vec2 vUv;
   void main() {
-    vec3 c = mix(bottom, mid, smoothstep(0.22, 0.40, vUv.y));
-    c = mix(c, top, smoothstep(0.40, 0.72, vUv.y));
+    vec3 c = mix(bottom, mid, smoothstep(0.25, 0.42, vUv.y));
+    c = mix(c, top, smoothstep(0.44, 0.75, vUv.y));
     gl_FragColor = vec4(c, 1.0);
   }
 `;
@@ -87,7 +76,7 @@ export class Renderer3D {
   canvas: HTMLCanvasElement;
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
-  private camera: THREE.PerspectiveCamera;
+  private camera: THREE.OrthographicCamera;
   private light: THREE.DirectionalLight;
   private hemi: THREE.HemisphereLight;
   private skyMat: THREE.ShaderMaterial;
@@ -98,8 +87,8 @@ export class Renderer3D {
   private clouds!: THREE.InstancedMesh;
   private cloudData = Array.from({ length: 14 }, (_, i) => ({
     x: i * 6.6 + hash(i, 7) * 5.3,
-    y: 8.2 + hash(i, 3) * 4.6,
-    s: 0.5 + hash(i, 9) * 0.7,
+    y: 13 + hash(i, 3) * 4.4,
+    s: 0.55 + hash(i, 9) * 0.85,
     sp: 0.12 + hash(i, 11) * 0.28,
     par: 0.18 + hash(i, 13) * 0.12,
     a: 0.5 + hash(i, 17) * 0.35,
@@ -129,7 +118,6 @@ export class Renderer3D {
   private viewW = VIEW_W;
   private viewH = VIEW_H;
   private camX = 0;
-  private camLookY = 5.0;
 
   constructor(container: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -142,9 +130,9 @@ export class Renderer3D {
     container.appendChild(this.canvas);
 
     // 相机：透视 + 俯视 3/4 视角（z=0 平面上可见高度 = 18 单位，对应 1024×576 逻辑像素）
-    this.camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 0.5, 400);
-    this.camera.position.copy(CAM_DIR).multiplyScalar(CAM_DIST).add(new THREE.Vector3(16, 5.0, 0));
-    this.camera.lookAt(16, 5.0, 0);
+    this.camera = new THREE.OrthographicCamera(-16, 16, 9, -9, 0.1, 300);
+    this.camera.position.set(16, 9, 60);
+    this.camera.lookAt(16, 9, 0);
 
     // 光照
     this.hemi = new THREE.HemisphereLight(0xcfe8ff, 0x4a3a2a, 1.15);
@@ -170,8 +158,8 @@ export class Renderer3D {
       fragmentShader: skyFrag,
       depthWrite: false,
     });
-    this.skyPlane = new THREE.Mesh(new THREE.PlaneGeometry(240, 120), this.skyMat);
-    this.skyPlane.position.set(0, 5, -90);
+    this.skyPlane = new THREE.Mesh(new THREE.PlaneGeometry(100, 36), this.skyMat);
+    this.skyPlane.position.set(0, 9, -90);
     this.scene.add(this.skyPlane);
 
     // 太阳 + 光晕
@@ -180,10 +168,10 @@ export class Renderer3D {
     this.sunGlow = new THREE.Sprite(new THREE.SpriteMaterial({
       map: makeGlowTexture(), color: 0xffe9a8, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false,
     }));
-    this.sunGlow.scale.set(9, 9, 1);
+    this.sunGlow.scale.set(12, 12, 1);
     this.sunGlow.position.z = -0.5;
     this.sunGroup.add(this.sunGlow);
-    this.sunGroup.position.set(0, 9, -80);
+    this.sunGroup.position.set(0, 14.3, -80);
     this.scene.add(this.sunGroup);
 
     // 云（InstancedMesh 球团）
@@ -240,8 +228,13 @@ export class Renderer3D {
     const aspect = w / Math.max(1, h);
     this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
-    this.viewW = VIEW_H_VISIBLE * aspect;
-    this.viewH = VIEW_H_VISIBLE;
+    this.viewW = VIEW_H * aspect;
+    this.viewH = VIEW_H;
+    this.camera.left = -this.viewW / 2;
+    this.camera.right = this.viewW / 2;
+    this.camera.top = VIEW_H / 2;
+    this.camera.bottom = -VIEW_H / 2;
+    this.camera.updateProjectionMatrix();
   }
 
   /* ---------------- 主题 / 颜色 ---------------- */
@@ -689,6 +682,7 @@ export class Renderer3D {
     }
     const { group, animate } = buildScene(scene, theme);
     this.storyGroup = group;
+    group.position.x = this.viewW / 2;
     this.storyAnimate = animate;
     this.storySceneKey = key;
     this.scene.add(group);
@@ -702,28 +696,12 @@ export class Renderer3D {
     }
   }
 
-  /** 天空：挂在相机前方 120 单位处的公告板（透视俯视时远处平面会掉出视野，不能用固定世界坐标） */
-  private placeSky() {
-    const dir = new THREE.Vector3();
-    this.camera.getWorldDirection(dir);
-    this.skyPlane.position.copy(this.camera.position).addScaledVector(dir, 120);
-    this.skyPlane.quaternion.copy(this.camera.quaternion);
-  }
-
-  /** 远山：按当前相机把这些 z<0 的剪影层摆到“屏幕视线中心 + 视差”位置（透视俯视时不能按世界 y 摆） */
+  /** 远山剪影层：平视正交下 JS 世界坐标直接可用，只做水平视差 */
   private updateRidges(cx: number) {
-    const dir = new THREE.Vector3(-CAM_DIR.x, -CAM_DIR.y, -CAM_DIR.z);
-    const halfTan = Math.tan((FOV / 2) * Math.PI / 180);
     for (const r of this.ridges) {
-      const z = r.mesh.position.z;
-      const t = (z - this.camera.position.z) / dir.z;
-      const yc = this.camera.position.y + dir.y * t;
-      const halfWorld = t * halfTan;
-      const k = (VIEW_H_VISIBLE / 2) / halfWorld;   // 1 世界单位 = k 个屏幕单位
-      const sy = (6.4 / k) / 15;                     // 剪影几何高 ~15 单位 → 屏幕上 6.4 单位
-      r.mesh.scale.set(1 / k, sy, 1);
-      r.mesh.position.x = cx - (70 + this.camX * r.par) / k;
-      r.mesh.position.y = (yc - 0.6 / k) + 4 * sy;
+      r.mesh.scale.set(1, 1, 1);
+      r.mesh.position.x = cx - (70 + this.camX * r.par);
+      r.mesh.position.y = 0;
     }
   }
 
@@ -745,16 +723,12 @@ export class Renderer3D {
       this.points.visible = false;
       this.bubbleEl.classList.add('hidden');
       this.showStory(sceneName, theme);
-      // 相机居中
       this.camX = 0;
       const sx2 = this.viewW / 2;
-      const lookS = new THREE.Vector3(sx2, 5.6, 0);
-      this.camera.position.copy(lookS).addScaledVector(CAM_DIR, CAM_DIST * 1.18);
-      this.camera.lookAt(lookS);
-      this.placeSky();
-      this.sunGroup.position.set(sx2 + 6.5, 9.5, -80);
-      this.sunGroup.scale.setScalar(0.7);
-      this.camX = 0;
+      this.camera.position.set(sx2, VIEW_H / 2, 60);
+      this.camera.lookAt(sx2, VIEW_H / 2, 0);
+      this.skyPlane.position.set(sx2, VIEW_H / 2, -90);
+      this.sunGroup.position.set(sx2 + 5.5, 14.3, -80);
       this.updateRidges(sx2);
       this.updateClouds(t, 0);
       if (this.storyAnimate) this.storyAnimate(t);
@@ -778,16 +752,10 @@ export class Renderer3D {
     if (state === 'play' || state === 'win') this.syncBubble(game, lang);
     else this.bubbleEl.classList.add('hidden');
 
-    // 相机：跟随玩家的 3/4 俯视 diorama 机位（近景、能看见地形顶面和厚度）
+    // 相机：正交平视，跟随横向卷动（与 2D 原版构图一致）
     const camX = ((world.cam && world.cam.x) || 0) / U;
     this.camX = camX;
     const cx = camX + this.viewW / 2;
-    const pl = world.player;
-    const targetLookY = pl
-      ? Math.min(9.2, Math.max(GROUND_TOP + 0.9, wy(pl.y + pl.h) + 2.3))
-      : GROUND_TOP + 1.2;
-    this.camLookY += (targetLookY - this.camLookY) * 0.09;
-    const lookY = this.camLookY;
     let sx = 0, sy = 0;
     if (world.shakeT > 0) {
       const k = world.shakeT / Math.max(0.001, world.shakePeak);
@@ -795,22 +763,18 @@ export class Renderer3D {
       sx = (Math.random() * 2 - 1) * m;
       sy = (Math.random() * 2 - 1) * m;
     }
-    const look = new THREE.Vector3(cx, lookY, 0);
-    this.camera.position.copy(look).addScaledVector(CAM_DIR, CAM_DIST);
-    this.camera.position.x += sx;
-    this.camera.position.y += sy;
-    this.camera.lookAt(look.x + sx, look.y + sy, 0);
+    this.camera.position.set(cx + sx, VIEW_H / 2 + sy, 60);
+    this.camera.lookAt(cx + sx, VIEW_H / 2 + sy, 0);
 
     // 背景层
-    this.placeSky();
-    this.sunGroup.position.set(cx + 7.6 - camX * 0.04, lookY + 4.2, -80);
-    this.sunGroup.scale.setScalar(0.7);
+    this.skyPlane.position.set(cx, VIEW_H / 2, -90);
+    this.sunGroup.position.set(cx + 5.5 - camX * 0.04, 14.3, -80);
     this.updateRidges(cx);
     this.updateClouds(t, camX);
 
-    // 阴影灯跟随镜头中心
-    this.light.position.set(cx + 7, lookY + 17, 15);
-    this.light.target.position.set(cx, 4, -1.5);
+    // 阴影灯跟随镜头中心（从右上打下来，在草地上留投影）
+    this.light.position.set(cx + 9, 26, 14);
+    this.light.target.position.set(cx, 6, 0);
     this.light.target.updateMatrixWorld();
 
     this.renderer.render(this.scene, this.camera);
@@ -818,19 +782,16 @@ export class Renderer3D {
 
   private updateClouds(t: number, camX: number) {
     const dummy = new THREE.Object3D();
-    const wrap = this.viewW + 26;
-    const halfW = this.viewW / 2;
+    const wrap = this.viewW + 28;
     let i = 0;
     for (const c of this.cloudData) {
-      // 云在世界坐标里（z=-46），随相机做慢速视差 + 缓慢漂移
-      const xr = (((c.x * 1.7 - camX * c.par + t * 0.35 * c.sp) % wrap) + wrap) % wrap - 8;
-      const wx = camX + halfW + (xr - halfW);
-      const wyc = c.y;
+      const xr = ((((c.x - camX * c.par + t * 0.35 * c.sp) % wrap) + wrap) % wrap) - 10;
+      const wx = camX + xr;
       for (let k = 0; k < 4; k++) {
         const ox = [0, -1.1, 1.2, 0.25][k] * c.s;
         const oy = [0, 0.18, 0.16, 0.62][k] * c.s;
         const r = [1.9, 1.25, 1.35, 1.15][k] * c.s;
-        dummy.position.set(wx + ox, wyc + oy, -46);
+        dummy.position.set(wx + ox, c.y + oy, -46);
         dummy.scale.set(r * 1.9, r * 0.75, r * 0.9);
         dummy.updateMatrix();
         this.clouds.setMatrixAt(i++, dummy.matrix);
