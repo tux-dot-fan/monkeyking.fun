@@ -467,6 +467,11 @@ LEVELS_META = [
      'theme': 'difu', 'rank': [8000, 5600, 3500], 'reward': ['item.vow'],
      'form': {'id': 'taizong', 'armor': True, 'staff': True, 'cloud': True,
               'name': {'zh': '唐太宗', 'en': 'Emperor Taizong'}}},
+    {'id': 's4', 'chapter': 'side', 'side': True, 'goalKind': 'altar', 'hero': 'tangseng',
+     'name': {'zh': '支线 4 · 水陆大会', 'en': 'Side 4 · The Grand Assembly'},
+     'theme': 'shuilu', 'rank': [8000, 5600, 3500], 'reward': ['item.dharma'],
+     'form': {'id': 'tangseng', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '御弟三藏', 'en': 'Royal Brother Sanzang'}}},
 ]
 
 
@@ -1272,8 +1277,62 @@ def build_s3():
     return L
 
 
+def build_s4():
+    L = Level(100)
+    # A 长安城内
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥九环锡杖\n荡开妖邪', 'J = swing the nine-ring staff\nagainst evil')
+    L.ent('flyer', 7, 10)
+    L.ent('crate', 10, 13)
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('bamboo', 15, 13)
+    L.ent('walker', 17, 13)
+    # B 放生池
+    L.water(19, 23, 16)
+    L.plat(20, 12, 3); L.ent('jade', 21, 10)
+    # C 幡旗下长街
+    L.ground(24, 41, 13)
+    L.ent('flyer', 27, 9)
+    L.ent('walker', 30, 12)
+    L.ent('crate', 32, 12)
+    L.spikes(34, 12, 1)
+    L.ent('walker', 37, 12)
+    L.plat(38, 11, 3); L.ent('peach', 39, 9)
+    L.ent('checkpoint', 41, 12)
+    L.ent('bamboo', 26, 12)
+    # D 香炉桥
+    L.water(42, 47, 16)
+    L.plat(43, 11, 3); L.ent('peach', 44, 9)
+    L.plat(46, 10, 3); L.ent('jade', 47, 8)
+    # E 僧众席
+    L.ground(48, 67, 12)
+    L.ent('walker', 51, 11)
+    L.ent('flyer', 54, 9)
+    L.spikes(57, 11, 1)
+    L.ent('walker', 60, 11)
+    L.ent('crate', 50, 11)
+    L.plat(63, 10, 3); L.ent('peach', 64, 8)
+    L.ent('checkpoint', 67, 11)
+    L.ent('bamboo', 53, 11); L.ent('bamboo', 61, 11)
+    # F 坛前御道
+    L.water(68, 72, 16)
+    L.plat(69, 11, 3); L.ent('peach', 70, 9)
+    # G 三层法坛
+    L.ground(73, 99, 13)
+    L.ent('heart', 77, 11)
+    npc(L, 81, 12, 'elder', '玄奘法师佛法高深，就请他登坛主法，讲《受生度亡经》！', 'Xuanzang knows the Dharma deeply — let him mount the altar and preach!')
+    L.ent('peach', 85, 12); L.ent('peach', 86, 12)
+    L.ent('crate', 88, 12)
+    sign(L, 90, 12, '水陆大会', 'Grand Assembly')
+    L.ent('goal', 95, 12)
+    L.ent('tree', 75, 12); L.ent('tree', 97, 12)
+    L.ent('bamboo', 83, 12); L.ent('bamboo', 93, 12)
+    return L
+
+
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_s1, build_s2, build_s3]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_s1, build_s2, build_s3, build_s4]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()

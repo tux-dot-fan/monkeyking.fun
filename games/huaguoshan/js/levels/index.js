@@ -24,6 +24,7 @@ import { LEVEL as L19 } from './l19/level.js';
 import { LEVEL as S1 } from './s1/level.js';
 import { LEVEL as S2 } from './s2/level.js';
 import { LEVEL as S3 } from './s3/level.js';
+import { LEVEL as S4 } from './s4/level.js';
 
 import { INTRO as I1, OUTRO as O1 } from './l1/story.js';
 import { INTRO as I2, OUTRO as O2 } from './l2/story.js';
@@ -47,6 +48,7 @@ import { INTRO as I19, OUTRO as O19 } from './l19/story.js';
 import { INTRO as SI1, OUTRO as SO1 } from './s1/story.js';
 import { INTRO as SI2, OUTRO as SO2 } from './s2/story.js';
 import { INTRO as SI3, OUTRO as SO3 } from './s3/story.js';
+import { INTRO as SI4, OUTRO as SO4 } from './s4/story.js';
 
 import { art as ART1 } from './l1/art.js';
 import { art as ART2 } from './l2/art.js';
@@ -67,10 +69,11 @@ import { art as ART19 } from './l19/art.js';
 import { art as ART_S1 } from './s1/art.js';
 import { art as ART_S2 } from './s2/art.js';
 import { art as ART_S3 } from './s3/art.js';
+import { art as ART_S4 } from './s4/art.js';
 
-export const LEVELS = [L1, L2, L3, L4, L5, L6, L7, L8, L9, L10, L11, L12, L13, L14, L15, L16, L17, L18, L19, S1, S2, S3];
-export const INTROS = [I1, I2, I3, I4, I5, I6, I7, I8, I9, I10, I11, I12, I13, I14, I15, I16, I17, I18, I19, SI1, SI2, SI3];
-export const OUTROS = [O1, O2, O3, O4, O5, O6, O7, O8, O9, O10, O11, O12, O13, O14, O15, O16, O17, O18, O19, SO1, SO2, SO3];
+export const LEVELS = [L1, L2, L3, L4, L5, L6, L7, L8, L9, L10, L11, L12, L13, L14, L15, L16, L17, L18, L19, S1, S2, S3, S4];
+export const INTROS = [I1, I2, I3, I4, I5, I6, I7, I8, I9, I10, I11, I12, I13, I14, I15, I16, I17, I18, I19, SI1, SI2, SI3, SI4];
+export const OUTROS = [O1, O2, O3, O4, O5, O6, O7, O8, O9, O10, O11, O12, O13, O14, O15, O16, O17, O18, O19, SO1, SO2, SO3, SO4];
 
 // 主题 → 美术模块（l3 竹筏渡海、l5 方寸山复用 sea 主题；场景按名跨主题查）
 export const THEMES = {
@@ -93,4 +96,5 @@ export const THEMES = {
   changan: ART_S1,
   jiangliu: ART_S2,
   difu: ART_S3,
+  shuilu: ART_S4,
 };
