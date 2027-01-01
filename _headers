@@ -26,9 +26,10 @@
   ! Cache-Control
   Cache-Control: public, max-age=2592000
 
+# index.html 必须实时校验：否则新版本 JS 换 hash 后，浏览器旧 index 会继续请求旧 bundle
 /games/huaguoshan-next/*
   ! Cache-Control
-  Cache-Control: public, max-age=900
+  Cache-Control: public, max-age=0, must-revalidate
 
 /images/*
   ! Cache-Control

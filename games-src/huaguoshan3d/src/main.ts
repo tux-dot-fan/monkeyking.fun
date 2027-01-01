@@ -127,7 +127,7 @@ class Game {
     // 3D 渲染器自己管理像素比（WebGL 走 GPU）
     const w = this.stage.clientWidth || CFG.W;
     const h = this.stage.clientHeight || CFG.H;
-    this.stage.style.setProperty('--u', `${w / CFG.W}px`);
+    this.stage.style.setProperty('--u', `${Math.min(w / CFG.W, h / CFG.H)}px`);
     this.r3d.resize(w, h);
     this._forceDraw = true;
   }

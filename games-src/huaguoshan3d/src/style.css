@@ -20,26 +20,41 @@ body {
 }
 
 #app {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  position: relative;
+  display: block;
 }
 
+/* 视窗铺满浏览器：不再锁 16:9，画面按窗口宽高自适应（高度不足时显示更多天空/地面） */
 #stage {
-  --u: 1px;
-  position: relative;
-  width: min(96vw, calc((100vh - 64px) * 16 / 9), 1280px);
-  aspect-ratio: 16 / 9;
-  border-radius: 16px;
+  --u: calc(100vw / 1024);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
   overflow: hidden;
-  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 213, 74, 0.18);
+  box-shadow: none;
+  background: #0c1016;
   touch-action: none;
-  container-type: inline-size;
 }
-/* 全屏时铺满：宽度按视口算，高度锁 16:9 */
+/* 全屏时同样铺满 */
 :fullscreen #stage, :-webkit-full-screen #stage { border-radius: 0; box-shadow: none; }
+
+/* 底部键盘提示：浮在画面下沿，不再是占位的一行 */
+.tips {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  transform: translateX(-50%);
+  z-index: 12;
+  pointer-events: none;
+  opacity: 0.72;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  white-space: nowrap;
+}
 
 #game-wrap { position: absolute; inset: 0; }
 #game { width: 100%; height: 100%; display: block; }
@@ -417,7 +432,6 @@ kbd {
 }
 @media (max-height: 540px) {
   .tips { display: none; }
-  #stage { width: min(98vw, calc(100vh * 16 / 9)); }
 }
 
 /* ---------- 目录选关 ---------- */

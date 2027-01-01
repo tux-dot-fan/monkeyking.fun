@@ -29,8 +29,8 @@ const skyFrag = /* glsl */`
   uniform vec3 top; uniform vec3 mid; uniform vec3 bottom;
   varying vec2 vUv;
   void main() {
-    vec3 c = mix(bottom, mid, smoothstep(0.25, 0.42, vUv.y));
-    c = mix(c, top, smoothstep(0.44, 0.75, vUv.y));
+    vec3 c = mix(bottom, mid, smoothstep(0.08, 0.26, vUv.y));
+    c = mix(c, top, smoothstep(0.34, 0.72, vUv.y));
     gl_FragColor = vec4(c, 1.0);
   }
 `;
@@ -158,7 +158,7 @@ export class Renderer3D {
       fragmentShader: skyFrag,
       depthWrite: false,
     });
-    this.skyPlane = new THREE.Mesh(new THREE.PlaneGeometry(100, 36), this.skyMat);
+    this.skyPlane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.skyMat);
     this.skyPlane.position.set(0, 9, -90);
     this.scene.add(this.skyPlane);
 
@@ -226,14 +226,13 @@ export class Renderer3D {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(w, h, false);
     const aspect = w / Math.max(1, h);
-    this.camera.aspect = aspect;
-    this.camera.updateProjectionMatrix();
-    this.viewW = VIEW_H * aspect;
-    this.viewH = VIEW_H;
+    // 铺满窗口：常规宽屏保 18 单位高；太窄（竖屏）时保底 28 单位宽，多出来的是上下空间
+    if (aspect >= 1.55) { this.viewW = VIEW_H * aspect; this.viewH = VIEW_H; }
+    else { this.viewW = 28; this.viewH = 28 / aspect; }
     this.camera.left = -this.viewW / 2;
     this.camera.right = this.viewW / 2;
-    this.camera.top = VIEW_H / 2;
-    this.camera.bottom = -VIEW_H / 2;
+    this.camera.top = this.viewH / 2;
+    this.camera.bottom = -this.viewH / 2;
     this.camera.updateProjectionMatrix();
   }
 
@@ -725,10 +724,12 @@ export class Renderer3D {
       this.showStory(sceneName, theme);
       this.camX = 0;
       const sx2 = this.viewW / 2;
-      this.camera.position.set(sx2, VIEW_H / 2, 60);
-      this.camera.lookAt(sx2, VIEW_H / 2, 0);
-      this.skyPlane.position.set(sx2, VIEW_H / 2, -90);
-      this.sunGroup.position.set(sx2 + 5.5, 14.3, -80);
+      const sy2 = this.viewH / 2;
+      this.camera.position.set(sx2, sy2, 60);
+      this.camera.lookAt(sx2, sy2, 0);
+      this.skyPlane.position.set(sx2, sy2, -90);
+      this.skyPlane.scale.set(this.viewW, this.viewH, 1);
+      this.sunGroup.position.set(sx2 + 5.5, sy2 + 5.3, -80);
       this.updateRidges(sx2);
       this.updateClouds(t, 0);
       if (this.storyAnimate) this.storyAnimate(t);
@@ -763,12 +764,14 @@ export class Renderer3D {
       sx = (Math.random() * 2 - 1) * m;
       sy = (Math.random() * 2 - 1) * m;
     }
-    this.camera.position.set(cx + sx, VIEW_H / 2 + sy, 60);
-    this.camera.lookAt(cx + sx, VIEW_H / 2 + sy, 0);
+    const cy = this.viewH / 2;
+    this.camera.position.set(cx + sx, cy + sy, 60);
+    this.camera.lookAt(cx + sx, cy + sy, 0);
 
-    // 背景层
-    this.skyPlane.position.set(cx, VIEW_H / 2, -90);
-    this.sunGroup.position.set(cx + 5.5 - camX * 0.04, 14.3, -80);
+    // 背景层：天空平面正好盖住整个视野（uv 0..1 = 屏幕下沿..上沿）
+    this.skyPlane.position.set(cx, cy, -90);
+    this.skyPlane.scale.set(this.viewW, this.viewH, 1);
+    this.sunGroup.position.set(cx + 5.5 - camX * 0.04, cy + 5.3, -80);
     this.updateRidges(cx);
     this.updateClouds(t, camX);
 
