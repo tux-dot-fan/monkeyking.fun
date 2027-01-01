@@ -263,6 +263,9 @@ export class Renderer3D {
       const c: any = this.worldGroup.children.pop();
       this.disposeObject(c);
     }
+    // 上面把 worldGroup 的子树（含玩家模型）一起 dispose/移除了：
+    // 必须把引用清空，否则 syncPlayer 看到 playerModel 非空不会重新 add → 换关后猴子隐身
+    this.playerModel = null;
     this.tilesKey = '';
 
     const pal = paletteOf(world.theme);
