@@ -13,7 +13,7 @@
     </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Monkey King World - Journey to the West</title>
+    <title>Monkey King World — 美猴王 · 花果山 游戏 | Journey to the West</title>
     <meta name="description" content="Discover the legendary Journey to the West! Play fun games, read classic stories, download beautiful wallpapers. Free Monkey King themed content for fans worldwide.">
     <meta name="keywords" content="monkey king, journey to the west, sun wukong, chinese mythology, free games, stories, wallpapers">
     <!-- SEO -->
@@ -121,6 +121,16 @@
         .hero .cta:hover {
             transform: translateY(-3px);
             box-shadow: 0 10px 30px rgba(255,215,0,0.4);
+        }
+        .hero .cta.cta-ghost {
+            background: transparent;
+            border: 2px solid #ffd700;
+            color: #ffd700;
+            margin-left: 12px;
+        }
+        .hero .cta.cta-ghost:hover {
+            background: rgba(255,215,0,0.12);
+            box-shadow: 0 0 20px rgba(255,215,0,0.25);
         }
         
         /* Navigation */
@@ -327,6 +337,193 @@
             text-decoration: none;
         }
         
+        /* Games Section */
+        .games-section {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 60px 20px 30px;
+        }
+        .games-intro {
+            text-align: center;
+            color: #bbb;
+            max-width: 680px;
+            margin: -20px auto 36px;
+            line-height: 1.6;
+        }
+        .game-hero {
+            position: relative;
+            display: block;
+            border-radius: 22px;
+            overflow: hidden;
+            border: 1px solid rgba(255,215,0,0.35);
+            box-shadow: 0 18px 50px rgba(0,0,0,0.45);
+            text-decoration: none;
+            color: inherit;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .game-hero:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 24px 60px rgba(255,215,0,0.18);
+        }
+        .game-hero-img {
+            display: block;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            object-fit: cover;
+        }
+        .game-hero-shade {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(10,4,24,0) 18%, rgba(10,4,24,0.72) 48%, rgba(10,4,24,0.95) 78%, rgba(10,4,24,0.98) 100%);
+            pointer-events: none;
+        }
+        .game-hero-body {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            padding: 28px 32px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 16px;
+        }
+        .game-badge {
+            display: inline-block;
+            padding: 4px 14px;
+            border-radius: 999px;
+            background: rgba(255,215,0,0.16);
+            border: 1px solid rgba(255,215,0,0.55);
+            color: #ffd700;
+            font-size: 0.8em;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+        .game-hero h3 {
+            font-size: 2.1em;
+            color: #ffd700;
+            text-shadow: 0 2px 12px rgba(0,0,0,0.7);
+            margin-bottom: 4px;
+        }
+        .game-hero-en {
+            color: #e8d8a8;
+            font-size: 0.95em;
+            margin-bottom: 10px;
+        }
+        .game-hero-desc {
+            color: #f0eef5;
+            font-size: 0.95em;
+            line-height: 1.6;
+            max-width: 560px;
+            text-shadow: 0 1px 6px rgba(0,0,0,0.6);
+        }
+        .game-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .game-tags span {
+            padding: 3px 12px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.1);
+            color: #ccc;
+            font-size: 0.78em;
+        }
+        .game-play-btn {
+            display: inline-block;
+            padding: 16px 44px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #ffd700, #ff8c00);
+            color: #1a0a2e;
+            font-weight: bold;
+            font-size: 1.15em;
+            box-shadow: 0 8px 24px rgba(255,140,0,0.35);
+            white-space: nowrap;
+        }
+        .games-list-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #ffd700;
+            font-size: 1.35em;
+            margin: 48px 0 22px;
+        }
+        .games-list-title::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: rgba(255,215,0,0.2);
+        }
+        .game-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 24px;
+        }
+        .game-card {
+            display: block;
+            background: rgba(255,255,255,0.07);
+            border-radius: 16px;
+            overflow: hidden;
+            text-decoration: none;
+            color: inherit;
+            border: 1px solid rgba(255,255,255,0.08);
+            transition: transform 0.25s, border-color 0.25s;
+        }
+        .game-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(255,215,0,0.5);
+        }
+        .game-card img {
+            display: block;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            object-fit: cover;
+        }
+        .game-card-body {
+            padding: 18px 20px 20px;
+        }
+        .game-card h4 {
+            color: #ffd700;
+            font-size: 1.15em;
+            margin-bottom: 6px;
+        }
+        .game-card p {
+            color: #aaa;
+            font-size: 0.88em;
+            line-height: 1.5;
+            margin-bottom: 12px;
+        }
+        .game-card-link {
+            color: #ffd700;
+            font-size: 0.9em;
+        }
+        .game-card-soon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            min-height: 230px;
+            border: 1px dashed rgba(255,215,0,0.3);
+            border-radius: 16px;
+            background: rgba(255,255,255,0.03);
+            color: #b3a6d4;
+            font-size: 0.95em;
+            line-height: 1.7;
+            padding: 20px;
+        }
+        .games-more {
+            text-align: center;
+            margin-top: 28px;
+        }
+        .games-more a {
+            color: #ffd700;
+            text-decoration: none;
+            font-size: 1em;
+        }
+        .games-more a:hover { text-decoration: underline; }
+
         /* Wallpaper Gallery */
         .wallpaper-gallery {
             padding: 60px 40px;
@@ -375,6 +572,11 @@
             .hero p { font-size: 1.1em; }
             nav { gap: 15px; }
             nav a { padding: 8px 20px; font-size: 0.9em; }
+            .game-hero-body { position: static; display: block; padding: 18px; background: rgba(10,4,24,0.92); }
+            .game-hero-shade { display: none; }
+            .game-hero h3 { font-size: 1.5em; }
+            .game-hero-desc { font-size: 0.88em; }
+            .game-play-btn { margin-top: 16px; padding: 12px 28px; font-size: 1em; }
         }
     </style>
 </head>
@@ -382,8 +584,9 @@
     
     <div class="hero">
         <h1><img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0%25' y1='0%25' x2='0%25' y2='100%25'><stop offset='0%25' stop-color='%23ffd700'/><stop offset='100%25' stop-color='%23cc9900'/></linearGradient></defs><circle cx='16' cy='16' r='14' fill='url(%23g)'/><circle cx='16' cy='16' r='11' fill='%230d0d0d'/><ellipse cx='12' cy='13' rx='2' ry='2.5' fill='%230d0d0d'/><ellipse cx='20' cy='13' rx='2' ry='2.5' fill='%230d0d0d'/><circle cx='11' cy='12' r='0.7' fill='%23fff'/><circle cx='19' cy='12' r='0.7' fill='%23fff'/><ellipse cx='16' cy='17' rx='2' ry='1.5' fill='%23ffd700'/></svg>" class="hero-icon-svg" alt=""> Monkey King World</h1>
-        <p>Discover the legendary Journey to the West. Play games, read stories, download wallpapers, and find out which character you are!</p>
-        <a href="quiz/" class="cta">🎮 Take the Quiz!</a>
+        <p>Play our free Journey to the West platformer, read the classic stories, download wallpapers, and find out which character you are!</p>
+        <a href="games/huaguoshan/" class="cta">🎮 Play the Game</a>
+        <a href="quiz/" class="cta cta-ghost">🎯 Take the Quiz</a>
     </div>
     
     <nav>
@@ -394,6 +597,40 @@
         <a href="stories/discussions/">💬 Discussions</a>
         <a href="stories/#gifts">🎁 Gifts</a>
     </nav>
+
+    <section class="games-section" id="games">
+        <h2 class="section-title">🎮 Game Arcade</h2>
+        <p class="games-intro">原创网页小游戏，打开就能玩 —— 不用下载，键盘和手机触屏都支持。第一个作品《美猴王 · 花果山》已经上线。</p>
+
+        <a class="game-hero" href="games/huaguoshan/">
+            <img class="game-hero-img" src="games/huaguoshan/cover.jpg" alt="美猴王 · 花果山 游戏画面">
+            <div class="game-hero-shade"></div>
+            <div class="game-hero-body">
+                <div>
+                    <span class="game-badge">游戏 01 · 已上线</span>
+                    <h3>美猴王 · 花果山</h3>
+                    <div class="game-hero-en">Monkey King · Mount Huaguo</div>
+                    <p class="game-hero-desc">花果山的大石裂开，石猴出世！跳过水帘、挥棒打妖、收满仙桃，一路闯到水帘洞。横版闯关，中英双语，4 关剧情 + 旁白配音。</p>
+                    <div class="game-tags"><span>横版闯关</span><span>中英双语</span><span>键盘 / 触屏</span><span>免费</span></div>
+                </div>
+                <div class="game-play-btn">▶ 开始游戏</div>
+            </div>
+        </a>
+
+        <h3 class="games-list-title">游戏列表 · Game List</h3>
+        <div class="game-list">
+            <a class="game-card" href="games/huaguoshan/">
+                <img src="games/huaguoshan/cover.jpg" alt="美猴王 · 花果山">
+                <div class="game-card-body">
+                    <h4>01 · 美猴王 · 花果山</h4>
+                    <p>横版闯关 · 中英双语 · 水帘洞 / 东海渡筏 / 人间小镇 / 灵台方寸山</p>
+                    <span class="game-card-link">▶ 开始游戏</span>
+                </div>
+            </a>
+            <div class="game-card-soon">🎮<br>更多游戏正在开发中<br>More games coming soon…</div>
+        </div>
+        <div class="games-more"><a href="games/">查看全部游戏 →</a></div>
+    </section>
     
     <div class="carousel-section">
         <div class="carousel">
