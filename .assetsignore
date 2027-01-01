@@ -13,3 +13,6 @@ package-lock.json
 node_modules/
 *.md
 .DS_Store
+# 3D 版游戏源码工程（Vite+TS+three.js），构建产物在 games/huaguoshan-next/
+games-src
+games-src/

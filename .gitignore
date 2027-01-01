@@ -9,3 +9,5 @@ node_modules/
 # Python 缓存
 __pycache__/
 *.pyc
+# 3D 版游戏构建产物（由 Workers Builds 执行 npm run build 生成）
+games/huaguoshan-next/

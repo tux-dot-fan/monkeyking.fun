@@ -1,0 +1,20 @@
+{
+  "name": "huaguoshan-3d",
+  "version": "0.1.0",
+  "private": true,
+  "description": "美猴王 · 花果山 — Three.js 3D 版本",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.4.6"
+  }
+}

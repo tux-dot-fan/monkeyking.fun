@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>美猴王 · 花果山 3D — 网页小游戏 | Monkey King World</title>
+<meta name="description" content="免费在线玩《美猴王 · 花果山》：横版闯关小游戏，跳过水帘、挥起金箍棒打妖怪、收集仙桃，找到传说中的水帘洞。两关可玩，支持键盘、触屏、全屏与中英文切换。">
+<meta name="keywords" content="美猴王,孙悟空,花果山,水帘洞,西游记小游戏,横版闯关,网页游戏,免费游戏,儿童游戏,Monkey King game">
+<link rel="canonical" href="https://monkeyking.fun/games/huaguoshan-next/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://monkeyking.fun/games/huaguoshan-next/">
+<meta property="og:site_name" content="Monkey King World">
+<meta property="og:title" content="Monkey King: Mount Huaguo — 美猴王 · 花果山">
+<meta property="og:description" content="A kid-friendly side-scrolling platformer: leap water, swing the golden staff, collect peaches and find the Water Curtain Cave.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="/assets/favicon.svg">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoGame",
+  "name": "Monkey King · Mount Huaguo (美猴王 · 花果山)",
+  "description": "Kid-friendly side-scrolling platformer with two levels, bilingual (Chinese/English) UI, keyboard and touch controls, fullscreen mode. Synthesised art and audio, no downloads.",
+  "url": "https://monkeyking.fun/games/huaguoshan-next/",
+  "genre": "Platformer",
+  "gamePlatform": "Web Browser",
+  "playMode": "SinglePlayer",
+  "applicationCategory": "Game",
+  "operatingSystem": "Any",
+  "inLanguage": ["zh-CN", "en"],
+  "isAccessibleForFree": true,
+  "author": { "@type": "Organization", "name": "Monkey King World" }
+}
+</script>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <div id="game-wrap"></div>
+
+    <!-- 游戏内 HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-left">
+        <div class="chip"><span class="hearts" id="hearts">♥♥♥</span></div>
+        <div class="chip"><span class="lab peach" data-i18n="hud.peach">桃</span><span id="peachCount">0/0</span></div>
+        <div class="chip"><span class="lab jade" data-i18n="hud.jade">玉</span><span id="jadeCount">0/0</span></div>
+        <div class="chip lvname" id="levelName">第一关</div>
+      </div>
+      <div class="hud-right">
+        <div class="chip" id="timeChip">时 0:00</div>
+        <div class="chip" id="scoreChip">分 0</div>
+        <button class="pill-btn" id="btnPause" data-i18n-title="btn.pause">停</button>
+        <button class="pill-btn" id="btnMute" data-i18n-title="btn.soundOn">响</button>
+        <button class="pill-btn" id="btnFull" data-i18n-title="btn.fullTitle">全屏</button>
+        <button class="pill-btn" id="btnPad" data-i18n-title="btn.pad">按键</button>
+        <button class="pill-btn" id="btnLang" data-i18n-title="btn.langTitle">EN</button>
+      </div>
+    </div>
+
+    <div id="respawnHint" class="respawn-hint hidden"></div>
+
+    <!-- 标题界面 -->
+    <div id="screen-title" class="screen">
+      <div class="tools">
+        <button class="pill-btn" id="btnFullTitle" data-i18n-title="btn.fullTitle">全屏</button>
+        <button class="pill-btn" id="btnLangTitle" data-i18n-title="btn.langTitle">EN</button>
+      </div>
+      <div class="badge" data-i18n="title.badge">Journey to the West</div>
+      <h1 data-i18n="game.title">美猴王 · 花果山</h1>
+      <div class="sub" data-i18n="title.tagline">横版闯关 · 中英双语</div>
+      <p class="story" data-i18n="title.story">花果山的大石裂开，石猴出世！</p>
+      <div class="controls">
+        <div class="ctrl"><kbd>← →</kbd><span data-i18n="ctrl.move">移动</span></div>
+        <div class="ctrl"><kbd>Space</kbd><span data-i18n="ctrl.jump">跳跃</span></div>
+        <div class="ctrl"><kbd>J</kbd><span data-i18n="ctrl.attack">挥金箍棒</span></div>
+        <div class="ctrl"><kbd>P</kbd><span data-i18n="ctrl.pause">暂停</span></div>
+      </div>
+      <button class="btn" id="btnStart" data-i18n="btn.start">开始冒险</button>
+      <button class="btn ghost" id="btnLevels" data-i18n="btn.levels">目录选关</button>
+      <div class="best-line" id="bestLine"></div>
+    </div>
+
+
+    <!-- 目录选关（测试用） -->
+    <div id="screen-levels" class="screen hidden">
+      <div class="badge" data-i18n="levels.title">选择关卡</div>
+      <div class="sub" data-i18n="levels.sub"></div>
+      <div id="levelList" class="lv-list"></div>
+      <div class="lv-hint" data-i18n="levels.hint"></div>
+      <button class="btn ghost" id="btnLevelsBack" data-i18n="levels.back">返回标题</button>
+    </div>
+
+    <!-- 暂停界面 -->
+    <div id="screen-pause" class="screen hidden">
+      <div class="badge" data-i18n="pause.badge">Paused</div>
+      <div class="sub" data-i18n="pause.sub">歇一歇，喝口仙露</div>
+      <div class="btn-row">
+        <button class="btn" id="btnResume" data-i18n="btn.resume">继续冒险</button>
+        <button class="btn ghost" id="btnRestartPause" data-i18n="btn.restart">重新开始</button>
+      </div>
+      <p class="story" style="max-width:560px" data-i18n="pause.hint"></p>
+    </div>
+
+    <!-- 通关界面 -->
+    <div id="screen-win" class="screen hidden">
+      <div class="win-head">
+        <div id="winRank">S</div>
+        <div>
+          <div id="winTitle">关卡完成！</div>
+          <div class="sub" id="winName" style="letter-spacing:1px"></div>
+        </div>
+      </div>
+      <div class="stats" id="winStats"></div>
+      <div class="unlock hidden" id="winUnlock"></div>
+      <div class="best-line" id="bestEnd"></div>
+      <div class="btn-row">
+        <button class="btn" id="btnNext" data-i18n="btn.next">下一关 →</button>
+        <button class="btn ghost" id="btnAgain" data-i18n="btn.again">再玩一次</button>
+        <button class="btn ghost" id="btnTitle" data-i18n="btn.title">返回标题</button>
+      </div>
+      <p class="story" style="max-width:560px;opacity:.75" data-i18n="win.teaser"></p>
+    </div>
+
+    <!-- 序幕/结局幕 文案（3D 版用 DOM 叠层显示） -->
+    <div id="storyPanel" class="story-panel hidden">
+      <div class="sp-title"></div>
+      <div class="sp-text"></div>
+      <div class="sp-alt"></div>
+      <div class="sp-stats"></div>
+      <div class="sp-prog"></div>
+    </div>
+
+    <!-- 序幕控制条 -->
+    <div id="intro-bar" class="hidden">
+      <span class="intro-auto" data-i18n="intro.auto">自动播放中…</span>
+      <span class="intro-keys" data-i18n="intro.keys">D / → 下一幕 · A / ← 上一幕 · Esc 跳过</span>
+      <button class="pill-btn" id="btnSkipIntro" data-i18n="btn.skip">跳过序幕</button>
+    </div>
+
+    <!-- 屏幕按键（常驻，可在 HUD 里开关） -->
+    <div id="touch">
+      <div class="tpad">
+        <button data-k="left" aria-label="left"><span data-i18n="pad.left">◀</span></button>
+        <button data-k="right" aria-label="right"><span data-i18n="pad.right">▶</span></button>
+      </div>
+      <div class="tpad">
+        <button data-k="attack" class="act" aria-label="attack"><span data-i18n="pad.attack">棒</span></button>
+        <button data-k="jump" class="jump" aria-label="jump"><span data-i18n="pad.jump">跳</span></button>
+      </div>
+    </div>
+  </div>
+
+  <p class="tips" data-i18n="tips.keyboard">键盘：← → 移动 · 空格 跳跃 · J 挥棒 · P 暂停 · M 静音 · F 全屏</p>
+</div>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

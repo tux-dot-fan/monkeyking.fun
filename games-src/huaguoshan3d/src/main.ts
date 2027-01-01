@@ -1,0 +1,782 @@
+// ============================================================
+//  main.js —— 主循环 / 状态机 / HUD / 双语 / 全屏 / 屏幕按键
+// ============================================================
+import { CFG } from './game/config.js';
+import { Input, AudioEngine, clamp } from './game/engine.js';
+import { World } from './game/world.js';
+import { LEVELS, INTROS, OUTROS } from './game/levels/index.js';
+import { playVoice, stopVoices, setVoiceMuted } from './game/voices.js';
+import { initLang, setLang, getLang, t, T, applyDom } from './game/i18n.js';
+import { Renderer3D } from './render3d/Renderer3D';
+import './style.css';
+
+const STEP = 1 / 60;
+const $ = (id) => document.getElementById(id);
+
+class Game {
+  [key: string]: any;
+
+  constructor() {
+    this.stage = $('stage');
+    initLang();
+    this.lang = getLang();
+    this.r3d = new Renderer3D($('game-wrap'));
+    this.canvas = this.r3d.canvas;
+
+    this.input = new Input();
+    this.input.attach(window);
+    this.audio = new AudioEngine();
+
+    this.levelIndex = 0;
+    this.world = new World(this);
+
+    this.state = 'title'; // title | intro | play | pause | win
+    this.introIdx = 0;
+    this.introLevel = 0;
+    this.outroIdx = 0;
+    this.outroT = 0;
+    this.narration = null;
+    this._barkAt = 0;
+    this.introT = 0;
+    this.introDur = 8.0;
+    this.fadeT = 0;
+    this.t = 0;
+    this.acc = 0;
+    this.last = performance.now();
+    this._forceDraw = true;
+    this.hudCache = {};
+    this.lastStats = null;
+    this.padOn = true;
+    try { this.padOn = localStorage.getItem('mk_pad') !== '0'; } catch (e) { /* ignore */ }
+
+    this.el = {
+      hud: $('hud'),
+      hearts: $('hearts'),
+      peach: $('peachCount'),
+      jade: $('jadeCount'),
+      labPeach: document.querySelector('.lab.peach'),
+      labJade: document.querySelector('.lab.jade'),
+      time: $('timeChip'),
+      score: $('scoreChip'),
+      levelName: $('levelName'),
+      btnPause: $('btnPause'),
+      btnMute: $('btnMute'),
+      btnFull: $('btnFull'),
+      btnPad: $('btnPad'),
+      btnLang: $('btnLang'),
+      btnLangTitle: $('btnLangTitle'),
+      btnFullTitle: $('btnFullTitle'),
+      screens: {
+        title: $('screen-title'),
+        levels: $('screen-levels'),
+        pause: $('screen-pause'),
+        win: $('screen-win'),
+      },
+      levelList: $('levelList'),
+      touch: $('touch'),
+      best: $('bestLine'),
+      bestEnd: $('bestEnd'),
+      winStats: $('winStats'),
+      winRank: $('winRank'),
+      winTitle: $('winTitle'),
+      winName: $('winName'),
+      btnNext: $('btnNext'),
+      winUnlock: $('winUnlock'),
+      introBar: $('intro-bar'),
+    };
+
+    this.best = this.loadBest();
+    this.bindUI();
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+    for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) {
+      document.addEventListener(ev, () => { this.resize(); this.updateFullBtn(); });
+    }
+
+    this.el.btnPad.classList.toggle('off', !this.padOn);
+    this.applyLang();
+    this.showScreen('title');
+    this.syncHud(true);
+
+    // rAF 兜底看门狗：某些 WebView / 后台标签会暂停 requestAnimationFrame，
+    // 发现 600ms 没有帧回调时改用定时器驱动主循环；rAF 恢复后自动切回。
+    this.lastTickAt = performance.now();
+    this.usingFallback = false;
+    setInterval(() => {
+      if (document.hidden) return;
+      const now = performance.now();
+      if (!this.usingFallback && now - this.lastTickAt > 600) this.usingFallback = true;
+      if (this.usingFallback) this.frame(now, true);
+    }, 60);
+
+    // URL 直达：?level=2 直接开打；?level=2&intro=1 先播该关序幕
+    try {
+      const q = new URLSearchParams(location.search);
+      const ql = parseInt(q.get('level') || '', 10);
+      if (ql >= 1 && ql <= LEVELS.length) {
+        if (q.get('intro') === '1') this.beginIntro(ql - 1);
+        else this.start(ql - 1);
+      }
+    } catch (e) { /* ignore */ }
+
+    requestAnimationFrame((now) => this.frame(now));
+  }
+
+  /* ---------------- 尺寸 / DPR ---------------- */
+  resize() {
+    // 3D 渲染器自己管理像素比（WebGL 走 GPU）
+    const w = this.stage.clientWidth || CFG.W;
+    const h = this.stage.clientHeight || CFG.H;
+    this.stage.style.setProperty('--u', `${w / CFG.W}px`);
+    this.r3d.resize(w, h);
+    this._forceDraw = true;
+  }
+
+  /* ---------------- 存档（按关卡分开记） ---------------- */
+  bestKey(id = LEVELS[this.levelIndex].id) { return `mk_best_${id}_v2`; }
+  loadBest(id = LEVELS[this.levelIndex].id) {
+    try { return JSON.parse(localStorage.getItem(this.bestKey(id)) || 'null'); } catch (e) { return null; }
+  }
+  saveBest(rec) {
+    try { localStorage.setItem(this.bestKey(), JSON.stringify(rec)); } catch (e) { /* ignore */ }
+    this.best = rec;
+  }
+
+  /* ---------------- 界面事件 ---------------- */
+  bindUI() {
+    $('btnStart').addEventListener('click', () => this.beginIntro());
+    const np = $('btnNextPanel');
+    if (np) np.addEventListener('click', () => this.advanceIntro());
+    $('btnSkipIntro').addEventListener('click', () => (this.state === 'outro' ? this.skipOutro() : this.skipIntro()));
+    this.canvas.addEventListener('pointerdown', () => {
+      if (this.state === 'intro') this.advanceIntro();
+    });
+    $('btnResume').addEventListener('click', () => this.resume());
+    $('btnRestartPause').addEventListener('click', () => this.restart());
+    $('btnAgain').addEventListener('click', () => this.restart());
+    $('btnNext').addEventListener('click', () => this.beginIntro(this.levelIndex + 1));
+    $('btnTitle').addEventListener('click', () => this.toTitle());
+    $('btnLevels').addEventListener('click', () => this.openLevels());
+    $('btnLevelsBack').addEventListener('click', () => this.toTitle());
+    // 选关界面的键盘快捷：1–9 直达，Esc 返回
+    window.addEventListener('keydown', (e) => {
+      if (this.el.screens.levels.classList.contains('hidden')) return;
+      const n = parseInt(e.key, 10);
+      if (n >= 1 && n <= LEVELS.length) { e.preventDefault(); this.beginIntro(n - 1); }
+      else if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); this.toTitle(); }
+    });
+    this.el.btnPause.addEventListener('click', () => {
+      if (this.state === 'play') this.pause();
+      else if (this.state === 'pause') this.resume();
+    });
+    this.el.btnMute.addEventListener('click', () => this.toggleMute());
+    this.el.btnFull.addEventListener('click', () => this.toggleFullscreen());
+    this.el.btnFullTitle.addEventListener('click', () => this.toggleFullscreen());
+    this.el.btnPad.addEventListener('click', () => this.togglePad());
+    this.el.btnLang.addEventListener('click', () => this.toggleLang());
+    this.el.btnLangTitle.addEventListener('click', () => this.toggleLang());
+
+    for (const btn of this.el.touch.querySelectorAll('button')) {
+      const k = btn.dataset.k;
+      const down = (e) => { e.preventDefault(); this.audio.unlock(); this.input.press(k); };
+      const up = (e) => { e.preventDefault(); this.input.release(k); };
+      btn.addEventListener('pointerdown', down);
+      btn.addEventListener('pointerup', up);
+      btn.addEventListener('pointercancel', up);
+      btn.addEventListener('lostpointercapture', up);
+      btn.addEventListener('contextmenu', (e) => e.preventDefault());
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && this.state === 'play') this.pause();
+    });
+  }
+
+  showScreen(name) {
+    for (const k of Object.keys(this.el.screens)) {
+      this.el.screens[k].classList.toggle('hidden', k !== name);
+    }
+    this.el.hud.classList.toggle('hidden', name === 'title' || name === 'levels' || name === 'intro' || name === 'outro');
+    const padVisible = this.padOn && (name === null || name === 'pause');
+    this.el.touch.classList.toggle('hidden', !padVisible);
+    this.el.introBar.classList.toggle('hidden', name !== 'intro' && name !== 'outro');
+  }
+
+  /* ---------------- 目录选关（测试用：按回目分组列出所有小关） ---------------- */
+  openLevels() {
+    this.audio.unlock();
+    this.audio.sfx('ui');
+    this.buildLevelList();
+    this.state = 'title';
+    this.showScreen('levels');
+  }
+
+  buildLevelList() {
+    const list = this.el.levelList;
+    list.innerHTML = '';
+    const order = [];
+    const groups = {};
+    LEVELS.forEach((lv, i) => {
+      const ch = lv.chapter || 'ch1';
+      if (!groups[ch]) { groups[ch] = []; order.push(ch); }
+      groups[ch].push(i);
+    });
+    for (const ch of order) {
+      const head = document.createElement('div');
+      head.className = 'lv-group';
+      head.textContent = t('chapter.' + ch);
+      list.appendChild(head);
+      for (const i of groups[ch]) {
+        const lv = LEVELS[i];
+        const best = this.loadBest(lv.id);
+        const row = document.createElement('div');
+        row.className = 'lv-row';
+        const no = document.createElement('span');
+        no.className = 'lv-no';
+        no.textContent = String(i + 1);
+        const nm = document.createElement('span');
+        nm.className = 'lv-name';
+        nm.textContent = T(lv.name);
+        const bs = document.createElement('span');
+        bs.className = 'lv-best';
+        bs.textContent = best ? `★ ${best.score} · ${best.rank}` : '—';
+        const bIntro = document.createElement('button');
+        bIntro.className = 'pill-btn';
+        bIntro.textContent = t('levels.intro');
+        bIntro.addEventListener('click', () => this.beginIntro(i));
+        const bPlay = document.createElement('button');
+        bPlay.className = 'pill-btn';
+        bPlay.textContent = t('levels.play');
+        bPlay.addEventListener('click', () => this.start(i));
+        row.append(no, nm, bs, bIntro, bPlay);
+        list.appendChild(row);
+      }
+    }
+  }
+
+  /* ---------------- 序幕 ---------------- */
+  beginIntro(levelIdx = 0) {
+    this.audio.unlock();
+    this.audio.stopMusic();
+    this.introMusicMode = null;
+    $('btnSkipIntro').textContent = t('btn.skip');
+    this.introLevel = clamp(levelIdx, 0, LEVELS.length - 1);
+    this.introIdx = 0;
+    this.introT = 0;
+    this.fadeT = 0.5;
+    this.state = 'intro';
+    this.world.load(this.introLevel);
+    this.showScreen('intro');
+    this.syncHud(true);
+    this.syncIntroMusic();
+    this.startNarration();
+  }
+
+  /* 第一回第一章（混沌 → 花果山）用「混沌」配乐，之后切回主题配乐 */
+  syncIntroMusic() {
+    const cosmic = this.introLevel === 0 && this.introIdx < 4;
+    const mode = cosmic ? 'cosmos' : 'theme';
+    if (this.introMusicMode === mode) return;
+    this.introMusicMode = mode;
+    this.audio.startPrologueMusic(cosmic);
+  }
+
+  advanceIntro() {
+    if (this.state !== 'intro') return;
+    this.stopNarration();
+    this.introIdx++;
+    this.introT = 0;
+    this.fadeT = 0.45;
+    if (this.introIdx >= (INTROS[this.introLevel] || []).length) {
+      this.audio.stopPrologueMusic();
+      this.start(this.introLevel);
+    } else {
+      this.syncIntroMusic();
+      this.startNarration();
+    }
+  }
+
+  prevIntro() {
+    if (this.state !== 'intro' || this.introIdx <= 0) return;
+    this.stopNarration();
+    this.introIdx--;
+    this.introT = 0;
+    this.fadeT = 0.3;
+    this.syncIntroMusic();
+    this.startNarration();
+  }
+
+  skipIntro() {
+    if (this.state !== 'intro') return;
+    this.stopNarration();
+    stopVoices();
+    this.audio.stopPrologueMusic();
+    this.start(this.introLevel);
+  }
+
+  /* 旁白：播这一段的语音，播完自动翻页；放不出来就按时间翻页 */
+  startNarration(kind = 's', idx = this.introIdx, lvl = this.introLevel) {
+    this.stopNarration();
+    const lang = getLang();
+    this.introAudioDone = false;
+    this.introDur = this.audio.muted ? 9 : 16;
+    if (this.audio.muted) return;
+    try {
+      const a = new Audio(`audio/${kind}${lvl + 1}_${idx + 1}_${lang}.mp3`);
+      a.preload = 'auto';
+      this.narration = a;
+      a.onended = () => {
+        if (this.narration !== a) return;
+        this.introAudioDone = true;
+        if (this.state === 'intro') this.advanceIntro();
+        else if (this.state === 'outro') this.advanceOutro();
+      };
+      a.onloadedmetadata = () => {
+        if (a.duration && isFinite(a.duration)) this.introDur = a.duration + 1.0;
+      };
+      a.onerror = () => { this.introDur = 8; };
+      const pr = a.play();
+      if (pr && pr.catch) pr.catch(() => { this.introDur = 8; });
+    } catch (e) {
+      this.introDur = 8;
+    }
+  }
+
+  stopNarration() {
+    if (this.narration) {
+      try {
+        this.narration.onended = null;
+        this.narration.pause();
+      } catch (e) { /* ignore */ }
+      this.narration = null;
+    }
+  }
+
+  /* 主角 / NPC 的语音短句（带节流） */
+  bark(key, chance = 1) {
+    if (this.audio.muted) return;
+    const now = performance.now();
+    if (now - this._barkAt < 2000) return;
+    if (Math.random() > chance) return;
+    this._barkAt = now;
+    playVoice(key, getLang(), { volume: 0.95 });
+  }
+
+  /* ---------------- 语言 ---------------- */
+  toggleLang() {
+    setLang(getLang() === 'zh' ? 'en' : 'zh');
+    this.applyLang();
+    this.audio.unlock();
+    this.audio.sfx('ui');
+  }
+
+  applyLang() {
+    applyDom();
+    this.el.btnLang.textContent = t('btn.lang');
+    this.el.btnLang.title = t('btn.langTitle');
+    this.el.btnLangTitle.textContent = t('btn.lang');
+    this.el.btnMute.textContent = this.audio.muted ? t('btn.soundOff') : t('btn.soundOn');
+    this.el.btnPause.textContent = this.state === 'pause' ? t('btn.resume2') : t('btn.pause');
+    this.el.btnPad.textContent = t('btn.pad');
+    this.updateFullBtn();
+    this.refreshTitle();
+    this.syncHud(true);
+    if (this.state === 'win' && this.lastStats) this.buildWin();
+    if (this.state === 'intro') { this.introT = 0; this.startNarration(); }
+    if (this.state === 'outro') { this.outroT = 0; this.startNarration('o', this.outroIdx, this.levelIndex); }
+    if (this.el.screens.levels && !this.el.screens.levels.classList.contains('hidden')) this.buildLevelList();
+  }
+
+  /* ---------------- 全屏 ---------------- */
+  updateFullBtn() {
+    const on = !!(document.fullscreenElement || (document as any).webkitFullscreenElement);
+    const label = on ? t('btn.fullExit') : t('btn.full');
+    this.el.btnFull.textContent = label;
+    this.el.btnFull.title = t('btn.fullTitle');
+    this.el.btnFull.title = t('btn.fullTitle');
+    if (this.el.btnFullTitle) {
+      this.el.btnFullTitle.textContent = label;
+      this.el.btnFullTitle.title = t('btn.fullTitle');
+    }
+  }
+
+  toggleFullscreen() {
+    const d = document;
+    const root = d.documentElement;
+    const on = !!(d.fullscreenElement || (d as any).webkitFullscreenElement);
+    try {
+      if (!on) {
+        const fn = root.requestFullscreen || (root as any).webkitRequestFullscreen;
+        if (fn) { const p = fn.call(root); if (p && p.catch) p.catch(() => {}); }
+      } else {
+        const fn = d.exitFullscreen || (d as any).webkitExitFullscreen;
+        if (fn) { const p = fn.call(d); if (p && p.catch) p.catch(() => {}); }
+      }
+    } catch (e) { /* ignore */ }
+    setTimeout(() => { this.resize(); this.updateFullBtn(); }, 250);
+    this.audio.unlock();
+    this.audio.sfx('ui');
+  }
+
+  /* ---------------- 屏幕按键开关 ---------------- */
+  togglePad() {
+    this.padOn = !this.padOn;
+    try { localStorage.setItem('mk_pad', this.padOn ? '1' : '0'); } catch (e) { /* ignore */ }
+    this.el.btnPad.classList.toggle('off', !this.padOn);
+    const cur = this.state === 'title' ? 'title' : this.state === 'intro' ? 'intro' : this.state === 'pause' ? 'pause' : this.state === 'win' ? 'win' : null;
+    this.showScreen(cur);
+    this.audio.unlock();
+    this.audio.sfx('ui');
+  }
+
+  refreshTitle() {
+    const b = this.best;
+    if (b) {
+      this.el.best.innerHTML = t('title.best', {
+        score: `<b>${b.score}</b>`,
+        rank: `<b>${b.rank}</b>`,
+        time: this.fmtTime(b.time),
+      });
+    } else {
+      this.el.best.textContent = t('title.noBest');
+    }
+  }
+
+  /* ---------------- 状态切换 ---------------- */
+  start(levelIndex = 0) {
+    this.levelIndex = clamp(levelIndex, 0, LEVELS.length - 1);
+    this.audio.unlock();
+    this.stopNarration();
+    stopVoices();
+    this.audio.stopPrologueMusic();
+    this.audio.startMusic(({ mountain: 'huaguo', sea: 'sea', town: 'huaguo', underwater: 'dragon' } as any)[LEVELS[this.levelIndex].theme] || 'huaguo');
+    this.audio.sfx('ui');
+    this.world.load(this.levelIndex);
+    this.best = this.loadBest();
+    this.lastStats = null;
+    this.acc = 0;
+    this.state = 'play';
+    this.el.btnPause.textContent = t('btn.pause');
+    this.showScreen(null);
+    this.refreshTitle();
+    this.syncHud(true);
+  }
+
+  nextLevel() {
+    const n = this.levelIndex + 1;
+    if (n < LEVELS.length) this.start(n);
+  }
+
+  restart() {
+    this.audio.sfx('ui');
+    this.start(this.levelIndex);
+  }
+
+  toTitle() {
+    this.audio.unlock();
+    this.audio.sfx('ui');
+    this.world.load(0);
+    this.levelIndex = 0;
+    this.best = this.loadBest();
+    this.state = 'title';
+    this.el.btnPause.textContent = t('btn.pause');
+    this.showScreen('title');
+    this.refreshTitle();
+    this.syncHud(true);
+  }
+
+  pause() {
+    if (this.state !== 'play') return;
+    this.state = 'pause';
+    this.el.btnPause.textContent = t('btn.resume2');
+    this.showScreen('pause');
+  }
+
+  resume() {
+    if (this.state !== 'pause') return;
+    this.audio.unlock();
+    this.audio.sfx('ui');
+    this.state = 'play';
+    this.acc = 0;
+    this.el.btnPause.textContent = t('btn.pause');
+    this.showScreen(null);
+  }
+
+  toggleMute() {
+    this.audio.unlock();
+    this.audio.setMuted(!this.audio.muted);
+    setVoiceMuted(this.audio.muted);
+    this.el.btnMute.textContent = this.audio.muted ? t('btn.soundOff') : t('btn.soundOn');
+    if (!this.audio.muted) this.audio.sfx('ui');
+  }
+
+  /* ---------------- 通关 ---------------- */
+  onLevelClear(st) {
+    this.state = 'win';
+    const lv = LEVELS[this.levelIndex];
+    const rk = lv.rank || [6000, 4500, 3000];
+    st.rank = st.score >= rk[0] ? 'S' : st.score >= rk[1] ? 'A' : st.score >= rk[2] ? 'B' : 'C';
+    st.isBest = !this.best || st.score > this.best.score;
+    if (st.isBest) this.saveBest({ score: st.score, time: st.time, rank: st.rank });
+    this.lastStats = st;
+    this.buildWin();
+    this.refreshTitle();
+    if ((OUTROS[this.levelIndex] || []).length) {
+      this.beginOutro();
+    } else {
+      setTimeout(() => { if (this.state === 'win') this.showScreen('win'); }, 900);
+    }
+  }
+
+  /* ---------------- 结局幕（和序幕同一套，播完自动进下一关） ---------------- */
+  beginOutro() {
+    this.outroIdx = 0;
+    this.outroT = 0;
+    this.fadeT = 0.45;
+    this.state = 'outro';
+    this.showScreen('outro');
+    $('btnSkipIntro').textContent = t('btn.skipOutro');
+    this.audio.stopMusic();
+    this.audio.stopPrologueMusic();
+    this.audio.startPrologueMusic(true);
+    this.introMusicMode = 'cosmos';
+    this.startNarration('o', 0, this.levelIndex);
+  }
+
+  advanceOutro() {
+    if (this.state !== 'outro') return;
+    this.stopNarration();
+    this.outroIdx++;
+    this.outroT = 0;
+    this.fadeT = 0.45;
+    const list = OUTROS[this.levelIndex] || [];
+    if (this.outroIdx >= list.length) {
+      this.finishOutro();
+    } else {
+      this.startNarration('o', this.outroIdx, this.levelIndex);
+    }
+  }
+
+  finishOutro() {
+    this.audio.stopPrologueMusic();
+    if (this.levelIndex + 1 < LEVELS.length) {
+      this.beginIntro(this.levelIndex + 1);
+    } else {
+      this.state = 'win';
+      this.showScreen('win');
+    }
+  }
+
+  skipOutro() {
+    if (this.state !== 'outro') return;
+    this.stopNarration();
+    stopVoices();
+    this.finishOutro();
+  }
+
+  /* 结局幕文字条里的结算行 / 奖励 */
+  outroStats() {
+    const st = this.lastStats;
+    if (!st) return null;
+    const lv = LEVELS[this.levelIndex];
+    const w = this.world;
+    const keys = lv.reward || [];
+    return {
+      line: t('outro.stats', {
+        time: this.fmtTime(st.time),
+        peach: `${w.peaches}/${w.peachesTotal}`,
+        jade: `${w.jades}/${w.jadeTotal}`,
+        score: st.score,
+        rank: st.rank,
+      }),
+      reward: keys.length ? t('win.unlock', { items: keys.map((k) => t(k)).join(' + ') }) : '',
+    };
+  }
+
+  buildWin() {
+    const st = this.lastStats;
+    if (!st) return;
+    const lv = LEVELS[this.levelIndex];
+    const hasNext = this.levelIndex + 1 < LEVELS.length;
+    this.el.winRank.textContent = st.rank;
+    this.el.winRank.dataset.rank = st.rank;
+    this.el.winTitle.textContent = !hasNext && st.isBest
+      ? t('win.allClear')
+      : (st.isBest ? t('win.newRecord') : t('win.clear'));
+    this.el.winName.textContent = T(lv.name);
+    this.el.winStats.innerHTML = [
+      [t('stat.time'), this.fmtTime(st.time)],
+      [t('stat.peach'), `${st.peaches} / ${st.peachesTotal}`],
+      [t('stat.jade'), `${st.jades} / ${st.jadesTotal}`],
+      [t('stat.kills'), `${st.kills}`],
+      [t('stat.deaths'), `${st.deaths}`],
+      [t('stat.bonus'), `+${st.timeBonus}`],
+    ].map(([k, v]) => `<div class="stat-row"><span>${k}</span><b>${v}</b></div>`).join('')
+      + `<div class="stat-row total"><span>${t('stat.total')}</span><b>${st.score}</b></div>`;
+    this.el.bestEnd.textContent = st.isBest
+      ? t('win.best')
+      : t('win.bestPrev', { score: this.best.score, rank: this.best.rank });
+    this.el.btnNext.classList.toggle('hidden', !hasNext);
+    // 通关奖励：下一关解锁的新本事
+    if (this.el.winUnlock) {
+      const keys = lv.reward || [];
+      this.el.winUnlock.textContent = keys.length
+        ? t('win.unlock', { items: keys.map((k) => t(k)).join(' + ') })
+        : '';
+      this.el.winUnlock.classList.toggle('hidden', !keys.length);
+    }
+  }
+
+  /* ---------------- HUD ---------------- */
+  fmtTime(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  }
+
+  syncHud(force = false) {
+    const w = this.world, p = w.player;
+    const key = `${p.hp}|${w.peaches}|${w.jades}|${Math.floor(w.time)}|${w.score}|${w.jadeTotal}|${getLang()}|${this.levelIndex}`;
+    if (!force && this.hudCache.key === key) return;
+    this.hudCache.key = key;
+    this.el.hearts.innerHTML = '♥'.repeat(Math.max(0, p.hp))
+      + '<span class="off">' + '♥'.repeat(Math.max(0, p.maxHp - p.hp)) + '</span>';
+    this.el.peach.textContent = `${w.peaches}/${w.peachesTotal}`;
+    this.el.jade.textContent = `${w.jades}/${w.jadeTotal}`;
+    this.el.time.textContent = `${t('hud.time')} ${this.fmtTime(w.time)}`;
+    this.el.score.textContent = `${t('hud.score')} ${w.score}`;
+    this.el.levelName.textContent = T(LEVELS[this.levelIndex].name);
+    const uw = w.theme === 'underwater';
+    if (this.el.labPeach) this.el.labPeach.textContent = t(uw ? 'hud.pearl' : 'hud.peach');
+    if (this.el.labJade) this.el.labJade.textContent = t(uw ? 'hud.gem' : 'hud.jade');
+  }
+
+  /* ---------------- 主循环 ---------------- */
+  frame(now: number, fromFallback = false) {
+    this.lastTickAt = performance.now();
+    if (!fromFallback) this.usingFallback = false;
+    let dt = (now - this.last) / 1000;
+    this.last = now;
+    if (!isFinite(dt)) dt = 0;
+    dt = clamp(dt, 0, 0.1);
+
+    if (this.input.hit('mute')) this.toggleMute();
+    if (this.input.hit('full')) this.toggleFullscreen();
+
+    if (this.state === 'title') {
+      this.t += dt;
+      if (this.input.hit('confirm') || this.input.hit('jump')) this.beginIntro();
+    } else if (this.state === 'outro') {
+      this.t += dt;
+      if (this.fadeT > 0) this.fadeT = Math.max(0, this.fadeT - dt);
+      this.outroT += dt;
+      if (this.outroT >= this.introDur) {
+        this.advanceOutro();
+      } else if (this.input.hit('confirm') || this.input.hit('jump') || this.input.hit('right')) {
+        this.advanceOutro();
+      } else if (this.input.hit('pause') || this.input.hit('restart')) {
+        this.skipOutro();
+      }
+    } else if (this.state === 'intro') {
+      this.t += dt;
+      if (this.fadeT > 0) this.fadeT = Math.max(0, this.fadeT - dt);
+      // 自动播放：到时间自动翻页（有旁白时按旁白时长，旁白播完由 onended 翻页）
+      this.introT += dt;
+      if (this.introT >= this.introDur) {
+        this.advanceIntro();
+      } else if (this.input.hit('confirm') || this.input.hit('jump') || this.input.hit('attack') || this.input.hit('right')) {
+        this.advanceIntro();          // 空格 / W / J / → 下一幕
+      } else if (this.input.hit('left')) {
+        this.prevIntro();             // ← / A 回看上一幕
+      } else if (this.input.hit('pause') || this.input.hit('restart')) {
+        this.skipIntro();
+      }
+    } else if (this.state === 'play') {
+      if (this.input.hit('pause')) {
+        this.pause();
+      } else {
+        this.acc += dt;
+        let guard = 0;
+        while (this.acc >= STEP && guard++ < 6) {
+          this.world.update(STEP);
+          this.t += STEP;
+          this.acc -= STEP;
+          if (this.state !== 'play') break;
+        }
+        if (this.acc > STEP * 6) this.acc = 0;
+      }
+    } else if (this.state === 'pause') {
+      if (this.input.hit('pause')) this.resume();
+      if (this.input.hit('restart')) this.restart();
+    } else if (this.state === 'win') {
+      this.t += dt;
+      this.world.particles.update(dt);
+      if (this.input.hit('restart')) this.restart();
+      else if (this.input.hit('confirm')) {
+        if (this.levelIndex + 1 < LEVELS.length) this.nextLevel();
+        else this.restart();
+      }
+    }
+
+    this.render();
+    this.input.endFrame();
+    requestAnimationFrame((n) => this.frame(n));
+  }
+
+  /* ---------------- 序幕 / 结局幕 文字条 ---------------- */
+  syncStoryPanel() {
+    const el = $('storyPanel');
+    if (!el) return;
+    const isStory = this.state === 'intro' || this.state === 'outro';
+    el.classList.toggle('hidden', !isStory);
+    if (!isStory) return;
+    const panels = this.state === 'intro' ? INTROS[this.introLevel] : OUTROS[this.levelIndex];
+    const idx = this.state === 'intro' ? this.introIdx : this.outroIdx;
+    if (!panels || !panels.length) return;
+    const panel = panels[Math.min(idx, panels.length - 1)];
+    const zh = getLang() === 'zh';
+    const q = (sel) => el.querySelector(sel);
+    q('.sp-title').textContent = T(panel.title);
+    q('.sp-text').textContent = T(panel.text);
+    q('.sp-alt').textContent = zh ? panel.text.en : panel.text.zh;
+    // 结局幕结算行 + 奖励
+    const stEl = q('.sp-stats');
+    const st = this.state === 'outro' && this.lastStats ? this.outroStats() : null;
+    if (st) {
+      stEl.innerHTML = '';
+      const line = document.createElement('div');
+      line.textContent = st.line || '';
+      stEl.appendChild(line);
+      if (st.reward) {
+        const rw = document.createElement('span');
+        rw.className = 'reward';
+        rw.textContent = st.reward;
+        stEl.appendChild(rw);
+      }
+    } else {
+      stEl.innerHTML = '';
+    }
+    const prog = q('.sp-prog');
+    prog.innerHTML = panels.map((_, i) => `<i class="${i <= idx ? 'done' : ''}"></i>`).join('');
+  }
+
+  render() {
+    // 暂停时画面静止，跳过重绘（省电）
+    if (this.state === 'pause' && !this._forceDraw) return;
+    this.lang = getLang();
+    this.r3d.render(this);
+    this.syncStoryPanel();
+    this.syncHud();
+    const hint = $('respawnHint');
+    if (hint) {
+      const dead = this.state === 'play' && this.world.player && this.world.player.dead;
+      hint.classList.toggle('hidden', !dead);
+      if (dead) hint.textContent = t('fx.respawn');
+    }
+    this._forceDraw = false;
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  const game = new Game();
+  (window as any).__MK = game;
+});
