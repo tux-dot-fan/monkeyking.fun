@@ -427,3 +427,7 @@ kbd {
 .lv-name { flex: 1; font-size: calc(14 * var(--u)); font-weight: 700; color: #f2e6cf; }
 .lv-best { font-size: calc(12 * var(--u)); color: #8fa2b6; white-space: nowrap; }
 .lv-hint { font-size: calc(11.5 * var(--u)); color: #7f90a3; margin-bottom: calc(4 * var(--u)); }
+
+/* 序幕底部的按键提示 */
+.intro-keys{font-size:.82em;color:#cfe2f5;opacity:.82;letter-spacing:.02em;white-space:nowrap}
+@media (max-width:640px){.intro-keys{display:none}}

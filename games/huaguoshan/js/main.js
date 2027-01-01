@@ -293,6 +293,16 @@ class Game {
     }
   }
 
+  prevIntro() {
+    if (this.state !== 'intro' || this.introIdx <= 0) return;
+    this.stopNarration();
+    this.introIdx--;
+    this.introT = 0;
+    this.fadeT = 0.3;
+    this.syncIntroMusic();
+    this.startNarration();
+  }
+
   skipIntro() {
     if (this.state !== 'intro') return;
     this.stopNarration();
@@ -658,7 +668,7 @@ class Game {
       this.outroT += dt;
       if (this.outroT >= this.introDur) {
         this.advanceOutro();
-      } else if (this.input.hit('confirm') || this.input.hit('jump')) {
+      } else if (this.input.hit('confirm') || this.input.hit('jump') || this.input.hit('right')) {
         this.advanceOutro();
       } else if (this.input.hit('pause') || this.input.hit('restart')) {
         this.skipOutro();
@@ -670,8 +680,10 @@ class Game {
       this.introT += dt;
       if (this.introT >= this.introDur) {
         this.advanceIntro();
-      } else if (this.input.hit('confirm') || this.input.hit('jump') || this.input.hit('attack')) {
-        this.advanceIntro();
+      } else if (this.input.hit('confirm') || this.input.hit('jump') || this.input.hit('attack') || this.input.hit('right')) {
+        this.advanceIntro();          // 空格 / W / J / → 下一幕
+      } else if (this.input.hit('left')) {
+        this.prevIntro();             // ← / A 回看上一幕
       } else if (this.input.hit('pause') || this.input.hit('restart')) {
         this.skipIntro();
       }

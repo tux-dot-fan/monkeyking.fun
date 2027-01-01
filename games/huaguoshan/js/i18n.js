@@ -84,6 +84,7 @@ const DICT = {
     'btn.next': '下一幕 →',
     'btn.skip': '跳过序幕',
     'intro.auto': '自动播放中…',
+    'intro.keys': 'D / → 下一幕 · A / ← 上一幕 · Esc 跳过',
   },
   en: {
     'game.title': 'Monkey King · Mount Huaguo',
@@ -167,6 +168,7 @@ const DICT = {
     'btn.next': 'Next →',
     'btn.skip': 'Skip intro',
     'intro.auto': 'Auto-playing…',
+    'intro.keys': 'D / → next · A / ← back · Esc skip',
   },
 };
 

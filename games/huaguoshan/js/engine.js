@@ -36,6 +36,15 @@ const KEYMAP = {
   KeyR: 'restart',
 };
 
+// 兜底：某些输入法 / 非 QWERTY 布局下 e.code 可能拿不到，按 e.key 再匹配一次
+const KEYMAP_BY_KEY = {
+  arrowleft: 'left', arrowright: 'right', arrowup: 'jump',
+  a: 'left', d: 'right', w: 'jump', k: 'jump', ' ': 'jump',
+  j: 'attack', x: 'attack', l: 'attack',
+  escape: 'pause', p: 'pause', m: 'mute', f: 'full', enter: 'confirm', r: 'restart',
+};
+const actionOf = (e) => KEYMAP[e.code] || KEYMAP_BY_KEY[(e.key || '').toLowerCase()] || null;
+
 export class Input {
   constructor() {
     this.keys = new Set();     // 物理键（按住）
@@ -46,14 +55,14 @@ export class Input {
 
   attach(el = window) {
     el.addEventListener('keydown', (e) => {
-      const a = KEYMAP[e.code];
+      const a = actionOf(e);
       if (!a) return;
       if (['jump', 'left', 'right', 'attack', 'pause'].includes(a)) e.preventDefault();
       if (!this.keys.has(a)) this.edges.add(a);
       this.keys.add(a);
     });
     el.addEventListener('keyup', (e) => {
-      const a = KEYMAP[e.code];
+      const a = actionOf(e);
       if (a) this.keys.delete(a);
     });
     window.addEventListener('blur', () => {
