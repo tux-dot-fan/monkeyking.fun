@@ -244,83 +244,114 @@ def build_l5():
 #  这一段还没有金箍棒 / 披挂 —— 只有筋斗云（二段跳）+ 空手出拳
 # ============================================================
 def build_l6():
-    L = Level(150)
-    # A 海床起点
-    L.ground(0, 20, 14)
+    L = Level(114)
+    # A 海床起点（龙宫外）
+    L.ground(0, 18, 14)
     L.ent('player', 2, 13)
     sign(L, 3, 13, '← → 移动\n空格 跳跃', 'Move ← →\nSpace = jump')
-    npc(L, 5, 13, 'turtle', '大圣请随我来，龙王正在水晶宫里相候！', 'Please follow me, Great Sage. The Dragon King awaits in the crystal palace!', voice='npc_turtle')
-    L.ent('peach', 9, 12); L.ent('peach', 10, 12)
-    L.ent('crate', 12, 13)
-    sign(L, 14, 13, '空中再按空格\n= 筋斗云', 'Press again\nin the air\n= cloud jump')
-    L.ent('walker', 17, 13)
-    # B 珊瑚台地
-    L.ground(21, 42, 13)
-    L.plat(24, 11, 3); L.ent('peach', 25, 9)
-    L.ent('walker', 29, 12)
-    L.ent('crate', 32, 12)
-    L.spikes(35, 12, 1)
-    L.ent('peach', 38, 12)
-    L.ent('checkpoint', 40, 12)
-    # C 深海裂隙 + 移动龟背
-    L.water(43, 49, 16)
+    npc(L, 6, 13, 'turtle', '大圣请随我来，龙王正在水晶宫里相候！', 'Please follow me, Great Sage. The Dragon King awaits in the crystal palace!', voice='npc_turtle')
+    L.ent('peach', 10, 12); L.ent('peach', 11, 12)
+    L.ent('crate', 13, 13)
+    sign(L, 15, 13, '空中再按空格\n= 筋斗云', 'Press again\nin the air\n= cloud jump')
+    # B 越过海沟 · 珊瑚台地
+    L.water(19, 23, 16)
+    L.plat(20, 12, 3); L.ent('peach', 21, 10)
+    L.ground(24, 41, 13)
+    L.plat(27, 11, 3); L.ent('peach', 28, 9)
+    L.ent('crate', 31, 12)
+    L.spikes(34, 12, 1)
+    L.ent('peach', 37, 12)
+    L.ent('checkpoint', 39, 12)
+    # C 深海裂隙 · 移动龟背
+    L.water(42, 49, 16)
     L.ent('mover', 44, 12, axis='h', range=4, speed=70, w=3)
-    L.ent('peach', 46, 10); L.ent('peach', 47, 10)
-    L.ent('flyer', 46, 8)
+    L.ent('peach', 46, 10); L.ent('jade', 47, 9)
     # D 珊瑚林
-    L.ground(50, 70, 12)
-    L.ent('walker', 54, 11)
-    L.plat(57, 10, 3); L.ent('jade', 58, 8)
-    L.ent('flyer', 61, 8)
-    L.spikes(63, 11, 1)
-    L.ent('crate', 66, 11); L.ent('crate', 67, 11)
-    L.ent('peach', 69, 10)
-    # E 下潜 + 第二道裂隙
-    L.ground(71, 78, 14)
-    L.ent('checkpoint', 74, 13)
-    L.water(79, 86, 16)
-    L.plat(80, 12, 3)
-    L.plat(84, 12, 3)
-    L.ent('peach', 81, 10); L.ent('peach', 85, 10)
-    # F 水母回廊
-    L.ground(87, 104, 14)
-    L.ent('flyer', 90, 9); L.ent('flyer', 95, 7)
-    L.ent('walker', 93, 13)
-    L.plat(97, 11, 3); L.ent('peach', 98, 9)
-    L.ent('crate', 101, 13)
-    L.ent('flyer', 103, 8)
-    L.ent('checkpoint', 104, 13)
-    # G 上浮台阶
-    L.water(105, 112, 16)
-    L.plat(106, 12, 3)
-    L.plat(110, 10, 3)
-    L.ent('peach', 107, 10); L.ent('jade', 111, 8)
-    L.ent('flyer', 109, 7)
-    # H 水晶宫台基
-    L.ground(113, 118, 12)
-    L.ground(119, 124, 10)
-    L.ent('walker', 115, 11)
-    L.ent('crate', 117, 11)
-    L.ent('peach', 121, 9)
-    # I 宫前大道
-    L.ground(125, 149, 12)
-    L.ent('walker', 128, 11)
-    L.ent('walker', 132, 11)
-    L.ent('heart', 130, 10)
-    L.ent('crate', 134, 11)
-    npc(L, 137, 11, 'turtle', '水晶宫就在前面！大圣当心海胆和礁石！', 'The crystal palace is just ahead! Mind the sea urchins and the reefs!', voice='npc_turtle2')
-    L.spikes(139, 11, 1)
-    L.ent('jade', 143, 10)
-    sign(L, 141, 11, '水晶宫到了！\n龙王在里面', 'The Crystal Palace\nThe King is in')
-    L.ent('goal', 146, 11)
+    L.ground(50, 66, 12)
+    L.ent('crate', 53, 11)
+    L.spikes(56, 11, 1)
+    L.plat(59, 10, 3); L.ent('jade', 60, 8)
+    L.ent('peach', 63, 11); L.ent('crate', 64, 11)
+    L.ent('checkpoint', 65, 11)
+    # E 下潜 + 上浮台阶
+    L.ground(67, 74, 14)
+    L.ent('checkpoint', 69, 13)
+    L.ent('peach', 72, 13)
+    L.water(75, 82, 16)
+    L.plat(76, 12, 3); L.ent('peach', 77, 10)
+    L.plat(80, 10, 3); L.ent('jade', 81, 8)
+    # F 水晶宫台基
+    L.ground(83, 89, 12)
+    L.ground(90, 96, 10); L.ent('peach', 92, 9)
+    # G 宫前大道
+    L.ground(97, 113, 12)
+    L.ent('heart', 99, 10)
+    L.ent('crate', 100, 11)
+    L.spikes(102, 11, 1)
+    L.ent('jade', 104, 10)
+    npc(L, 106, 11, 'turtle', '水晶宫就在前面！大圣当心海胆和礁石！', 'The crystal palace is just ahead! Mind the sea urchins and the reefs!', voice='npc_turtle2')
+    sign(L, 108, 11, '水晶宫到了！\n龙王在里面', 'The Crystal Palace\nThe King is in')
+    L.ent('goal', 111, 11)
     # 海底装饰（树→海草，竹→珊瑚，石→礁石）
-    L.ent('tree', 14, 13); L.ent('bamboo', 18, 13); L.ent('rock', 19, 13)
-    L.ent('bamboo', 22, 12); L.ent('tree', 27, 12); L.ent('rock', 40, 12)
-    L.ent('tree', 52, 11); L.ent('bamboo', 68, 11)
-    L.ent('tree', 73, 13); L.ent('bamboo', 77, 13)
-    L.ent('bamboo', 89, 13); L.ent('tree', 99, 13)
-    L.ent('bamboo', 126, 11); L.ent('tree', 131, 11); L.ent('rock', 149, 11)
-    L.ent('bamboo', 148, 11)
+    L.ent('tree', 14, 13); L.ent('bamboo', 17, 13); L.ent('rock', 18, 13)
+    L.ent('bamboo', 25, 12); L.ent('tree', 29, 12); L.ent('rock', 35, 12)
+    L.ent('tree', 51, 11); L.ent('bamboo', 62, 11); L.ent('rock', 66, 11)
+    L.ent('tree', 68, 13); L.ent('bamboo', 73, 13)
+    L.ent('bamboo', 85, 11); L.ent('tree', 88, 11)
+    L.ent('bamboo', 94, 9); L.ent('rock', 95, 9)
+    L.ent('bamboo', 98, 11); L.ent('tree', 103, 11); L.ent('rock', 112, 11)
+    return L
+
+
+# ============================================================
+#  3-2 · 四海献披挂（得金箍棒之后：水晶宫后殿 → 献甲台）
+#  这一段有金箍棒（打碎珊瑚箱）+ 筋斗云；还没有披挂（甲在结局给）
+# ============================================================
+def build_l7():
+    L = Level(92)
+    # A 后殿回廊
+    L.ground(0, 14, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\n可打碎珊瑚箱', 'J = swing the staff\nto smash crates')
+    npc(L, 7, 13, 'turtle', '大圣既取了宝，还缺一身披挂。请随我去后殿，三海龙王已在路上。', 'You have the weapon, Great Sage — but not the raiment. Come to the rear hall; the three Dragon Kings are on their way.', voice='npc_turtle')
+    L.ent('peach', 10, 12); L.ent('peach', 11, 12)
+    L.ent('crate', 12, 13); L.ent('crate', 13, 13)
+    # B 越过水沟 · 侧殿
+    L.water(15, 19, 16)
+    L.plat(16, 12, 3); L.ent('peach', 17, 10)
+    L.ground(20, 36, 13)
+    L.ent('crate', 23, 12); L.ent('crate', 24, 12)
+    L.spikes(29, 12, 1)
+    L.ent('jade', 29, 12)
+    L.plat(31, 11, 4); L.ent('peach', 33, 9)
+    L.ent('checkpoint', 35, 12)
+    # C 宝库水道 · 移动砗磲
+    L.water(37, 42, 16)
+    L.ent('mover', 38, 12, axis='h', range=4, speed=70, w=3)
+    L.ent('peach', 40, 10)
+    # D 宝库长廊
+    L.ground(43, 60, 12)
+    L.ent('crate', 46, 11); L.ent('crate', 47, 11)
+    L.spikes(52, 11, 1)
+    L.plat(53, 10, 3); L.ent('jade', 54, 8)
+    L.ent('crate', 57, 11)
+    L.ent('heart', 59, 10)
+    # E 上浮水道
+    L.water(61, 68, 16)
+    L.plat(62, 12, 3); L.ent('peach', 63, 10)
+    L.plat(66, 10, 3); L.ent('jade', 67, 8)
+    # F 献甲台（水晶殿内）
+    L.ground(69, 91, 12)
+    L.ent('checkpoint', 72, 11)
+    L.ent('peach', 74, 11); L.ent('peach', 75, 11)
+    sign(L, 77, 11, '献甲台', 'Hall of Raiment')
+    npc(L, 79, 11, 'dragonking', '上仙请看：四海龙王特来献上披挂！', 'Behold, Great Sage: the Four Dragon Kings bring you raiment!')
+    npc(L, 82, 11, 'dragonking_s', '南海献上锁子黄金甲！', 'The Southern Sea brings the golden coat of mail!')
+    npc(L, 84, 11, 'dragonking_w', '西海献上凤翅紫金冠！', 'The Western Sea brings the phoenix-wing crown!')
+    npc(L, 86, 11, 'dragonking_n', '北海献上藕丝步云履！', 'The Northern Sea brings the cloud-walking boots!')
+    L.ent('goal', 89, 11)
+    L.ent('bamboo', 70, 11); L.ent('tree', 76, 11); L.ent('bamboo', 87, 11)
+    L.ent('rock', 88, 11)
     return L
 
 
@@ -350,16 +381,21 @@ LEVELS_META = [
      'theme': 'sea', 'rank': [3000, 2300, 1600], 'reward': ['item.72'],
      'form': {'id': 'seeker', 'armor': False, 'staff': False, 'cloud': False,
               'name': {'zh': '寻道的美猴王', 'en': 'The Seeker'}}},
-    {'id': 'l6', 'chapter': 'ch2', 'goalKind': 'palace',
+    {'id': 'l6', 'chapter': 'ch3', 'goalKind': 'palace',
      'name': {'zh': '3-1 · 东海龙宫', 'en': '3-1 · The Dragon Palace'},
-     'theme': 'underwater', 'rank': [6800, 5000, 3400], 'reward': ['item.staff', 'item.armor'],
+     'theme': 'underwater', 'rank': [5200, 3800, 2500], 'reward': ['item.staff'],
      'form': {'id': 'cloud', 'armor': False, 'staff': False, 'cloud': True,
-              'name': {'zh': '美猴王', 'en': 'Handsome Monkey King'}}},
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l7', 'chapter': 'ch3', 'goalKind': 'palace',
+     'name': {'zh': '3-2 · 四海献披挂', 'en': '3-2 · The Four Seas Bring Raiment'},
+     'theme': 'underwater', 'rank': [4400, 3200, 2100], 'reward': ['item.armor'],
+     'form': {'id': 'staff', 'armor': False, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
 ]
 
 
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()

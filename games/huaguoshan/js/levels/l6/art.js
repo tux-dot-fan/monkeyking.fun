@@ -4,7 +4,7 @@
 // ============================================================
 import { T, W, H, TAU, FONT, INK, rr, drawCloud, ridge, sparkle, oEllipse, oCircle, oRR } from '../../art/core.js';
 import { drawMonkeyBody, drawKinDouYun, pose } from '../../art/monkey.js';
-import { drawKidArt, drawElderArt } from '../../art/people.js';
+import { drawKidArt, drawElderArt, drawDragonKingArt } from '../../art/people.js';
 import * as E from '../../art/entities.js';
 import { clamp, hash } from '../../engine.js';
 import { drawMountainBg } from '../../art/scenery.js';
@@ -1262,6 +1262,204 @@ function sceneSea(ctx, t, prog) {
   ctx.globalAlpha = 1;
 }
 
+/* ============================================================
+   第三回场景 1 —— 定海神针 → 如意金箍棒（海藏深处）
+   ============================================================ */
+function sceneStaff(ctx, t, prog) {
+  // 海藏深处：暗蓝绿渐变 + 上方漏下的光柱
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#0B3A4C');
+  g.addColorStop(0.45, '#072A38');
+  g.addColorStop(1, '#03151D');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 5; i++) {
+    const bx = 120 + i * 200 + Math.sin(t * 0.3 + i) * 20;
+    const lg = ctx.createLinearGradient(bx, 0, bx + 90, H);
+    lg.addColorStop(0, 'rgba(150,230,255,0.16)');
+    lg.addColorStop(1, 'rgba(150,230,255,0)');
+    ctx.fillStyle = lg;
+    ctx.beginPath();
+    ctx.moveTo(bx, 0); ctx.lineTo(bx + 70, 0); ctx.lineTo(bx + 190, H); ctx.lineTo(bx + 40, H);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+
+  // 远处的礁柱剪影
+  ctx.fillStyle = 'rgba(3,20,26,0.75)';
+  for (const [x, w, h] of [[60, 90, 300], [200, 60, 240], [820, 110, 330], [960, 70, 260]]) {
+    ctx.beginPath();
+    ctx.moveTo(x, H);
+    ctx.lineTo(x + w * 0.2, H - h);
+    ctx.quadraticCurveTo(x + w * 0.5, H - h - 40, x + w * 0.8, H - h);
+    ctx.lineTo(x + w, H);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // 海底
+  ctx.fillStyle = '#04181F';
+  ctx.beginPath();
+  ctx.moveTo(0, H - 60);
+  ctx.quadraticCurveTo(W * 0.3, H - 92, W * 0.6, H - 66);
+  ctx.quadraticCurveTo(W * 0.85, H - 44, W, H - 70);
+  ctx.lineTo(W, H); ctx.lineTo(0, H);
+  ctx.closePath();
+  ctx.fill();
+
+  // 淡淡的「定海神针」巨柱残影（正在缩小）
+  const shrink = 0.5 + 0.5 * Math.sin(t * 0.8);
+  ctx.save();
+  ctx.globalAlpha = 0.22 + shrink * 0.2;
+  const pg = ctx.createLinearGradient(360, 0, 470, 0);
+  pg.addColorStop(0, '#1B3B44');
+  pg.addColorStop(0.5, '#4E6E74');
+  pg.addColorStop(1, '#1B3B44');
+  ctx.fillStyle = pg;
+  ctx.fillRect(372, 40, 84, H - 120);
+  ctx.fillStyle = 'rgba(232,169,46,0.35)';
+  ctx.fillRect(366, 40, 12, H - 120);
+  ctx.fillRect(452, 40, 12, H - 120);
+  ctx.restore();
+
+  // 金色光晕（神针放光）
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const cx = 414, cy = 300;
+  const rad = ctx.createRadialGradient(cx, cy, 10, cx, cy, 230 + Math.sin(t * 2) * 18);
+  rad.addColorStop(0, 'rgba(255,226,140,0.55)');
+  rad.addColorStop(0.4, 'rgba(255,190,70,0.18)');
+  rad.addColorStop(1, 'rgba(255,180,60,0)');
+  ctx.fillStyle = rad;
+  ctx.fillRect(cx - 260, cy - 260, 520, 520);
+  ctx.restore();
+
+  // 孙悟空（持金箍棒，无甲）
+  const form = { armor: false, staff: true, cloud: true };
+  ctx.save();
+  ctx.translate(648, 400);
+  ctx.scale(3.2, 3.2);
+  const bob = Math.sin(t * 1.6) * 1.2;
+  ctx.translate(0, bob);
+  drawMonkeyBody(ctx, pose({ animT: t, onGround: true, attackT: -1, forceAng: -1, form }), t);
+  ctx.restore();
+
+  // 金色星点上升
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 26; i++) {
+    const ph = (t * 0.35 + i * 0.137) % 1;
+    const px = 420 + Math.sin(i * 2.3 + t * 0.8) * 190;
+    const py = 460 - ph * 380;
+    ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.85;
+    sparkle(ctx, px, py, 3 + (i % 3) * 1.6, '#FFE9A8');
+  }
+  ctx.restore();
+
+  // 光柱
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const bg2 = ctx.createLinearGradient(0, 0, 0, H);
+  bg2.addColorStop(0, 'rgba(255,236,170,0.16)');
+  bg2.addColorStop(1, 'rgba(255,236,170,0)');
+  ctx.fillStyle = bg2;
+  ctx.beginPath();
+  ctx.moveTo(414 - 20, 0); ctx.lineTo(414 + 20, 0); ctx.lineTo(414 + 120, H); ctx.lineTo(414 - 120, H);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+/* ============================================================
+   第三回场景 2 —— 一身披挂（四海龙王献甲，悟空披挂停当）
+   ============================================================ */
+function sceneArmor(ctx, t, prog) {
+  // 水晶殿内：暖金 + 青碧渐变
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#0E4C5C');
+  g.addColorStop(0.5, '#12606E');
+  g.addColorStop(1, '#072A34');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  // 殿柱
+  for (const x of [60, 250, 780, 960]) {
+    const pg = ctx.createLinearGradient(x, 0, x + 40, 0);
+    pg.addColorStop(0, 'rgba(190,238,246,0.16)');
+    pg.addColorStop(0.5, 'rgba(230,250,255,0.38)');
+    pg.addColorStop(1, 'rgba(160,220,232,0.14)');
+    ctx.fillStyle = pg;
+    ctx.fillRect(x, 30, 40, H - 30);
+    ctx.fillStyle = 'rgba(242,193,78,0.5)';
+    ctx.fillRect(x - 6, 30, 52, 12);
+  }
+  // 殿顶光
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const tg = ctx.createLinearGradient(0, 0, 0, 260);
+  tg.addColorStop(0, 'rgba(255,236,170,0.30)');
+  tg.addColorStop(1, 'rgba(255,236,170,0)');
+  ctx.fillStyle = tg;
+  ctx.fillRect(0, 0, W, 260);
+  ctx.restore();
+
+  // 地面
+  ctx.fillStyle = 'rgba(6,32,40,0.9)';
+  ctx.fillRect(0, H - 74, W, 74);
+  ctx.fillStyle = 'rgba(242,193,78,0.35)';
+  ctx.fillRect(0, H - 76, W, 4);
+
+  // 四海龙王（左侧站立）
+  const kings = ['dragonking', 'dragonking_s', 'dragonking_w', 'dragonking_n'];
+  kings.forEach((v, i) => {
+    ctx.save();
+    ctx.translate(118 + i * 94, 402);
+    ctx.scale(1.62, 1.62);
+    drawDragonKingArt(ctx, 0, 0, t, i * 1.3, absent(i));
+    ctx.restore();
+  });
+
+  // 悟空全身披挂（居中偏右）
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const gl = ctx.createRadialGradient(700, 250, 20, 700, 250, 250);
+  gl.addColorStop(0, 'rgba(255,226,140,0.42)');
+  gl.addColorStop(0.5, 'rgba(255,190,70,0.14)');
+  gl.addColorStop(1, 'rgba(255,180,60,0)');
+  ctx.fillStyle = gl;
+  ctx.fillRect(440, 50, 500, 500);
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(700, 402);
+  ctx.scale(3.2, 3.2);
+  ctx.translate(0, Math.sin(t * 1.4) * 1.1);
+  drawMonkeyBody(ctx, pose({ animT: t, onGround: true, attackT: -1, forceAng: -1, form: { armor: true, staff: true, cloud: true } }), t);
+  ctx.restore();
+
+  // 金屑飘落
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 30; i++) {
+    const ph = (t * 0.3 + i * 0.117) % 1;
+    const px = 520 + ((i * 137) % 420) + Math.sin(t + i) * 18;
+    const py = 90 + ph * 420;
+    ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.8;
+    sparkle(ctx, px, py, 2.6 + (i % 3) * 1.4, '#FFF0B8');
+  }
+  ctx.restore();
+}
+
+// 龙王立绘的配色表（与 art/people.js 的 DRAGON_PAL 保持一致）
+const KING_PALS = [
+  { robe: '#2F7F6E', robe2: '#1D5A4E', trim: '#F2C14E', scale: '#57A894', beard: '#E8F6EF', horn: '#E8D7A8' },
+  { robe: '#A63A2E', robe2: '#7A241C', trim: '#F2C14E', scale: '#D2685A', beard: '#FFEDE4', horn: '#F0DCC0' },
+  { robe: '#D8DEE4', robe2: '#A8B2BC', trim: '#F2C14E', scale: '#F2F6FA', beard: '#FFFFFF', horn: '#EFE3C8' },
+  { robe: '#2B3556', robe2: '#1B2340', trim: '#E8C15A', scale: '#4A5880', beard: '#DCE4F6', horn: '#D8D2B8' },
+];
+function absent(i) { return KING_PALS[i % KING_PALS.length]; }
+
 function drawEntities(ctx, world, t) {
   const cam = world.cam.x;
   for (const m of world.movers) drawShellMover(ctx, m, t, cam);
@@ -1298,5 +1496,7 @@ export const art = {
     fear: drawFearScene,
     master: drawMasterScene,
     sea: sceneSea,
+    staff: sceneStaff,
+    armor: sceneArmor,
   },
 };

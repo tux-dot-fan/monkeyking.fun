@@ -8,6 +8,7 @@ import { LEVEL as L3 } from './l3/level.js';
 import { LEVEL as L4 } from './l4/level.js';
 import { LEVEL as L5 } from './l5/level.js';
 import { LEVEL as L6 } from './l6/level.js';
+import { LEVEL as L7 } from './l7/level.js';
 
 import { INTRO as I1, OUTRO as O1 } from './l1/story.js';
 import { INTRO as I2, OUTRO as O2 } from './l2/story.js';
@@ -15,15 +16,16 @@ import { INTRO as I3, OUTRO as O3 } from './l3/story.js';
 import { INTRO as I4, OUTRO as O4 } from './l4/story.js';
 import { INTRO as I5, OUTRO as O5 } from './l5/story.js';
 import { INTRO as I6, OUTRO as O6 } from './l6/story.js';
+import { INTRO as I7, OUTRO as O7 } from './l7/story.js';
 
 import { art as ART1 } from './l1/art.js';
 import { art as ART2 } from './l2/art.js';
 import { art as ART4 } from './l4/art.js';
 import { art as ART6 } from './l6/art.js';
 
-export const LEVELS = [L1, L2, L3, L4, L5, L6];
-export const INTROS = [I1, I2, I3, I4, I5, I6];
-export const OUTROS = [O1, O2, O3, O4, O5, O6];
+export const LEVELS = [L1, L2, L3, L4, L5, L6, L7];
+export const INTROS = [I1, I2, I3, I4, I5, I6, I7];
+export const OUTROS = [O1, O2, O3, O4, O5, O6, O7];
 
 // 主题 → 美术模块（l3 竹筏渡海、l5 方寸山复用 sea 主题；场景按名跨主题查）
 export const THEMES = {

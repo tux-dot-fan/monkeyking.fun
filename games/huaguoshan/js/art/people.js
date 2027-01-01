@@ -506,4 +506,164 @@ function drawSageArt(ctx, x, feetY, t, phase) {
   ctx.restore();
 }
 
-export { drawWoodcutterArt, drawSageArt };
+
+/* ============================================================
+   四海龙王（龙王立绘：龙首 + 龙角 + 长须 + 鳞袍 + 王冠）
+   pal 由 variant 决定：东海青、南海赤、西海白、北海玄
+   ============================================================ */
+const DRAGON_PAL = {
+  dragonking:   { robe: '#2F7F6E', robe2: '#1D5A4E', trim: '#F2C14E', scale: '#57A894', beard: '#E8F6EF', horn: '#E8D7A8' }, // 东海 · 青
+  dragonking_s: { robe: '#A63A2E', robe2: '#7A241C', trim: '#F2C14E', scale: '#D2685A', beard: '#FFEDE4', horn: '#F0DCC0' }, // 南海 · 赤
+  dragonking_w: { robe: '#D8DEE4', robe2: '#A8B2BC', trim: '#F2C14E', scale: '#F2F6FA', beard: '#FFFFFF', horn: '#EFE3C8' }, // 西海 · 白
+  dragonking_n: { robe: '#2B3556', robe2: '#1B2340', trim: '#E8C15A', scale: '#4A5880', beard: '#DCE4F6', horn: '#D8D2B8' }, // 北海 · 玄
+};
+
+function drawDragonKingArt(ctx, x, feetY, t, phase, pal) {
+  const P = pal || DRAGON_PAL.dragonking;
+  const bob = Math.sin(t * 1.3 + phase) * 1.6;
+  const sway = Math.sin(t * 1.0 + phase) * 0.05;
+  ctx.save();
+  ctx.translate(x, feetY);
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.beginPath();
+  ctx.ellipse(0, 1, 20, 5.5, 0, 0, TAU);
+  ctx.fill();
+  ctx.translate(0, bob);
+
+  // 袍（钟形，下摆微摆）
+  const rg = ctx.createLinearGradient(-20, -74, 20, 0);
+  rg.addColorStop(0, P.robe);
+  rg.addColorStop(1, P.robe2);
+  ctx.fillStyle = rg;
+  ctx.beginPath();
+  ctx.moveTo(-22 + sway * 6, 0);
+  ctx.quadraticCurveTo(-24, -50, -10, -68);
+  ctx.lineTo(10, -68);
+  ctx.quadraticCurveTo(24, -50, 22 - sway * 6, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // 鳞纹
+  ctx.strokeStyle = P.scale;
+  ctx.lineWidth = 1.1;
+  ctx.globalAlpha = 0.75;
+  for (let r = 0; r < 4; r++) {
+    for (let c = -2; c <= 2; c++) {
+      const yy = -14 - r * 13;
+      const xx = c * 9 + (r % 2 ? 4.5 : 0);
+      ctx.beginPath();
+      ctx.arc(xx, yy, 4.6, 0.12 * Math.PI, 0.88 * Math.PI);
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  // 腰带 + 玉扣
+  oRR(ctx, -22, -40, 44, 7, 3, P.trim, INK, 1.1);
+  oCircle(ctx, 0, -36.5, 3.4, '#FFF3C4', INK, 1);
+
+  // 领口交领
+  ctx.strokeStyle = P.trim;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(-6, -66);
+  ctx.lineTo(0, -52);
+  ctx.lineTo(6, -66);
+  ctx.stroke();
+
+  // 袖 + 手（拱手）
+  for (const sd of [-1, 1]) {
+    ctx.save();
+    ctx.translate(sd * 17, -52);
+    ctx.rotate(sd * 0.5);
+    oRR(ctx, -5, -4, 10, 22, 5, P.robe2, INK, 1.2);
+    ctx.restore();
+  }
+  oCircle(ctx, 0, -34, 5.2, '#F6D8B4', INK, 1.1);
+
+  // 头（龙首）
+  ctx.save();
+  ctx.translate(0, -72);
+  ctx.rotate(sway * 0.8);
+  // 角（鹿角状龙角）
+  ctx.strokeStyle = P.horn;
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  for (const sd of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(sd * 7, -8);
+    ctx.quadraticCurveTo(sd * 12, -20, sd * 9, -27);
+    ctx.moveTo(sd * 10, -18);
+    ctx.quadraticCurveTo(sd * 16, -21, sd * 17, -25);
+    ctx.stroke();
+  }
+  // 头骨 + 长吻
+  sph(ctx, 0, 0, 12, 10.5, P.scale, P.robe, P.robe2, INK, 1.5);
+  sph(ctx, 3, 4.5, 10.5, 6.2, P.scale, P.robe, P.robe2, INK, 1.3);
+  // 鼻孔
+  ctx.fillStyle = INK;
+  ctx.beginPath();
+  ctx.arc(8.5, 3.5, 1.1, 0, TAU);
+  ctx.arc(11.5, 3.5, 1.1, 0, TAU);
+  ctx.fill();
+  // 眼（金瞳）
+  oCircle(ctx, -1, -2.5, 3.4, '#FFF7E0', INK, 1.2);
+  ctx.fillStyle = '#E8A020';
+  ctx.beginPath();
+  ctx.arc(-0.6, -2.4, 1.9, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = INK;
+  ctx.beginPath();
+  ctx.arc(-0.4, -2.4, 0.9, 0, TAU);
+  ctx.fill();
+  // 眉（白长眉）
+  ctx.strokeStyle = P.beard;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-6, -7);
+  ctx.quadraticCurveTo(-1, -11, 5, -8);
+  ctx.stroke();
+  // 长须（飘动）
+  const wv = Math.sin(t * 2 + phase) * 2.2;
+  ctx.strokeStyle = P.beard;
+  ctx.lineWidth = 1.8;
+  for (let i = -1; i <= 1; i++) {
+    ctx.beginPath();
+    ctx.moveTo(4 + i * 4, 8);
+    ctx.quadraticCurveTo(6 + i * 5 + wv, 20, 2 + i * 6 + wv * 1.6, 32);
+    ctx.stroke();
+  }
+  // 两根龙须（长而弯）
+  ctx.strokeStyle = P.trim;
+  ctx.lineWidth = 1.6;
+  for (const sd of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(sd * 12, 2);
+    ctx.quadraticCurveTo(sd * 22 + wv, -2 + sd * 2, sd * 26 + wv * 1.4, 8);
+    ctx.stroke();
+  }
+  // 王冠
+  ctx.fillStyle = P.trim;
+  ctx.beginPath();
+  ctx.moveTo(-10, -8.5);
+  ctx.lineTo(-8, -17);
+  ctx.lineTo(-3, -12);
+  ctx.lineTo(0, -19);
+  ctx.lineTo(3, -12);
+  ctx.lineTo(8, -17);
+  ctx.lineTo(10, -8.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  oCircle(ctx, 0, -13, 2.2, '#E4572E', INK, 1);
+  ctx.restore();
+
+  ctx.restore();
+}
+
+export { drawWoodcutterArt, drawSageArt, drawDragonKingArt, DRAGON_PAL };

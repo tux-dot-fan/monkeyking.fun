@@ -378,8 +378,19 @@ class Game {
     this.audio.sfx('ui');
   }
 
+  /* 攻击键文案跟形态走：石猴/寻道者 = 出拳，拿到金箍棒之后 = 挥棒 */
+  applyAttackLabels() {
+    const lv = LEVELS[this.levelIndex] || LEVELS[0];
+    const has = !!(lv.form && lv.form.staff);
+    const k = has ? '.staff' : '.fist';
+    for (const el of document.querySelectorAll('[data-i18n="ctrl.attack"]')) el.textContent = t('ctrl.attack' + k);
+    for (const el of document.querySelectorAll('[data-i18n="pad.attack"]')) el.textContent = t('pad.attack' + k);
+    for (const el of document.querySelectorAll('[data-i18n="tips.keyboard"]')) el.textContent = t('tips.keyboard' + k);
+  }
+
   applyLang() {
     applyDom();
+    this.applyAttackLabels();
     this.el.btnLang.textContent = t('btn.lang');
     this.el.btnLang.title = t('btn.langTitle');
     this.el.btnLangTitle.textContent = t('btn.lang');
@@ -464,6 +475,7 @@ class Game {
     this.lastStats = null;
     this.acc = 0;
     this.state = 'play';
+    this.applyAttackLabels();
     this.el.btnPause.textContent = t('btn.pause');
     this.showScreen(null);
     this.refreshTitle();

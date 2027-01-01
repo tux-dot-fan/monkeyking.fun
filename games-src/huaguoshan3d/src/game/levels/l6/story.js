@@ -1,4 +1,4 @@
-// 3-1 · 东海龙宫
+// 3-1 · 东海龙宫（序幕 2 幕 + 结局幕 1 幕）
 export const INTRO = [
   {
     scene: 'learn',
@@ -18,4 +18,13 @@ export const INTRO = [
   },
 ];
 
-export const OUTRO = [];
+export const OUTRO = [
+  {
+    scene: 'staff',
+    title: { zh: '第三回 · 一 · 定海神针', en: 'Ch.3 · I · The Pillar of the Sea' },
+    text: {
+      zh: '龙王引悟空到海藏深处，只见一根铁柱子，斗来粗、二丈余长。悟空道：「忒粗忒长了些，再短细些方可用。」那铁柱便短了几丈、细了几围，缩成一根碗口粗细的铁棒，中间乌铁，两头金箍，上刻「如意金箍棒，重一万三千五百斤」。',
+      en: 'The Dragon King led Wukong deep into the treasury, where stood an iron pillar, a fathom thick and twenty feet tall. "Too thick, too long," said Wukong. "A little shorter, a little thinner, and it will do." The pillar shrank to the width of a bowl — black iron between two golden bands, engraved: the Ruyi Jingu Bang, weighing thirteen thousand five hundred catties.',
+    },
+  },
+];
