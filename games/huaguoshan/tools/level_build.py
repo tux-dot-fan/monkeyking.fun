@@ -771,6 +771,21 @@ LEVELS_META = [
      'theme': 'rulai', 'rank': [77900, 48800, 31300], 'reward': ['item.rocfather'],
      'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
               'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l84', 'chapter': 'ch78', 'goalKind': 'cage', 'hero': 'wukong',
+     'name': {'zh': '78-1 · 比丘国', 'en': '78-1 · Biqiu Kingdom'},
+     'theme': 'biqiu', 'rank': [79100, 49600, 31900], 'reward': ['item.cagelock'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l85', 'chapter': 'ch79', 'goalKind': 'deer', 'hero': 'wukong',
+     'name': {'zh': '79-1 · 清华洞', 'en': '79-1 · Qinghua Cave'},
+     'theme': 'qinghua', 'rank': [80300, 50400, 32500], 'reward': ['item.deerhorn'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l86', 'chapter': 'ch82', 'goalKind': 'rat', 'hero': 'wukong',
+     'name': {'zh': '82-1 · 无底洞', 'en': '82-1 · The Bottomless Cave'},
+     'theme': 'wudi', 'rank': [82500, 51800, 33500], 'reward': ['item.ratpearl'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
 # ---- 支线（唐僧前传，可跳过、随时可回头打，不进主线顺序）----
     {'id': 's1', 'chapter': 'side', 'side': True, 'goalKind': 'market', 'hero': 'guanyin',
      'name': {'zh': '支线 1 · 观音寻人', 'en': 'Side 1 · Guanyin Seeks the Pilgrim'},
@@ -5389,8 +5404,131 @@ def build_l83():
     return L
 
 
+def build_l84():
+    """78-1 · 比丘国（第78回） —— 202 格大关"""
+    L = Level(202)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n比丘国鹅笼', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 201, 13)
+    _fill(L, 109, 188, 12, 4)
+    npc(L, 111, 12, 'tudi', '这比丘国国王被美色迷了心，要取一千一百一十一个鹅笼小儿的心肝做药引。那国丈是个白鹿精。', 'The King of Biqiu is bewitched; he means to take the hearts of eleven hundred and eleven children in goose-cages for a medicine. The royal father-in-law is a white deer.')
+    L.ent('peach', 185, 12); L.ent('peach', 186, 12)
+    L.plat(183, 10, 4); L.ent('jade', 184, 8)
+    L.ent('checkpoint', 192, 12)
+    L.ent('heart', 189, 9)
+    sign(L, 194, 12, '比丘国 · 鹅笼阵', 'Biqiu Kingdom · The Cages')
+    L.ent('goal', 198, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 201, 12)
+    return L
+
+
+def build_l85():
+    """79-1 · 清华洞（第79回） —— 204 格大关"""
+    L = Level(204)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n清华洞白鹿', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 203, 13)
+    _fill(L, 109, 190, 12, 4)
+    npc(L, 111, 12, 'tudi', '国丈逃回柳林坡清华洞。那国丈原是南极寿星的坐骑白鹿；美后是九尾狐狸。', 'The royal father-in-law has fled to Qinghua Cave on Willow Slope. He is the white deer that carries the Star of Longevity; the queen is a nine-tailed fox.')
+    L.ent('peach', 187, 12); L.ent('peach', 188, 12)
+    L.plat(185, 10, 4); L.ent('jade', 186, 8)
+    L.ent('checkpoint', 194, 12)
+    L.ent('heart', 191, 9)
+    sign(L, 196, 12, '清华洞', 'Qinghua Cave')
+    L.ent('goal', 200, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 203, 12)
+    return L
+
+
+def build_l86():
+    """82-1 · 无底洞（第82回） —— 206 格大关"""
+    L = Level(206)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n无底洞鼠精', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 205, 13)
+    _fill(L, 109, 192, 12, 4)
+    npc(L, 111, 12, 'tudi', '陷空山无底洞里有个金鼻白毛老鼠精，摄了唐僧要成亲。洞里供着「尊父李天王、尊兄哪吒」的牌位。', "In the Bottomless Cave of Sunk-Empty Mountain dwells a golden-nosed white mouse spirit who has carried off Sanzang to marry him. On her altar stand tablets to 'Father Li Tianwang' and 'Brother Nezha'.")
+    L.ent('peach', 189, 12); L.ent('peach', 190, 12)
+    L.plat(187, 10, 4); L.ent('jade', 188, 8)
+    L.ent('checkpoint', 196, 12)
+    L.ent('heart', 193, 9)
+    sign(L, 198, 12, '陷空山 · 无底洞', 'Sunk-Empty Mountain · The Bottomless Cave')
+    L.ent('goal', 202, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 205, 12)
+    return L
+
+
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_l45, build_l46, build_l47, build_l48, build_l49, build_l50, build_l51, build_l52, build_l53, build_l54, build_l55, build_l56, build_l57, build_l58, build_l59, build_l60, build_l61, build_l62, build_l63, build_l64, build_l65, build_l66, build_l67, build_l68, build_l69, build_l70, build_l71, build_l72, build_l73, build_l74, build_l75, build_l76, build_l77, build_l78, build_l79, build_l80, build_l81, build_l82, build_l83, build_s1, build_s2, build_s3, build_s4, build_s5]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_l45, build_l46, build_l47, build_l48, build_l49, build_l50, build_l51, build_l52, build_l53, build_l54, build_l55, build_l56, build_l57, build_l58, build_l59, build_l60, build_l61, build_l62, build_l63, build_l64, build_l65, build_l66, build_l67, build_l68, build_l69, build_l70, build_l71, build_l72, build_l73, build_l74, build_l75, build_l76, build_l77, build_l78, build_l79, build_l80, build_l81, build_l82, build_l83, build_l84, build_l85, build_l86, build_s1, build_s2, build_s3, build_s4, build_s5]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()
