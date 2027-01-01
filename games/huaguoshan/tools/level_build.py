@@ -431,6 +431,16 @@ LEVELS_META = [
      'theme': 'furnace', 'rank': [8400, 5900, 3700], 'reward': ['item.eyes'],
      'form': {'id': 'armor', 'armor': True, 'staff': True, 'cloud': True,
               'name': {'zh': '齐天大圣', 'en': 'Great Sage Equal to Heaven'}}},
+    {'id': 'l16', 'chapter': 'ch6', 'goalKind': 'hall',
+     'name': {'zh': '6-1 · 大闹天宫', 'en': '6-1 · Havoc in Heaven'},
+     'theme': 'lingxiao', 'rank': [8600, 6000, 3800], 'reward': [],
+     'form': {'id': 'armor', 'armor': True, 'staff': True, 'cloud': True, 'eyes': True,
+              'name': {'zh': '齐天大圣', 'en': 'Great Sage Equal to Heaven'}}},
+    {'id': 'l17', 'chapter': 'ch6', 'goalKind': 'palm',
+     'name': {'zh': '6-2 · 五行山', 'en': '6-2 · The Five-Element Mountain'},
+     'theme': 'palm', 'rank': [9400, 6500, 4000], 'reward': ['item.seal'],
+     'form': {'id': 'armor', 'armor': True, 'staff': True, 'cloud': True, 'eyes': True,
+              'name': {'zh': '齐天大圣', 'en': 'Great Sage Equal to Heaven'}}},
 ]
 
 
@@ -857,8 +867,116 @@ def build_l15():
     return L
 
 
+def build_l16():
+    L = Level(100)
+    # A 兜率宫外
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\n打退雷将', 'J = swing the staff\nagainst the thunder generals')
+    L.ent('flyer', 7, 10)
+    L.ent('crate', 10, 13)
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('bamboo', 15, 13)
+    L.ent('walker', 17, 13)
+    # B 云隙一跳
+    L.water(19, 22, 16)
+    L.plat(20, 12, 3); L.ent('jade', 21, 10)
+    # C 通明殿外廊
+    L.ground(23, 40, 13)
+    L.ent('flyer', 26, 9)
+    L.ent('walker', 29, 12)
+    L.ent('crate', 31, 12)
+    L.spikes(33, 12, 1)
+    L.ent('walker', 36, 12)
+    L.plat(37, 11, 3); L.ent('peach', 38, 9)
+    L.ent('checkpoint', 39, 12)
+    L.ent('bamboo', 25, 12)
+    # D 云隙二段
+    L.water(41, 46, 16)
+    L.plat(42, 11, 3); L.ent('peach', 43, 9)
+    L.plat(45, 10, 3); L.ent('jade', 46, 8)
+    # E 三十六雷将
+    L.ground(47, 66, 12)
+    L.ent('walker', 50, 11)
+    L.ent('flyer', 53, 9)
+    L.spikes(56, 11, 1)
+    L.ent('walker', 59, 11)
+    L.ent('crate', 49, 11)
+    L.plat(62, 10, 3); L.ent('peach', 63, 8)
+    L.ent('checkpoint', 66, 11)
+    L.ent('bamboo', 52, 11); L.ent('bamboo', 60, 11)
+    # F 云隙三段
+    L.water(67, 71, 16)
+    L.plat(68, 11, 3); L.ent('peach', 69, 9)
+    # G 通明殿门
+    L.ground(72, 99, 13)
+    L.ent('heart', 76, 11)
+    npc(L, 80, 12, 'laozi', '这猴头打出来了！快去请西天如来佛祖！', 'The ape is loose! Send for the Tathagata of the West at once!')
+    L.ent('peach', 84, 12); L.ent('peach', 85, 12)
+    L.ent('crate', 87, 12)
+    sign(L, 89, 12, '通明殿', 'Bright Hall')
+    L.ent('goal', 94, 12)
+    L.ent('tree', 74, 12); L.ent('tree', 97, 12)
+    L.ent('bamboo', 82, 12); L.ent('bamboo', 95, 12)
+    return L
+
+
+def build_l17():
+    L = Level(100)
+    # A 西天门外
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\n打散雷丸', 'J = swing the staff\nagainst the thunder balls')
+    L.ent('flyer', 7, 10)
+    L.ent('crate', 10, 13)
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('bamboo', 15, 13)
+    L.ent('walker', 17, 13)
+    # B 云隙一跳
+    L.water(19, 22, 16)
+    L.plat(20, 12, 3); L.ent('jade', 21, 10)
+    # C 掌中云路
+    L.ground(23, 40, 13)
+    L.ent('flyer', 26, 9)
+    L.ent('walker', 29, 12)
+    L.ent('crate', 31, 12)
+    L.spikes(33, 12, 1)
+    L.ent('walker', 36, 12)
+    L.plat(37, 11, 3); L.ent('peach', 38, 9)
+    L.ent('checkpoint', 39, 12)
+    L.ent('bamboo', 25, 12)
+    # D 云隙二段
+    L.water(41, 46, 16)
+    L.plat(42, 11, 3); L.ent('peach', 43, 9)
+    L.plat(45, 10, 3); L.ent('jade', 46, 8)
+    # E 肉红柱子间
+    L.ground(47, 66, 12)
+    L.ent('walker', 50, 11)
+    L.ent('flyer', 53, 9)
+    L.spikes(56, 11, 1)
+    L.ent('walker', 59, 11)
+    L.ent('crate', 49, 11)
+    L.plat(62, 10, 3); L.ent('peach', 63, 8)
+    L.ent('checkpoint', 66, 11)
+    L.ent('bamboo', 52, 11); L.ent('bamboo', 60, 11)
+    # F 云隙三段
+    L.water(67, 71, 16)
+    L.plat(68, 11, 3); L.ent('peach', 69, 9)
+    # G 如来掌心
+    L.ground(72, 99, 13)
+    L.ent('heart', 76, 11)
+    npc(L, 80, 12, 'rulai', '你若有本事，一筋斗翻出我这手掌，便算你赢。', 'If you can somersault clear of my palm, you win the wager.')
+    L.ent('peach', 84, 12); L.ent('peach', 85, 12)
+    L.ent('crate', 87, 12)
+    sign(L, 89, 12, '掌中世界', 'The Palm')
+    L.ent('goal', 94, 12)
+    L.ent('tree', 74, 12); L.ent('tree', 97, 12)
+    L.ent('bamboo', 82, 12); L.ent('bamboo', 95, 12)
+    return L
+
+
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()
