@@ -681,6 +681,21 @@ LEVELS_META = [
      'theme': 'zhenjia', 'rank': [52400, 33200, 20600], 'reward': ['item.sixear'],
      'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
               'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l66', 'chapter': 'ch59', 'goalKind': 'flame', 'hero': 'wukong',
+     'name': {'zh': '59-1 · 火焰山', 'en': '59-1 · Flaming Mountain'},
+     'theme': 'huoyanshan', 'rank': [53900, 34100, 21200], 'reward': ['item.hotstone'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l67', 'chapter': 'ch60', 'goalKind': 'fan', 'hero': 'wukong',
+     'name': {'zh': '60-1 · 一调芭蕉扇', 'en': '60-1 · The Plantain Fan'},
+     'theme': 'bajiao', 'rank': [55400, 35000, 21800], 'reward': ['item.fakefan'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l68', 'chapter': 'ch61', 'goalKind': 'oxking', 'hero': 'wukong',
+     'name': {'zh': '61-1 · 三调芭蕉扇', 'en': '61-1 · The Bull Demon King'},
+     'theme': 'niumo', 'rank': [56900, 35900, 22400], 'reward': ['item.realfan'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
 # ---- 支线（唐僧前传，可跳过、随时可回头打，不进主线顺序）----
     {'id': 's1', 'chapter': 'side', 'side': True, 'goalKind': 'market', 'hero': 'guanyin',
      'name': {'zh': '支线 1 · 观音寻人', 'en': 'Side 1 · Guanyin Seeks the Pilgrim'},
@@ -4561,8 +4576,131 @@ def build_l65():
     return L
 
 
+def build_l66():
+    """59-1 · 火焰山（第59回） —— 168 格大关"""
+    L = Level(168)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n八百里火焰', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 167, 13)
+    _fill(L, 109, 154, 12, 4)
+    npc(L, 111, 12, 'tudi', '前头就是火焰山，八百里火焰，寸草不生。要过此山，须借铁扇仙的芭蕉扇。', "Ahead lies Flaming Mountain — eight hundred li of fire, not a blade of grass. To pass you must borrow the Iron Fan Immortal's plantain fan.")
+    L.ent('peach', 151, 12); L.ent('peach', 152, 12)
+    L.plat(149, 10, 4); L.ent('jade', 150, 8)
+    L.ent('checkpoint', 158, 12)
+    L.ent('heart', 155, 9)
+    sign(L, 160, 12, '火焰山', 'Flaming Mountain')
+    L.ent('goal', 164, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 167, 12)
+    return L
+
+
+def build_l67():
+    """60-1 · 一调芭蕉扇（第60回） —— 170 格大关"""
+    L = Level(170)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n翠云山芭蕉洞', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 169, 13)
+    _fill(L, 109, 156, 12, 4)
+    npc(L, 111, 12, 'tudi', '翠云山芭蕉洞里住着罗刹女，就是铁扇公主。她是红孩儿的母亲，记恨你当年之事。', 'In the Banana Cave of Cuiyun Mountain dwells Rakshasi, the Iron Fan Princess — mother of the Red Boy, and she bears you a grudge.')
+    L.ent('peach', 153, 12); L.ent('peach', 154, 12)
+    L.plat(151, 10, 4); L.ent('jade', 152, 8)
+    L.ent('checkpoint', 160, 12)
+    L.ent('heart', 157, 9)
+    sign(L, 162, 12, '翠云山 · 芭蕉洞', 'Cuiyun Mountain · The Banana Cave')
+    L.ent('goal', 166, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 169, 12)
+    return L
+
+
+def build_l68():
+    """61-1 · 三调芭蕉扇（第61回） —— 172 格大关"""
+    L = Level(172)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n牛魔王现原形', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 171, 13)
+    _fill(L, 109, 158, 12, 4)
+    npc(L, 111, 12, 'tudi', '罗刹女的丈夫是牛魔王。哪吒太子与托塔天王前来助战，他才肯服软交出真扇。', "Rakshasi's husband is the Bull Demon King. Only when Prince Nezha and the Pagoda-Bearing King come to your aid will he yield up the true fan.")
+    L.ent('peach', 155, 12); L.ent('peach', 156, 12)
+    L.plat(153, 10, 4); L.ent('jade', 154, 8)
+    L.ent('checkpoint', 162, 12)
+    L.ent('heart', 159, 9)
+    sign(L, 164, 12, '积雷山 · 摩云洞', 'Jilei Mountain · Moyun Cave')
+    L.ent('goal', 168, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 171, 12)
+    return L
+
+
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_l45, build_l46, build_l47, build_l48, build_l49, build_l50, build_l51, build_l52, build_l53, build_l54, build_l55, build_l56, build_l57, build_l58, build_l59, build_l60, build_l61, build_l62, build_l63, build_l64, build_l65, build_s1, build_s2, build_s3, build_s4, build_s5]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_l45, build_l46, build_l47, build_l48, build_l49, build_l50, build_l51, build_l52, build_l53, build_l54, build_l55, build_l56, build_l57, build_l58, build_l59, build_l60, build_l61, build_l62, build_l63, build_l64, build_l65, build_l66, build_l67, build_l68, build_s1, build_s2, build_s3, build_s4, build_s5]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()
