@@ -77,7 +77,7 @@ let autoSpin = false;
 
 const loader = new GLTFLoader();
 loader.load(
-  `${(import.meta as any).env?.BASE_URL ?? '/'}models/wukong-rig.glb`,
+  `${(import.meta as any).env?.BASE_URL ?? '/'}models/wukong-rig.glb?v=7a819bc`,
   (gltf) => {
     model = gltf.scene;
     model.traverse((o: any) => {

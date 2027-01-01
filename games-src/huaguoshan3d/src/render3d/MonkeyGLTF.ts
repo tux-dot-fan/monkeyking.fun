@@ -46,7 +46,7 @@ export class MonkeyModel {
     const base = (import.meta as any).env?.BASE_URL ?? '/';
     const loader = new GLTFLoader();
     loader.load(
-      url ?? `${base}models/wukong-rig.glb`,
+      url ?? `${base}models/wukong-rig.glb?v=7a819bc`,
       (gltf) => this.onLoad(gltf),
       undefined,
       (e) => console.warn('[MonkeyGLTF] 加载失败', e),
