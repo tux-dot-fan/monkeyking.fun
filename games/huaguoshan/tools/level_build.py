@@ -396,6 +396,11 @@ LEVELS_META = [
      'theme': 'huaguo', 'rank': [4200, 3000, 2000], 'reward': [],
      'form': {'id': 'armor', 'armor': True, 'staff': True, 'cloud': True,
               'name': {'zh': '美猴王', 'en': 'Handsome Monkey King'}}},
+    {'id': 'l9', 'chapter': 'ch3', 'goalKind': 'ledger',
+     'name': {'zh': '3-4 · 大闹地府', 'en': '3-4 · Havoc in the Underworld'},
+     'theme': 'underworld', 'rank': [6200, 4400, 2900], 'reward': [],
+     'form': {'id': 'armor', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
 ]
 
 
@@ -446,8 +451,61 @@ def build_l8():
     return L
 
 
+def build_l9():
+    L = Level(100)
+    # A 鬼门关外
+    L.ground(0, 16, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\n打退鬼卒', 'J = swing the staff\nagainst the ghost guard')
+    npc(L, 6, 13, 'oxhead', '孙悟空！你的阳寿到了，快跟我们走！', 'Sun Wukong! Your years are up — come with us!')
+    L.ent('peach', 9, 12); L.ent('peach', 10, 12)
+    L.ent('crate', 8, 13)
+    L.ent('walker', 13, 13)
+    # B 黄泉路
+    L.water(17, 19, 16)
+    L.plat(18, 12, 2)
+    L.ground(20, 38, 13)
+    L.ent('flyer', 22, 10)
+    L.ent('walker', 25, 12)
+    L.spikes(28, 12, 1)
+    L.ent('walker', 31, 12)
+    L.plat(33, 11, 3); L.ent('jade', 34, 9)
+    L.ent('checkpoint', 36, 12)
+    L.ent('peach', 37, 12)
+    # C 忘川一段（桥板）
+    L.water(39, 45, 16)
+    L.plat(40, 11, 3); L.ent('peach', 41, 9)
+    L.plat(44, 11, 3); L.ent('jade', 45, 9)
+    # D 奈何桥
+    L.ground(46, 64, 12)
+    L.ent('walker', 50, 11)
+    L.ent('flyer', 54, 9)
+    L.spikes(56, 11, 1)
+    L.ent('walker', 58, 11)
+    L.plat(60, 10, 3); L.ent('peach', 61, 8)
+    L.ent('checkpoint', 63, 11)
+    # E 忘川二段
+    L.water(65, 70, 16)
+    L.plat(66, 11, 3); L.ent('peach', 67, 9)
+    L.plat(69, 10, 3); L.ent('jade', 70, 8)
+    # F 森罗殿前
+    L.ground(71, 99, 13)
+    L.ent('flyer', 75, 9)
+    L.ent('crate', 77, 12)
+    npc(L, 80, 12, 'horseface', '大圣饶命！小的只是奉命行事……', 'Spare us, Great Sage! We were only following orders…')
+    L.ent('checkpoint', 84, 12)
+    npc(L, 86, 12, 'yama', '大圣息怒，生死簿在此，任凭大圣发落。', 'Calm yourself, Great Sage. The Register of Life and Death is yours to do with as you please.')
+    L.ent('heart', 89, 11)
+    L.ent('peach', 91, 12); L.ent('peach', 92, 12)
+    sign(L, 90, 12, '森罗殿', 'Hall of Yama')
+    L.ent('goal', 95, 12)
+    L.ent('tree', 73, 12); L.ent('bamboo', 76, 12); L.ent('rock', 97, 12)
+    L.ent('bamboo', 48, 11); L.ent('tree', 97, 12)
+    return L
+
+
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()
