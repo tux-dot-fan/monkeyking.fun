@@ -636,6 +636,21 @@ LEVELS_META = [
      'theme': 'yulan', 'rank': [39000, 25100, 15200], 'reward': ['item.basket'],
      'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
               'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l57', 'chapter': 'ch50', 'goalKind': 'cave', 'hero': 'wukong',
+     'name': {'zh': '50-1 · 金兜山', 'en': '50-1 · Jindou Mountain'},
+     'theme': 'jindou', 'rank': [40400, 26000, 15800], 'reward': ['item.brocadevest'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l58', 'chapter': 'ch51', 'goalKind': 'bracelet', 'hero': 'wukong',
+     'name': {'zh': '51-1 · 金刚琢', 'en': '51-1 · The White Circlet'},
+     'theme': 'jingang', 'rank': [41900, 26900, 16400], 'reward': ['item.circlet'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l59', 'chapter': 'ch52', 'goalKind': 'ox', 'hero': 'wukong',
+     'name': {'zh': '52-1 · 老君收青牛', 'en': '52-1 · Lord Lao Takes the Ox'},
+     'theme': 'qingniu', 'rank': [43400, 27800, 17000], 'reward': ['item.oxhorn'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
 # ---- 支线（唐僧前传，可跳过、随时可回头打，不进主线顺序）----
     {'id': 's1', 'chapter': 'side', 'side': True, 'goalKind': 'market', 'hero': 'guanyin',
      'name': {'zh': '支线 1 · 观音寻人', 'en': 'Side 1 · Guanyin Seeks the Pilgrim'},
@@ -4147,8 +4162,131 @@ def build_l56():
     return L
 
 
+def build_l57():
+    """50-1 · 金兜山（第50回） —— 154 格大关"""
+    L = Level(154)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n金兜山上石屋', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 153, 13)
+    _fill(L, 109, 140, 12, 4)
+    npc(L, 111, 12, 'tudi', '金兜山金兜洞里有个独角兕大王。八戒沙僧穿了人家的纳锦背心，被吊在洞里了。', 'In the Jindou Cave of Jindou Mountain dwells the Great King Unicorn-Spike. Bajie and Sha Seng put on a brocade vest left out for them, and now they hang inside.')
+    L.ent('peach', 137, 12); L.ent('peach', 138, 12)
+    L.plat(135, 10, 4); L.ent('jade', 136, 8)
+    L.ent('checkpoint', 144, 12)
+    L.ent('heart', 141, 9)
+    sign(L, 146, 12, '金兜山 · 金兜洞', 'Jindou Mountain · Jindou Cave')
+    L.ent('goal', 150, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 153, 12)
+    return L
+
+
+def build_l58():
+    """51-1 · 金刚琢（第51回） —— 156 格大关"""
+    L = Level(156)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n金箍棒被套走了', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 155, 13)
+    _fill(L, 109, 142, 12, 4)
+    npc(L, 111, 12, 'tudi', '那妖王有个白森森的金刚琢，抛起来能套万物——你的金箍棒也被他套去了。天兵、火德、水德皆无功。', "The demon king owns a white gleaming circlet that catches all things when thrown — and it has taken your staff. Heaven's soldiers, the Fire Lord and the Water Lord have all failed.")
+    L.ent('peach', 139, 12); L.ent('peach', 140, 12)
+    L.plat(137, 10, 4); L.ent('jade', 138, 8)
+    L.ent('checkpoint', 146, 12)
+    L.ent('heart', 143, 9)
+    sign(L, 148, 12, '金兜洞 · 金刚琢', 'Jindou Cave · The White Circlet')
+    L.ent('goal', 152, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 155, 12)
+    return L
+
+
+def build_l59():
+    """52-1 · 老君收青牛（第52回） —— 158 格大关"""
+    L = Level(158)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n离恨天寻主人公', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 157, 13)
+    _fill(L, 109, 144, 12, 4)
+    npc(L, 111, 12, 'tudi', '如来只暗示：离恨天，太上老君。那独角兕大王，原是老君坐下的青牛。', "The Buddha only hinted: the Tushita Heaven, the Most High Lord Lao. That unicorn-spike king was Lord Lao's own green ox.")
+    L.ent('peach', 141, 12); L.ent('peach', 142, 12)
+    L.plat(139, 10, 4); L.ent('jade', 140, 8)
+    L.ent('checkpoint', 148, 12)
+    L.ent('heart', 145, 9)
+    sign(L, 150, 12, '离恨天 · 收青牛', 'Tushita Heaven · The Green Ox')
+    L.ent('goal', 154, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 157, 12)
+    return L
+
+
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_l45, build_l46, build_l47, build_l48, build_l49, build_l50, build_l51, build_l52, build_l53, build_l54, build_l55, build_l56, build_s1, build_s2, build_s3, build_s4, build_s5]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_l45, build_l46, build_l47, build_l48, build_l49, build_l50, build_l51, build_l52, build_l53, build_l54, build_l55, build_l56, build_l57, build_l58, build_l59, build_s1, build_s2, build_s3, build_s4, build_s5]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()
