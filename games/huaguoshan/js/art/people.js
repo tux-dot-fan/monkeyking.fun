@@ -1168,4 +1168,112 @@ function drawYamaArt(ctx, x, feetY, t, phase) {
   ctx.restore();
 }
 
-export { drawWoodcutterArt, drawSageArt, drawDragonKingArt, DRAGON_PAL, drawDemonKingArt, DEMON_KINGS, drawGhostArt, drawOxHeadArt, drawHorseFaceArt, drawYamaArt };
+
+/* ============================================================
+   天宫角色（第四回 · 官封弼马温）
+   taibai 太白金星 / officer 御马监监丞
+   ============================================================ */
+function drawTaibaiArt(ctx, x, feetY, t, phase) {
+  const bob = Math.sin(t * 1.1 + phase) * 1.5;
+  ctx.save();
+  ctx.translate(x, feetY);
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.beginPath(); ctx.ellipse(0, 1, 20, 5.4, 0, 0, TAU); ctx.fill();
+  ctx.translate(0, bob);
+  // 白鹤氅
+  const rg = ctx.createLinearGradient(-20, -74, 20, 0);
+  rg.addColorStop(0, '#F2EFE2'); rg.addColorStop(1, '#C8C2AE');
+  ctx.fillStyle = rg;
+  ctx.beginPath();
+  ctx.moveTo(-22, 0); ctx.quadraticCurveTo(-24, -48, -12, -68);
+  ctx.lineTo(12, -68); ctx.quadraticCurveTo(24, -48, 22, 0);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke();
+  // 云纹边 + 玉带
+  ctx.strokeStyle = '#8FB6C8'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-11, -64); ctx.lineTo(-2, -44); ctx.lineTo(11, -64); ctx.stroke();
+  oRR(ctx, -21, -36, 42, 7, 3, '#5A7A8E', INK, 1.1);
+  oCircle(ctx, 0, -32.5, 3.2, '#E8E0B8', INK, 1);
+  // 袖 + 拂尘
+  const sw = Math.sin(t * 1.8 + phase) * 4;
+  ctx.save();
+  ctx.translate(15, -42); ctx.rotate(0.5);
+  oRR(ctx, -5, -3, 10, 22, 5, '#E8E4D4', INK, 1.2);
+  ctx.restore();
+  ctx.strokeStyle = '#8A6A3A'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(18, -30); ctx.quadraticCurveTo(30, -46, 34 + sw * 0.4, -62); ctx.stroke();
+  ctx.strokeStyle = '#F6F4EA'; ctx.lineWidth = 1.4;
+  for (let i = -3; i <= 3; i++) {
+    ctx.beginPath();
+    ctx.moveTo(34 + sw * 0.4, -62);
+    ctx.quadraticCurveTo(38 + i * 3 + sw, -70, 36 + i * 4 + sw, -82 + Math.abs(i) * 2);
+    ctx.stroke();
+  }
+  // 头（慈祥老者）
+  sph(ctx, 0, -80, 12, 11.6, '#F6E4C8', '#E0C6A4', '#B89A78', INK, 1.5);
+  // 白发髻 + 发簪
+  ctx.fillStyle = '#F2EFE6';
+  ctx.beginPath(); ctx.ellipse(0, -92, 8.4, 5.4, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.1; ctx.stroke();
+  ctx.strokeStyle = '#C8A050'; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(-10, -93); ctx.lineTo(10, -95); ctx.stroke();
+  // 白须（三缕长髯）
+  ctx.strokeStyle = '#F4F0E6'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  for (let i = -1; i <= 1; i++) {
+    ctx.beginPath();
+    ctx.moveTo(i * 5, -74);
+    ctx.quadraticCurveTo(i * 6 + Math.sin(t * 2 + i) * 2, -56, i * 7 + Math.sin(t * 2 + i + 1) * 3, -36);
+    ctx.stroke();
+  }
+  // 眉 + 眼（笑眼）
+  ctx.strokeStyle = '#F4F0E6'; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.moveTo(-8, -86); ctx.quadraticCurveTo(-4, -89, -1, -86);
+  ctx.moveTo(8, -86); ctx.quadraticCurveTo(4, -89, 1, -86); ctx.stroke();
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(-4.4, -82, 2, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  ctx.beginPath(); ctx.arc(4.4, -82, 2, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  ctx.restore();
+}
+
+function drawStableOfficerArt(ctx, x, feetY, t, phase) {
+  const bob = Math.sin(t * 1.6 + phase) * 1.4;
+  ctx.save();
+  ctx.translate(x, feetY);
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.beginPath(); ctx.ellipse(0, 1, 17, 4.8, 0, 0, TAU); ctx.fill();
+  ctx.translate(0, bob);
+  // 青绿官袍（小吏）
+  const rg = ctx.createLinearGradient(-18, -66, 18, 0);
+  rg.addColorStop(0, '#3E7A6E'); rg.addColorStop(1, '#1E463E');
+  ctx.fillStyle = rg;
+  ctx.beginPath();
+  ctx.moveTo(-19, 0); ctx.quadraticCurveTo(-21, -44, -11, -62);
+  ctx.lineTo(11, -62); ctx.quadraticCurveTo(21, -44, 19, 0);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.stroke();
+  oRR(ctx, -18, -32, 36, 6, 2.6, '#C8A050', INK, 1);
+  // 袖 + 簿册（捧在胸前）
+  oRR(ctx, -14, -46, 28, 20, 3, '#EFE7CE', INK, 1.2);   // 簿
+  ctx.strokeStyle = '#8A6A3A'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(0, -45); ctx.lineTo(0, -27); ctx.stroke();
+  ctx.strokeStyle = '#5A4A3A'; ctx.lineWidth = 1;
+  for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-11, -42 + i * 5); ctx.lineTo(-2, -42 + i * 5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(2, -42 + i * 5); ctx.lineTo(11, -42 + i * 5); ctx.stroke(); }
+  for (const sd of [-1, 1]) oCircle(ctx, sd * 14, -34, 4.4, '#F2D7B4', INK, 1.1);
+  // 头（瘦小、八字须、乌纱帽）
+  sph(ctx, 0, -72, 10.4, 10.2, '#F2DCC0', '#DCC0A0', '#B49A7C', INK, 1.4);
+  ctx.fillStyle = '#20242C';
+  ctx.beginPath();
+  ctx.moveTo(-11, -80); ctx.quadraticCurveTo(0, -92, 11, -80); ctx.lineTo(11, -76); ctx.lineTo(-11, -76); ctx.closePath(); ctx.fill();
+  ctx.fillRect(-16, -80, 5, 3.4); ctx.fillRect(11, -80, 5, 3.4);   // 帽翅
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(-3.6, -73, 1.8, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  ctx.beginPath(); ctx.arc(3.6, -73, 1.8, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  // 八字须
+  ctx.strokeStyle = '#2A2A30'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(-1, -66); ctx.quadraticCurveTo(-6, -66, -8, -63);
+  ctx.moveTo(1, -66); ctx.quadraticCurveTo(6, -66, 8, -63); ctx.stroke();
+  ctx.restore();
+}
+
+export { drawWoodcutterArt, drawSageArt, drawDragonKingArt, DRAGON_PAL, drawDemonKingArt, DEMON_KINGS, drawGhostArt, drawOxHeadArt, drawHorseFaceArt, drawYamaArt, drawTaibaiArt, drawStableOfficerArt };

@@ -10,6 +10,7 @@ import { LEVEL as L6 } from './l6/level.js';
 import { LEVEL as L7 } from './l7/level.js';
 import { LEVEL as L8 } from './l8/level.js';
 import { LEVEL as L9 } from './l9/level.js';
+import { LEVEL as L10 } from './l10/level.js';
 
 import { INTRO as I1, OUTRO as O1 } from './l1/story.js';
 import { INTRO as I2, OUTRO as O2 } from './l2/story.js';
@@ -20,7 +21,8 @@ import { INTRO as I6, OUTRO as O6 } from './l6/story.js';
 import { INTRO as I7, OUTRO as O7 } from './l7/story.js';
 import { INTRO as I8, OUTRO as O8 } from './l8/story.js';
 import { INTRO as I9, OUTRO as O9 } from './l9/story.js';
+import { INTRO as I10, OUTRO as O10 } from './l10/story.js';
 
-export const LEVELS = [L1, L2, L3, L4, L5, L6, L7, L8, L9];
-export const INTROS = [I1, I2, I3, I4, I5, I6, I7, I8, I9];
-export const OUTROS = [O1, O2, O3, O4, O5, O6, O7, O8, O9];
+export const LEVELS = [L1, L2, L3, L4, L5, L6, L7, L8, L9, L10];
+export const INTROS = [I1, I2, I3, I4, I5, I6, I7, I8, I9, I10];
+export const OUTROS = [O1, O2, O3, O4, O5, O6, O7, O8, O9, O10];

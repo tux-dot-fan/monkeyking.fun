@@ -401,6 +401,11 @@ LEVELS_META = [
      'theme': 'underworld', 'rank': [6200, 4400, 2900], 'reward': [],
      'form': {'id': 'armor', 'armor': True, 'staff': True, 'cloud': True,
               'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l10', 'chapter': 'ch4', 'goalKind': 'office',
+     'name': {'zh': '4-1 · 官封弼马温', 'en': '4-1 · Keeper of the Heavenly Stables'},
+     'theme': 'heaven', 'rank': [6400, 4600, 3000], 'reward': ['item.qitian'],
+     'form': {'id': 'armor', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '美猴王', 'en': 'Handsome Monkey King'}}},
 ]
 
 
@@ -504,8 +509,60 @@ def build_l9():
     return L
 
 
+def build_l10():
+    L = Level(100)
+    # A 南天门
+    L.ground(0, 16, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\n驯服天马', 'J = swing the staff\nto tame the steeds')
+    npc(L, 8, 13, 'taibai', '玉帝有旨，招你上天做官，快快随我上界！', 'By decree of the Jade Emperor, you are summoned to heaven to take office. Come!')
+    L.ent('peach', 10, 12); L.ent('peach', 11, 12)
+    L.ent('crate', 12, 13)
+    # B 云海一跳
+    L.water(17, 19, 16)
+    L.plat(18, 12, 2)
+    # C 御马监地界
+    L.ground(20, 38, 13)
+    L.ent('flyer', 23, 9)
+    L.ent('walker', 26, 12)
+    L.spikes(29, 12, 1)
+    L.ent('walker', 32, 12)
+    L.plat(34, 11, 3); L.ent('jade', 35, 9)
+    L.ent('checkpoint', 37, 12)
+    L.ent('peach', 38, 12)
+    # D 云海二段
+    L.water(39, 45, 16)
+    L.plat(40, 11, 3); L.ent('peach', 41, 9)
+    L.plat(44, 11, 3); L.ent('jade', 45, 9)
+    # E 天河牧马
+    L.ground(46, 64, 12)
+    L.ent('walker', 50, 11)
+    L.ent('flyer', 53, 9)
+    L.spikes(55, 11, 1)
+    L.ent('walker', 58, 11)
+    L.plat(60, 10, 3); L.ent('peach', 61, 8)
+    L.ent('checkpoint', 63, 11)
+    # F 云桥
+    L.water(65, 70, 16)
+    L.plat(66, 11, 3); L.ent('peach', 67, 9)
+    L.plat(69, 10, 3); L.ent('jade', 70, 8)
+    # G 御马监衙门
+    L.ground(71, 99, 13)
+    L.ent('crate', 75, 12)
+    npc(L, 78, 12, 'officer', '这「弼马温」……未入流，是顶小顶小的官儿！', 'This "Keeper of the Stables"… is unranked — the very lowest of posts!')
+    L.ent('flyer', 82, 9)
+    L.ent('heart', 85, 11)
+    L.ent('peach', 88, 12); L.ent('peach', 89, 12)
+    sign(L, 90, 12, '御马监', 'The Imperial Stables')
+    L.ent('goal', 94, 12)
+    L.ent('tree', 73, 12); L.ent('bamboo', 81, 12)
+    L.ent('bamboo', 96, 12); L.ent('rock', 97, 12)
+    L.ent('tree', 86, 12)
+    return L
+
+
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()
