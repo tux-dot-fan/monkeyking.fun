@@ -711,6 +711,21 @@ LEVELS_META = [
      'theme': 'erlang', 'rank': [61400, 38600, 24200], 'reward': ['item.shari'],
      'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
               'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l72', 'chapter': 'ch64', 'goalKind': 'poetry', 'hero': 'tangseng',
+     'name': {'zh': '64-1 · 木仙庵', 'en': '64-1 · The Wood Immortals'},
+     'theme': 'muxian', 'rank': [62900, 39500, 24800], 'reward': ['item.poemscroll'],
+     'form': {'id': 'tangseng', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '唐僧 · 三藏', 'en': 'Tang Sanzang'}}},
+    {'id': 'l73', 'chapter': 'ch65', 'goalKind': 'golden', 'hero': 'wukong',
+     'name': {'zh': '65-1 · 小雷音寺', 'en': '65-1 · The Lesser Thunder Monastery'},
+     'theme': 'xiaoleiyin', 'rank': [64400, 40400, 25400], 'reward': ['item.goldnao'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l74', 'chapter': 'ch66', 'goalKind': 'bag', 'hero': 'wukong',
+     'name': {'zh': '66-1 · 弥勒收黄眉', 'en': '66-1 · Maitreya Takes Yellow-Brow'},
+     'theme': 'mile', 'rank': [65900, 41300, 26000], 'reward': ['item.seedbag'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
 # ---- 支线（唐僧前传，可跳过、随时可回头打，不进主线顺序）----
     {'id': 's1', 'chapter': 'side', 'side': True, 'goalKind': 'market', 'hero': 'guanyin',
      'name': {'zh': '支线 1 · 观音寻人', 'en': 'Side 1 · Guanyin Seeks the Pilgrim'},
@@ -4837,8 +4852,131 @@ def build_l71():
     return L
 
 
+def build_l72():
+    """64-1 · 木仙庵（第64回） —— 178 格大关"""
+    L = Level(178)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥九环锡杖\\n八百里荆棘', 'J = swing the nine-ring staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 177, 13)
+    _fill(L, 109, 164, 12, 4)
+    npc(L, 111, 12, 'tudi', '这八百里荆棘岭，路都没了。八戒有力气，叫他筑开路走。岭上那座木仙庵，住着几位吟诗的老者。', "Eight hundred li of thorny ridge — there is no road left. Bajie has the strength; let him clear a path. In the Wood Immortals' Hermitage beyond live several old men who love to trade verses.")
+    L.ent('peach', 161, 12); L.ent('peach', 162, 12)
+    L.plat(159, 10, 4); L.ent('jade', 160, 8)
+    L.ent('checkpoint', 168, 12)
+    L.ent('heart', 165, 9)
+    sign(L, 170, 12, '荆棘岭 · 木仙庵', "Thorn Ridge · The Wood Immortals' Hermitage")
+    L.ent('goal', 174, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 177, 12)
+    return L
+
+
+def build_l73():
+    """65-1 · 小雷音寺（第65回） —— 180 格大关"""
+    L = Level(180)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n雷音寺前', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 179, 13)
+    _fill(L, 109, 166, 12, 4)
+    npc(L, 111, 12, 'tudi', '前面一座寺院，金顶红柱，匾上写着小雷音寺。你一眼就知那佛是假的——但要小心他的金铙。', "A temple stands ahead, gold roof and red pillars, its tablet reading 'Lesser Thunder Monastery'. You can see at once the Buddha is false — but beware his golden cymbals.")
+    L.ent('peach', 163, 12); L.ent('peach', 164, 12)
+    L.plat(161, 10, 4); L.ent('jade', 162, 8)
+    L.ent('checkpoint', 170, 12)
+    L.ent('heart', 167, 9)
+    sign(L, 172, 12, '小雷音寺', 'The Lesser Thunder Monastery')
+    L.ent('goal', 176, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 179, 12)
+    return L
+
+
+def build_l74():
+    """66-1 · 弥勒收黄眉（第66回） —— 182 格大关"""
+    L = Level(182)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n瓜田设局', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 181, 13)
+    _fill(L, 109, 168, 12, 4)
+    npc(L, 111, 12, 'tudi', '弥勒佛祖来了，化作瓜农。那黄眉大王原是他座下司磬的童儿，偷了人种袋与狼牙棒下界。', 'Maitreya has come, dressed as a melon grower. That Yellow-Brow King was his own bell-keeper, who stole the seed bag and the wolf-tooth club and came down here.')
+    L.ent('peach', 165, 12); L.ent('peach', 166, 12)
+    L.plat(163, 10, 4); L.ent('jade', 164, 8)
+    L.ent('checkpoint', 172, 12)
+    L.ent('heart', 169, 9)
+    sign(L, 174, 12, '瓜田 · 收黄眉', 'The Melon Field · Yellow-Brow Taken')
+    L.ent('goal', 178, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 181, 12)
+    return L
+
+
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_l45, build_l46, build_l47, build_l48, build_l49, build_l50, build_l51, build_l52, build_l53, build_l54, build_l55, build_l56, build_l57, build_l58, build_l59, build_l60, build_l61, build_l62, build_l63, build_l64, build_l65, build_l66, build_l67, build_l68, build_l69, build_l70, build_l71, build_s1, build_s2, build_s3, build_s4, build_s5]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_l45, build_l46, build_l47, build_l48, build_l49, build_l50, build_l51, build_l52, build_l53, build_l54, build_l55, build_l56, build_l57, build_l58, build_l59, build_l60, build_l61, build_l62, build_l63, build_l64, build_l65, build_l66, build_l67, build_l68, build_l69, build_l70, build_l71, build_l72, build_l73, build_l74, build_s1, build_s2, build_s3, build_s4, build_s5]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()
