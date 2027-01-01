@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { CFG } from '../game/config.js';
 import { LEVELS, INTROS, OUTROS } from '../game/levels/index.js';
 import { paletteOf, Palette } from './theme';
-import { MonkeyModel } from './MonkeyModel';
+import { MonkeyModel } from './MonkeyGLTF';
 import { buildWalker, buildFlyer, buildPickup, buildCrate, buildCheckpoint, buildGoal, buildSign, buildNpc, buildDeco, buildMover } from './entities3d';
 import { buildScene } from './Story3D';
 

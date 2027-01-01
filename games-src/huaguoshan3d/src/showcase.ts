@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { MonkeyModel, type MonkeyPose } from './render3d/MonkeyModel';
+import { MonkeyModel } from './render3d/MonkeyGLTF';
+import type { MonkeyPose } from './render3d/MonkeyModel';
 import {
   buildWalker, buildFlyer, buildPickup, buildCrate, buildCheckpoint,
   buildGoal, buildSign, buildNpc, buildDeco, buildMover,
