@@ -801,6 +801,21 @@ LEVELS_META = [
      'theme': 'fengxian', 'rank': [87600, 55600, 36200], 'reward': ['item.rainvase'],
      'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
               'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l90', 'chapter': 'ch88', 'goalKind': 'weapons', 'hero': 'wukong',
+     'name': {'zh': '88-1 · 玉华州', 'en': '88-1 · Yuhua Prefecture'},
+     'theme': 'yuhua', 'rank': [88900, 56400, 36800], 'reward': ['item.princebow'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l91', 'chapter': 'ch89', 'goalKind': 'ninelion', 'hero': 'wukong',
+     'name': {'zh': '89-1 · 竹节山', 'en': '89-1 · Bamboo-Joint Mountain'},
+     'theme': 'zhujie', 'rank': [90500, 57400, 37600], 'reward': ['item.ninelionhair'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l92', 'chapter': 'ch90', 'goalKind': 'taiyi', 'hero': 'wukong',
+     'name': {'zh': '90-1 · 太乙收元圣', 'en': '90-1 · Taiyi Takes the Sage'},
+     'theme': 'taiyi', 'rank': [92100, 58400, 38300], 'reward': ['item.taiyipearl'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
 # ---- 支线（唐僧前传，可跳过、随时可回头打，不进主线顺序）----
     {'id': 's1', 'chapter': 'side', 'side': True, 'goalKind': 'market', 'hero': 'guanyin',
      'name': {'zh': '支线 1 · 观音寻人', 'en': 'Side 1 · Guanyin Seeks the Pilgrim'},
@@ -5665,8 +5680,131 @@ def build_l89():
     return L
 
 
+def build_l90():
+    """88-1 · 玉华州（第88回） —— 214 格大关"""
+    L = Level(214)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n玉华州兵器', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 213, 13)
+    _fill(L, 109, 200, 12, 4)
+    npc(L, 111, 12, 'tudi', '这玉华州的三位小王子拜我为师。他们的兵器仿造不成，反被黄狮精连夜里偷走了三般宝贝。', 'Three young princes of Yuhua have taken me for their master. Their copies of our weapons came out ill, and a yellow lion spirit stole all three treasures in the night.')
+    L.ent('peach', 197, 12); L.ent('peach', 198, 12)
+    L.plat(195, 10, 4); L.ent('jade', 196, 8)
+    L.ent('checkpoint', 204, 12)
+    L.ent('heart', 201, 9)
+    sign(L, 206, 12, '玉华州 · 兵器架', 'Yuhua Prefecture · The Armory')
+    L.ent('goal', 210, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 213, 12)
+    return L
+
+
+def build_l91():
+    """89-1 · 竹节山（第89回） —— 216 格大关"""
+    L = Level(216)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n竹节山九头狮', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 215, 13)
+    _fill(L, 109, 202, 12, 4)
+    npc(L, 111, 12, 'tudi', '竹节山九曲盘桓洞里有个九灵元圣，九个头九张嘴，黄狮精是他孙儿。他只一口，就把师徒六人衔了去。', 'In the Nine-Turn Cave of Bamboo-Joint Mountain dwells the Nine-Spirit Sage, nine heads and nine mouths, and the yellow lion is his grandson. In one gulp he carried off six of the party.')
+    L.ent('peach', 199, 12); L.ent('peach', 200, 12)
+    L.plat(197, 10, 4); L.ent('jade', 198, 8)
+    L.ent('checkpoint', 206, 12)
+    L.ent('heart', 203, 9)
+    sign(L, 208, 12, '竹节山 · 九曲盘桓洞', 'Bamboo-Joint Mountain · Nine-Turn Cave')
+    L.ent('goal', 212, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 215, 12)
+    return L
+
+
+def build_l92():
+    """90-1 · 太乙收元圣（第90回） —— 218 格大关"""
+    L = Level(218)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n妙岩宫', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 217, 13)
+    _fill(L, 109, 204, 12, 4)
+    npc(L, 111, 12, 'tudi', '那九灵元圣原是太乙救苦天尊的坐骑九头狮子。天尊一到，一声喝破，它就乖乖现了原形。', 'The Nine-Spirit Sage is the nine-headed lion that carries Taiyi, the Saviour from Suffering. The moment the Sage arrives and speaks, it goes quietly back to its true shape.')
+    L.ent('peach', 201, 12); L.ent('peach', 202, 12)
+    L.plat(199, 10, 4); L.ent('jade', 200, 8)
+    L.ent('checkpoint', 208, 12)
+    L.ent('heart', 205, 9)
+    sign(L, 210, 12, '东极 · 妙岩宫', 'East Pole · Miaoyan Palace')
+    L.ent('goal', 214, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 217, 12)
+    return L
+
+
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_l45, build_l46, build_l47, build_l48, build_l49, build_l50, build_l51, build_l52, build_l53, build_l54, build_l55, build_l56, build_l57, build_l58, build_l59, build_l60, build_l61, build_l62, build_l63, build_l64, build_l65, build_l66, build_l67, build_l68, build_l69, build_l70, build_l71, build_l72, build_l73, build_l74, build_l75, build_l76, build_l77, build_l78, build_l79, build_l80, build_l81, build_l82, build_l83, build_l84, build_l85, build_l86, build_l87, build_l88, build_l89, build_s1, build_s2, build_s3, build_s4, build_s5]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_l45, build_l46, build_l47, build_l48, build_l49, build_l50, build_l51, build_l52, build_l53, build_l54, build_l55, build_l56, build_l57, build_l58, build_l59, build_l60, build_l61, build_l62, build_l63, build_l64, build_l65, build_l66, build_l67, build_l68, build_l69, build_l70, build_l71, build_l72, build_l73, build_l74, build_l75, build_l76, build_l77, build_l78, build_l79, build_l80, build_l81, build_l82, build_l83, build_l84, build_l85, build_l86, build_l87, build_l88, build_l89, build_l90, build_l91, build_l92, build_s1, build_s2, build_s3, build_s4, build_s5]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()
