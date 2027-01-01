@@ -9,6 +9,7 @@ export default defineConfig({
       input: {
         main: 'index.html',
         showcase: 'showcase.html',
+        viewer: 'viewer.html',
       },
     },
     outDir: '../../games/huaguoshan-next',

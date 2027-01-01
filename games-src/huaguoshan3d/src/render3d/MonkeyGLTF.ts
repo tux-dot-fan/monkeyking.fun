@@ -29,8 +29,9 @@ export class MonkeyModel {
   private actions: Partial<Record<ClipName, THREE.AnimationAction>> = {};
   private current: ClipName | null = null;
   private rootObj: THREE.Object3D | null = null;
-  private armorMesh: THREE.Object3D | null = null;
-  private staffMesh: THREE.Object3D | null = null;
+  private armorMeshes: THREE.Object3D[] = [];
+  private staffMeshes: THREE.Object3D[] = [];
+  private bodyMeshes: THREE.Object3D[] = [];
   private mats: THREE.MeshStandardMaterial[] = [];
   private loaded = false;
   private lastAnimT = 0;
@@ -66,18 +67,22 @@ export class MonkeyModel {
             this.mats.push(m);
           }
         }
+        // glTF 会按材质把 mesh 拆成 WukongArmor_1 / WukongBody_3 …，按前缀归类
+        if (o.name && o.name.startsWith('WukongArmor')) this.armorMeshes.push(o);
+        else if (o.name && o.name.startsWith('WukongStaff')) this.staffMeshes.push(o);
+        else if (o.name && o.name.startsWith('WukongBody')) this.bodyMeshes.push(o);
       }
-      if (o.name === 'WukongArmor') this.armorMesh = o;
-      if (o.name === 'WukongStaff') this.staffMesh = o;
     });
 
-    // 归一化高度到 2.3 世界单位，脚底踩 y=0
+    // 归一化：脚底踩 y=0（脚底取 body 的 bbox，金箍棒垂得比脚低），整机高 2.35
     root.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(root);
-    const h = Math.max(0.01, box.max.y - box.min.y);
-    const k = 2.3 / h;
+    const fullBox = new THREE.Box3().setFromObject(root);
+    const feetBox = new THREE.Box3();
+    for (const m of this.bodyMeshes) feetBox.expandByObject(m);
+    const bottomY = this.bodyMeshes.length ? feetBox.min.y : fullBox.min.y;
+    const k = 2.35 / Math.max(0.01, fullBox.max.y - bottomY);
     root.scale.multiplyScalar(k);
-    root.position.y -= box.min.y * k;
+    root.position.y -= bottomY * k;
 
     this.rootObj = root;
     this.group.add(root);
@@ -185,8 +190,8 @@ export class MonkeyModel {
     this.mixer.update(dt);
 
     // ---- 护甲 / 金箍棒显隐 ----
-    if (this.armorMesh) this.armorMesh.visible = !!p.armor;
-    if (this.staffMesh) this.staffMesh.visible = !!p.hasStaff;
+    for (const m of this.armorMeshes) m.visible = !!p.armor;
+    for (const m of this.staffMeshes) m.visible = !!p.hasStaff;
 
     // ---- 受击闪红 / 无敌闪烁 ----
     const flash = p.hurtT > 0 || p.dead;
