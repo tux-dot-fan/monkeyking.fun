@@ -456,7 +456,12 @@ LEVELS_META = [
      'theme': 'gaolao', 'rank': [9400, 6500, 4000], 'reward': ['item.rake'],
      'form': {'id': 'bajie', 'armor': True, 'staff': True, 'cloud': True,
               'name': {'zh': '猪八戒', 'en': 'Zhu Bajie'}}},
-    # ---- 支线（唐僧前传，可跳过、随时可回头打，不进主线顺序）----
+        {'id': 'l21', 'chapter': 'ch22', 'goalKind': 'sandriver', 'hero': 'sha',
+     'name': {'zh': '22-1 · 流沙河', 'en': '22-1 · The Stream of Sand'},
+     'theme': 'liusha', 'rank': [12000, 8200, 5200], 'reward': ['item.disciple3'],
+     'form': {'id': 'sha', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '沙悟净', 'en': 'Sha Wujing'}}},
+# ---- 支线（唐僧前传，可跳过、随时可回头打，不进主线顺序）----
     {'id': 's1', 'chapter': 'side', 'side': True, 'goalKind': 'market', 'hero': 'guanyin',
      'name': {'zh': '支线 1 · 观音寻人', 'en': 'Side 1 · Guanyin Seeks the Pilgrim'},
      'theme': 'changan', 'rank': [8000, 5600, 3500], 'reward': ['item.cassock'],
@@ -2259,8 +2264,81 @@ def build_l20():
     return L
 
 
+def build_l21():
+    """22-1 · 流沙河 —— 河段为主的「大关」（128 × 18）：四段弱水 + 三沙洲"""
+    L = Level(128)
+    # A 河岸（起） 0-16
+    L.ground(0, 16, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥降妖宝杖\n水行不淹', 'J = swing the demon-quelling staff\nwater cannot drown you')
+    L.ent('flyer', 7, 10)
+    L.ent('crate', 10, 13)
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('bamboo', 15, 13)
+    L.ent('walker', 16, 13)
+    # B 弱水一段（17-27）
+    L.water(17, 27, 16)
+    L.plat(18, 12, 3); L.ent('jade', 19, 10)
+    L.plat(22, 11, 2); L.ent('peach', 22, 9)
+    L.plat(25, 12, 3); L.ent('walker', 26, 11)
+    # C 沙洲一（28-44）
+    L.ground(28, 44, 13)
+    L.ent('flyer', 31, 9)
+    L.ent('walker', 34, 12)
+    L.ent('crate', 36, 12)
+    L.spikes(40, 12, 1)
+    L.ent('walker', 42, 12)
+    L.plat(33, 10, 3); L.ent('peach', 34, 8)
+    L.ent('checkpoint', 43, 12)
+    L.ent('bamboo', 30, 12)
+    # D 弱水二段（45-57）
+    L.water(45, 57, 16)
+    L.plat(46, 11, 3); L.ent('peach', 47, 9)
+    L.plat(50, 10, 2)
+    L.plat(53, 11, 3); L.ent('jade', 54, 9)
+    L.plat(56, 12, 2)
+    # E 沙洲二（58-76）
+    L.ground(58, 76, 12)
+    L.ent('walker', 61, 11)
+    L.ent('flyer', 64, 9)
+    L.ent('crate', 66, 11)
+    L.spikes(70, 11, 1)
+    L.ent('walker', 73, 11)
+    L.plat(68, 9, 3); L.ent('peach', 69, 7)
+    L.ent('checkpoint', 75, 11)
+    L.ent('bamboo', 60, 11); L.ent('bamboo', 74, 11)
+    L.ent('heart', 63, 9)
+    # F 弱水三段（77-91）
+    L.water(77, 91, 16)
+    L.plat(78, 11, 3); L.ent('peach', 79, 9)
+    L.plat(82, 12, 2); L.ent('flyer', 84, 10)
+    L.plat(85, 10, 3); L.ent('jade', 86, 8)
+    L.plat(89, 12, 2); L.ent('flyer', 90, 9)
+    # G 沙洲三（92-112）
+    L.ground(92, 112, 13)
+    L.ent('walker', 95, 12)
+    L.ent('walker', 98, 12)
+    L.ent('crate', 100, 12)
+    L.spikes(104, 12, 1)
+    L.ent('flyer', 107, 9)
+    L.ent('walker', 109, 12)
+    L.plat(96, 10, 3); L.ent('peach', 97, 8)
+    L.plat(106, 10, 3); L.ent('peach', 107, 8)
+    L.ent('checkpoint', 111, 12)
+    L.ent('bamboo', 94, 12); L.ent('bamboo', 110, 12)
+    # H 弱水四段（113-118）
+    L.water(113, 118, 16)
+    L.plat(114, 12, 3)
+    # I 流沙河口（119-127）
+    L.ground(119, 127, 13)
+    npc(L, 121, 12, 'tudi', '八百流沙界，三千弱水深。鹅毛飘不起，芦花定底沉。', 'Eight hundred li of shifting sand, three thousand of weak water — even a feather will not float here.')
+    L.ent('goal', 124, 12)
+    L.ent('tree', 122, 12); L.ent('tree', 126, 12)
+    return L
+
+
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_s1, build_s2, build_s3, build_s4, build_s5]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_s1, build_s2, build_s3, build_s4, build_s5]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()
