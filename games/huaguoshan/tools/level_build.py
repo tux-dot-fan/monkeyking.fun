@@ -816,6 +816,21 @@ LEVELS_META = [
      'theme': 'taiyi', 'rank': [92100, 58400, 38300], 'reward': ['item.taiyipearl'],
      'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
               'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l93', 'chapter': 'ch91', 'goalKind': 'lamp', 'hero': 'wukong',
+     'name': {'zh': '91-1 · 金平府', 'en': '91-1 · Jinping'},
+     'theme': 'jinping', 'rank': [93700, 59400, 39000], 'reward': ['item.lampoil'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l94', 'chapter': 'ch92', 'goalKind': 'star', 'hero': 'wukong',
+     'name': {'zh': '92-1 · 玄英洞', 'en': '92-1 · Xuanying Cave'},
+     'theme': 'xuanying', 'rank': [95300, 60400, 39700], 'reward': ['item.rhinohorn'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l95', 'chapter': 'ch93', 'goalKind': 'jade', 'hero': 'wukong',
+     'name': {'zh': '93-1 · 天竺国', 'en': '93-1 · Tianzhu Kingdom'},
+     'theme': 'tianzhu', 'rank': [96900, 61400, 40400], 'reward': ['item.brocadeball'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
 # ---- 支线（唐僧前传，可跳过、随时可回头打，不进主线顺序）----
     {'id': 's1', 'chapter': 'side', 'side': True, 'goalKind': 'market', 'hero': 'guanyin',
      'name': {'zh': '支线 1 · 观音寻人', 'en': 'Side 1 · Guanyin Seeks the Pilgrim'},
@@ -5803,8 +5818,131 @@ def build_l92():
     return L
 
 
+def build_l93():
+    """91-1 · 金平府（第91回） —— 220 格大关"""
+    L = Level(220)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n金平府金灯', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 219, 13)
+    _fill(L, 109, 206, 12, 4)
+    npc(L, 111, 12, 'tudi', '这金平府慈云寺有三盏金灯，灯里点的是酥合香油。每年元宵，那佛爷就来把灯油摄去了。', "Jin Guang Temple in Jinping has three golden lamps burning butter-oil. Every Lantern Festival the 'Buddha' comes and takes the oil away.")
+    L.ent('peach', 203, 12); L.ent('peach', 204, 12)
+    L.plat(201, 10, 4); L.ent('jade', 202, 8)
+    L.ent('checkpoint', 210, 12)
+    L.ent('heart', 207, 9)
+    sign(L, 212, 12, '金平府 · 慈云寺', 'Jinping · Ci Yun Temple')
+    L.ent('goal', 216, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 219, 12)
+    return L
+
+
+def build_l94():
+    """92-1 · 玄英洞（第92回） —— 222 格大关"""
+    L = Level(222)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n青龙山玄英洞', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 221, 13)
+    _fill(L, 109, 208, 12, 4)
+    npc(L, 111, 12, 'tudi', '那三盏灯油是青龙山玄英洞的三头犀牛摄的：辟寒、辟暑、辟尘。他们只三只，须请四木禽星来破。', 'The oil was taken by three rhinos of Xuanying Cave in Green Dragon Mountain — Bihan, Bishu and Bichen. Only the four Wood Stars can bring them down.')
+    L.ent('peach', 205, 12); L.ent('peach', 206, 12)
+    L.plat(203, 10, 4); L.ent('jade', 204, 8)
+    L.ent('checkpoint', 212, 12)
+    L.ent('heart', 209, 9)
+    sign(L, 214, 12, '青龙山 · 玄英洞', 'Green Dragon Mountain · Xuanying Cave')
+    L.ent('goal', 218, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 221, 12)
+    return L
+
+
+def build_l95():
+    """93-1 · 天竺国（第93回） —— 224 格大关"""
+    L = Level(224)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n天竺国绣球', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 223, 13)
+    _fill(L, 109, 210, 12, 4)
+    npc(L, 111, 12, 'tudi', '这公主是假的——是广寒宫的一只玉兔。她抛绣球要招唐僧为驸马。真的公主还在寺里。', 'The princess is a sham — a jade rabbit from the Moon Palace, throwing her brocade ball to take Sanzang for a husband. The true princess is still hidden in the temple.')
+    L.ent('peach', 207, 12); L.ent('peach', 208, 12)
+    L.plat(205, 10, 4); L.ent('jade', 206, 8)
+    L.ent('checkpoint', 214, 12)
+    L.ent('heart', 211, 9)
+    sign(L, 216, 12, '天竺国 · 绣球楼', 'Tianzhu Kingdom · The Brocade Ball')
+    L.ent('goal', 220, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 223, 12)
+    return L
+
+
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_l45, build_l46, build_l47, build_l48, build_l49, build_l50, build_l51, build_l52, build_l53, build_l54, build_l55, build_l56, build_l57, build_l58, build_l59, build_l60, build_l61, build_l62, build_l63, build_l64, build_l65, build_l66, build_l67, build_l68, build_l69, build_l70, build_l71, build_l72, build_l73, build_l74, build_l75, build_l76, build_l77, build_l78, build_l79, build_l80, build_l81, build_l82, build_l83, build_l84, build_l85, build_l86, build_l87, build_l88, build_l89, build_l90, build_l91, build_l92, build_s1, build_s2, build_s3, build_s4, build_s5]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_l45, build_l46, build_l47, build_l48, build_l49, build_l50, build_l51, build_l52, build_l53, build_l54, build_l55, build_l56, build_l57, build_l58, build_l59, build_l60, build_l61, build_l62, build_l63, build_l64, build_l65, build_l66, build_l67, build_l68, build_l69, build_l70, build_l71, build_l72, build_l73, build_l74, build_l75, build_l76, build_l77, build_l78, build_l79, build_l80, build_l81, build_l82, build_l83, build_l84, build_l85, build_l86, build_l87, build_l88, build_l89, build_l90, build_l91, build_l92, build_l93, build_l94, build_l95, build_s1, build_s2, build_s3, build_s4, build_s5]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()
