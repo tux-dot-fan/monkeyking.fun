@@ -40,6 +40,14 @@ class Game {
     this.acc = 0;
     this.last = performance.now();
     this.dpr = 1;
+    // 背景层缓存：背景里云/雾/飞鸟动画很慢，没必要每帧重绘（单帧光栅化占大头）
+    this.bgLayer = document.createElement('canvas');
+    this.bgLayer.width = CFG.W;
+    this.bgLayer.height = CFG.H;
+    this.bgCtx = this.bgLayer.getContext('2d', { alpha: false });
+    this.bgFrame = 0;
+    this.bgDirty = true;
+    this._bgKey = '';
     this.hudCache = {};
     this.lastStats = null;
     this.padOn = true;
@@ -120,11 +128,14 @@ class Game {
 
   /* ---------------- 尺寸 / DPR ---------------- */
   resize() {
-    const dpr = this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // 高分屏也不超过 CFG.MAX_DPR：Canvas 像素量按 dpr² 增长，2x 屏 = 4 倍光栅化成本
+    const dpr = this.dpr = Math.min(window.devicePixelRatio || 1, CFG.MAX_DPR || 2);
     this.canvas.width = Math.round(CFG.W * dpr);
     this.canvas.height = Math.round(CFG.H * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.ctx.imageSmoothingEnabled = true;
+    this.bgDirty = true;
+    this._forceDraw = true;
     const w = this.stage.clientWidth || CFG.W;
     this.stage.style.setProperty('--u', `${w / CFG.W}px`);
   }
@@ -722,6 +733,9 @@ class Game {
   render() {
     const ctx = this.ctx, w = this.world, t = this.t;
 
+    // 暂停时画面完全静止：不再重绘，Canvas 会保留上一帧；只有 resize 等需要时才强制画一次
+    if (this.state === 'pause' && !this._forceDraw) return;
+
     if (this.state === 'outro') {
       drawOutro(ctx, this.levelIndex, this.outroIdx, t, clamp(this.outroT / Math.max(0.1, this.introDur), 0, 1), this.outroStats());
       if (this.fadeT > 0) {
@@ -748,7 +762,18 @@ class Game {
       const m = w.shakeMag * k;
       ctx.translate((Math.random() * 2 - 1) * m, (Math.random() * 2 - 1) * m);
     }
-    drawBackground(ctx, t, w.cam.x, w.theme);
+    // 背景层缓存：背景（天空渐变 / 太阳 / 云 / 远山 / 雾）单帧光栅化成本最高，
+    // 但动画很慢，每 2 帧重绘一次（30fps）就够，其余帧直接贴缓存位图。
+    const bgKey = `${w.theme}|${this.levelIndex}`;
+    if (this.bgDirty || bgKey !== this._bgKey || (this.bgFrame++ & 1) === 0) {
+      const bc = this.bgCtx;
+      bc.save();
+      drawBackground(bc, t, w.cam.x, w.theme);
+      bc.restore();
+      this._bgKey = bgKey;
+      this.bgDirty = false;
+    }
+    ctx.drawImage(this.bgLayer, 0, 0);
     drawDecos(ctx, w, t);
     drawTiles(ctx, w, t);
     drawEntities(ctx, w, t);
@@ -786,6 +811,7 @@ class Game {
     }
 
     this.syncHud();
+    this._forceDraw = false;
   }
 }
 
