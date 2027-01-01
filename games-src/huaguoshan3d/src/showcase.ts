@@ -245,12 +245,7 @@ const keys = new Set<string>();
 let galleryOn = true;
 const themes = Object.keys(PALETTES);
 
-window.addEventListener('keydown', (e) => {
-  const k = e.key.toLowerCase();
-  if (['arrowleft', 'arrowright', ' ', 'arrowup', 'arrowdown'].includes(k)) e.preventDefault();
-  if (keys.has(k)) return;
-  keys.add(k);
-
+function doKey(k: string) {
   switch (k) {
     case ' ': {
       if (pose.dead) break;
@@ -300,9 +295,46 @@ window.addEventListener('keydown', (e) => {
       break;
     }
   }
+}
+
+window.addEventListener('keydown', (e) => {
+  const k = e.key.toLowerCase();
+  if (['arrowleft', 'arrowright', ' ', 'arrowup', 'arrowdown'].includes(k)) e.preventDefault();
+  if (keys.has(k)) return;
+  keys.add(k);
+  doKey(k);
 });
 window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
 window.addEventListener('blur', () => keys.clear());
+
+// ---- 触屏按钮（手机）----
+document.querySelectorAll<HTMLButtonElement>('[data-key]').forEach((btn) => {
+  const k = btn.dataset.key!;
+  const down = (ev: Event) => {
+    ev.preventDefault();
+    if (keys.has(k)) return;
+    keys.add(k);
+    btn.classList.add('on');
+    doKey(k);
+  };
+  const up = (ev: Event) => {
+    ev.preventDefault();
+    keys.delete(k);
+    btn.classList.remove('on');
+  };
+  btn.addEventListener('pointerdown', down);
+  btn.addEventListener('pointerup', up);
+  btn.addEventListener('pointercancel', up);
+  btn.addEventListener('pointerleave', up);
+  btn.addEventListener('contextmenu', (e) => e.preventDefault());
+});
+// 折叠说明面板（小屏默认折叠）
+const panelEl = document.getElementById('panel')!;
+const foldBtn = document.getElementById('fold');
+if (foldBtn) {
+  foldBtn.addEventListener('click', () => panelEl.classList.toggle('folded'));
+  if (window.innerWidth < 700) panelEl.classList.add('folded');
+}
 
 /* ---------------- 循环 ---------------- */
 let last = performance.now();

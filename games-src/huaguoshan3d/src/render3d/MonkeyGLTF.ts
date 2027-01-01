@@ -3,89 +3,114 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { MonkeyPose } from './MonkeyModel';
 
 /* ============================================================
-   MonkeyModelGLTF —— 读取 Blender 生成的 models/wukong.glb
-   节点：MonkeyRoot > Body > { Head, ArmL/R, ForearmL/R, Staff,
-                              ThighL/R, ShinL/R, Tail, Armor }
+   MonkeyModelGLTF —— 读取 Blender 生成的「带骨架 + 动画」模型
+   models/wukong-rig.glb（Armature 22 根骨 + 蒙皮 + 8 个 clip）
    对外接口和旧 MonkeyModel 一致：group / scaleMul / update(pose) / dispose()
-   坐标：模型面向 +X，脚底 y=0；肢体摆动绕 z 轴（前后方向）
+
+   节点：
+     Rig (Armature)
+       ├ WukongBody   （蒙皮：躯干/头/四肢/尾巴/围巾）
+       ├ WukongArmor  （蒙皮到 chest：护甲，可整体显隐）
+       └ WukongStaff  （蒙皮到 staff 骨：金箍棒，可整体显隐）
+   Actions: Idle / Run / Jump / Fall / Flip / Attack / Hurt / Dead
+
+   整机位移、朝向、前空翻旋转、跑动弹跳由外层 group 处理；
+   肢体动作交给 AnimationMixer 播 clip，按状态 crossFade。
    ============================================================ */
 
-const NODE_NAMES = [
-  'Body', 'Head', 'ArmL', 'ArmR', 'ForearmL', 'ForearmR', 'Staff',
-  'ThighL', 'ThighR', 'ShinL', 'ShinR', 'Tail', 'Armor',
-];
+const CLIP_NAMES = ['Idle', 'Run', 'Jump', 'Fall', 'Flip', 'Attack', 'Hurt', 'Dead'] as const;
+type ClipName = typeof CLIP_NAMES[number];
 
 export class MonkeyModel {
   group = new THREE.Group();
   scaleMul = 1.0;
 
-  private nodes: Record<string, THREE.Object3D | undefined> = {};
-  private restPos: Record<string, THREE.Vector3> = {};
-  private restRot: Record<string, THREE.Euler> = {};
-  private eyeParts: { obj: THREE.Object3D; sy: number }[] = [];
-  private mats: THREE.MeshStandardMaterial[] = [];
+  private mixer: THREE.AnimationMixer | null = null;
+  private actions: Partial<Record<ClipName, THREE.AnimationAction>> = {};
+  private current: ClipName | null = null;
   private rootObj: THREE.Object3D | null = null;
-  private baseScale = 1;
+  private armorMesh: THREE.Object3D | null = null;
+  private staffMesh: THREE.Object3D | null = null;
+  private mats: THREE.MeshStandardMaterial[] = [];
   private loaded = false;
+  private lastAnimT = 0;
+  private lastAttackT = 0;
+  private lastHurtT = 0;
 
   constructor(url?: string) {
     this.group.name = 'MonkeyRig';
     const base = (import.meta as any).env?.BASE_URL ?? '/';
     const loader = new GLTFLoader();
     loader.load(
-      url ?? `${base}models/wukong.glb`,
-      (gltf) => this.onLoad(gltf.scene),
+      url ?? `${base}models/wukong-rig.glb`,
+      (gltf) => this.onLoad(gltf),
       undefined,
-      (e) => console.warn('[MonkeyGLTF] 加载失败，使用空模型占位', e),
+      (e) => console.warn('[MonkeyGLTF] 加载失败', e),
     );
   }
 
-  private onLoad(root: THREE.Object3D) {
-    const seenMat = new Set<THREE.Material>();
+  private onLoad(gltf: any) {
+    const root: THREE.Object3D = gltf.scene;
+    const seen = new Set<THREE.Material>();
     root.traverse((o: any) => {
-      if (o.isMesh) {
+      if (o.isMesh || o.isSkinnedMesh) {
         o.castShadow = true;
+        o.frustumCulled = false;
         const ms = Array.isArray(o.material) ? o.material : [o.material];
         for (const m of ms) {
-          if (m && m.isMeshStandardMaterial && !seenMat.has(m)) {
-            seenMat.add(m);
+          if (m && m.isMeshStandardMaterial && !seen.has(m)) {
+            seen.add(m);
             this.mats.push(m);
           }
         }
       }
-      // 记住眨眼用的眼部网格（名字以 EyeWhite / Pupil / Glint 开头）
-      if (o.name && /^(EyeWhite|Pupil|Glint)/.test(o.name)) {
-        this.eyeParts.push({ obj: o, sy: o.scale.y });
-      }
+      if (o.name === 'WukongArmor') this.armorMesh = o;
+      if (o.name === 'WukongStaff') this.staffMesh = o;
     });
 
-    for (const n of NODE_NAMES) {
-      const node = root.getObjectByName(n);
-      if (!node) { console.warn('[MonkeyGLTF] 缺少节点', n); continue; }
-      this.nodes[n] = node;
-      this.restPos[n] = node.position.clone();
-      this.restRot[n] = node.rotation.clone();
-    }
-
-    // 按 bbox 高度归一化到 2.3 世界单位，脚底对齐 y=0
+    // 归一化高度到 2.3 世界单位，脚底踩 y=0
     root.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(root);
     const h = Math.max(0.01, box.max.y - box.min.y);
-    this.baseScale = 2.3 / h;
-    root.scale.multiplyScalar(this.baseScale);
-    root.position.y -= box.min.y * this.baseScale;
-    root.position.x -= ((box.min.x + box.max.x) / 2) * this.baseScale * 0.35;
+    const k = 2.3 / h;
+    root.scale.multiplyScalar(k);
+    root.position.y -= box.min.y * k;
 
     this.rootObj = root;
     this.group.add(root);
+
+    // 动画
+    const clips: THREE.AnimationClip[] = gltf.animations ?? [];
+    this.mixer = new THREE.AnimationMixer(root);
+    for (const c of clips) {
+      const name = c.name as ClipName;
+      if (!(CLIP_NAMES as readonly string[]).includes(name)) continue;
+      const a = this.mixer.clipAction(c);
+      if (name === 'Dead' || name === 'Attack' || name === 'Hurt') {
+        a.setLoop(THREE.LoopOnce, 1);
+        a.clampWhenFinished = true;
+      } else {
+        a.setLoop(THREE.LoopRepeat, Infinity);
+      }
+      this.actions[name] = a;
+    }
     this.loaded = true;
+    console.log('[MonkeyGLTF] rig ready, clips:', clips.map((c) => `${c.name}(${c.duration.toFixed(2)}s)`).join(' '));
   }
 
-  private setRot(name: string, x: number, y: number, z: number) {
-    const n = this.nodes[name];
-    if (!n) return;
-    const r = this.restRot[name];
-    n.rotation.set(r.x + x, r.y + y, r.z + z);
+  private play(name: ClipName, fade = 0.12, restart = false) {
+    const next = this.actions[name];
+    if (!next) return;
+    if (this.current === name && !restart) return;
+    const prev = this.current ? this.actions[this.current] : undefined;
+    if (restart || !next.isRunning()) {
+      next.reset();
+      next.enabled = true;
+      next.setEffectiveWeight(1);
+      next.play();
+    }
+    if (prev && prev !== next) prev.crossFadeTo(next, fade, false);
+    this.current = name;
   }
 
   update(p: MonkeyPose) {
@@ -95,91 +120,58 @@ export class MonkeyModel {
     g.rotation.order = 'YXZ';
     g.rotation.y = p.facing > 0 ? 0 : Math.PI;
 
-    if (!this.loaded) return;
+    if (!this.loaded || !this.mixer) return;
 
-    const speed = Math.abs(p.vx);
-    const running = p.onGround && speed > 20;
-    const phase = p.runPhase;
+    const dtRaw = p.animT - this.lastAnimT;
+    const dt = dtRaw > 0 && dtRaw < 0.2 ? dtRaw : 0.016;
+    this.lastAnimT = p.animT;
 
-    // ---- 整体：前空翻 / 倒地 ----
+    // ---- 外层：前空翻旋转 / 倒地倾斜 / 跑动上下弹跳 ----
     let flipRot = 0;
     if (p.flipT > 0) {
       const k = 1 - p.flipT / 0.44;
       flipRot = -k * Math.PI * 2 * p.facing;
     }
-    g.rotation.z = flipRot;
-    if (p.dead) g.rotation.z = -1.45 * p.facing;
-    g.position.y -= p.dead ? 0.12 : 0;
+    g.rotation.z = p.dead ? -1.45 * p.facing : flipRot;
+    const running = p.onGround && Math.abs(p.vx) > 20;
+    const bob = running ? Math.abs(Math.sin(p.runPhase)) * 0.085 : 0;
+    g.position.y = p.y + bob - (p.dead ? 0.10 : 0);
 
-    // ---- 身体：呼吸 / 跑动弹跳 / 前倾 ----
-    let bob = running ? Math.abs(Math.sin(phase)) * 0.085 : Math.sin(p.animT * 2.2) * 0.014;
-    let lean = running ? -0.16 : 0;
-    if (!p.onGround && p.flipT <= 0) { bob = 0; lean = p.vy < 0 ? 0.1 : -0.07; }
-    const body = this.nodes.Body;
-    if (body) {
-      body.position.y = this.restPos.Body.y + bob;
-      this.setRot('Body', 0, 0, lean);
+    // ---- 状态 → clip ----
+    let want: ClipName = 'Idle';
+    if (p.dead) want = 'Dead';
+    else if (!p.onGround) want = p.flipT > 0 ? 'Flip' : (p.vy > 0 ? 'Jump' : 'Fall');
+    else if (p.attackT > 0) want = 'Attack';
+    else if (p.hurtT > 0) want = 'Hurt';
+    else if (running) want = 'Run';
+
+    const newAttack = p.attackT > this.lastAttackT + 1e-3;
+    const newHurt = p.hurtT > this.lastHurtT + 1e-3;
+    this.lastAttackT = p.attackT;
+    this.lastHurtT = p.hurtT;
+
+    const restart = (want === 'Attack' && newAttack) || (want === 'Hurt' && newHurt);
+    const fade = want === 'Attack' || want === 'Flip' ? 0.06 : 0.12;
+    this.play(want, fade, restart);
+
+    // 单次动作按游戏时长压缩/拉伸
+    const act = this.actions[want];
+    if (act) {
+      const clipDur = act.getClip().duration || 1;
+      if (want === 'Attack') act.setEffectiveTimeScale(clipDur / Math.max(0.05, p.attackDur));
+      else if (want === 'Flip') act.setEffectiveTimeScale(clipDur / 0.44);
+      else if (want === 'Hurt') act.setEffectiveTimeScale(clipDur / 0.30);
+      else if (want === 'Dead') act.setEffectiveTimeScale(clipDur / 0.45);
+      else act.setEffectiveTimeScale(1.0);
     }
 
-    // ---- 腿（绕 z 轴前后摆）----
-    const swing = running ? Math.sin(phase) * 0.85 : 0;
-    const air = !p.onGround;
-    if (air) {
-      this.setRot('ThighL', 0, 0, 0.55);
-      this.setRot('ThighR', 0, 0, -0.40);
-      this.setRot('ShinL', 0, 0, -0.25);
-      this.setRot('ShinR', 0, 0, -0.85);
-    } else {
-      this.setRot('ThighL', 0, 0, swing);
-      this.setRot('ThighR', 0, 0, -swing);
-      this.setRot('ShinL', 0, 0, -Math.max(0, -swing) * 0.9);
-      this.setRot('ShinR', 0, 0, -Math.max(0, swing) * 0.9);
-    }
+    this.mixer.update(dt);
 
-    // ---- 手臂 ----
-    const armSwing = running ? -swing * 0.9 : Math.sin(p.animT * 2.2) * 0.06;
-    this.setRot('ArmL', 0, 0, armSwing);
-    this.setRot('ForearmL', 0, 0, 0.15);
+    // ---- 护甲 / 金箍棒显隐 ----
+    if (this.armorMesh) this.armorMesh.visible = !!p.armor;
+    if (this.staffMesh) this.staffMesh.visible = !!p.hasStaff;
 
-    const ap = p.attackT > 0 ? 1 - p.attackT / Math.max(0.01, p.attackDur) : -1;
-    const staffNode = this.nodes.Staff;
-    if (!p.hasStaff) {
-      if (staffNode) staffNode.visible = false;
-      if (ap >= 0) {
-        // 空手出拳：从后往前打
-        const k = Math.min(1, ap / 0.5);
-        this.setRot('ArmR', 0, 0, -0.6 + 1.9 * k);
-        this.setRot('ForearmR', 0, 0, 0.2 - 0.5 * k);
-      } else {
-        this.setRot('ArmR', 0, 0, armSwing);
-        this.setRot('ForearmR', 0, 0, 0.2);
-      }
-    } else {
-      if (staffNode) staffNode.visible = true;
-      if (ap >= 0) {
-        // 挥棒：从后上方扫到前下方
-        const k = Math.min(1, ap / 0.55);
-        this.setRot('ArmR', 0, 0, -1.35 + 2.0 * k);
-        this.setRot('ForearmR', 0, 0, -0.55 + 1.05 * k);
-      } else {
-        this.setRot('ArmR', 0, 0, (running ? armSwing : 0) + 0.30);
-        this.setRot('ForearmR', 0, 0, 0.30);
-      }
-    }
-
-    // ---- 尾巴 / 头 ----
-    this.setRot('Tail', 0, Math.sin(p.animT * 3) * 0.16, Math.sin(p.animT * 4) * 0.22);
-    this.setRot('Head', 0, 0, Math.sin(p.animT * 2.2) * 0.03 + (running ? 0.05 : 0));
-
-    // ---- 护甲显隐 ----
-    const armor = this.nodes.Armor;
-    if (armor) armor.visible = !!p.armor;
-
-    // ---- 眨眼 ----
-    const blinkK = p.blink > 0 ? 0.12 : 1;
-    for (const e of this.eyeParts) e.obj.scale.y = e.sy * blinkK;
-
-    // ---- 受伤闪红 / 无敌闪烁 ----
+    // ---- 受击闪红 / 无敌闪烁 ----
     const flash = p.hurtT > 0 || p.dead;
     for (const m of this.mats) {
       m.emissive.setHex(flash ? 0x661111 : 0x000000);
@@ -192,5 +184,6 @@ export class MonkeyModel {
     this.rootObj?.traverse((o: any) => {
       if (o.geometry) o.geometry.dispose?.();
     });
+    this.mixer?.stopAllAction();
   }
 }
