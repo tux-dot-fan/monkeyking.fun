@@ -621,6 +621,21 @@ LEVELS_META = [
      'theme': 'tongtian', 'rank': [34800, 22400, 13400], 'reward': ['item.boyclothes'],
      'form': {'id': 'tangseng', 'armor': True, 'staff': True, 'cloud': True,
               'name': {'zh': '唐僧 · 三藏', 'en': 'Tang Sanzang'}}},
+    {'id': 'l54', 'chapter': 'ch48', 'goalKind': 'ice', 'hero': 'tangseng',
+     'name': {'zh': '48-1 · 冰封通天河', 'en': '48-1 · The Frozen River'},
+     'theme': 'binghe', 'rank': [36200, 23300, 14000], 'reward': ['item.iceflake'],
+     'form': {'id': 'tangseng', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '唐僧 · 三藏', 'en': 'Tang Sanzang'}}},
+    {'id': 'l55', 'chapter': 'ch48', 'goalKind': 'shuizhai', 'hero': 'wukong',
+     'name': {'zh': '48-2 · 水宅沉僧', 'en': '48-2 · The Water Mansion'},
+     'theme': 'shuizhai', 'rank': [37600, 24200, 14600], 'reward': ['item.fishscale'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l56', 'chapter': 'ch49', 'goalKind': 'basket', 'hero': 'wukong',
+     'name': {'zh': '49-1 · 鱼篮观音', 'en': '49-1 · The Fish Basket'},
+     'theme': 'yulan', 'rank': [39000, 25100, 15200], 'reward': ['item.basket'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
 # ---- 支线（唐僧前传，可跳过、随时可回头打，不进主线顺序）----
     {'id': 's1', 'chapter': 'side', 'side': True, 'goalKind': 'market', 'hero': 'guanyin',
      'name': {'zh': '支线 1 · 观音寻人', 'en': 'Side 1 · Guanyin Seeks the Pilgrim'},
@@ -4009,8 +4024,131 @@ def build_l53():
     return L
 
 
+def build_l54():
+    """48-1 · 冰封通天河（第48回） —— 150 格大关"""
+    L = Level(150)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥九环锡杖\\n河面已冻成冰', 'J = swing the nine-ring staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 149, 13)
+    _fill(L, 109, 136, 12, 4)
+    npc(L, 111, 12, 'tudi', '那灵感大王弄寒风、飘大雪，一夜之间把通天河冻成一块冰。冰下却是深水，师父踩上去就麻烦了。', 'The Great King of Numinous Power raised a cold wind and a great snow, and in one night the Tongtian River froze to a single sheet. Beneath the ice is deep water — dangerous for your master to walk on.')
+    L.ent('peach', 133, 12); L.ent('peach', 134, 12)
+    L.plat(131, 10, 4); L.ent('jade', 132, 8)
+    L.ent('checkpoint', 140, 12)
+    L.ent('heart', 137, 9)
+    sign(L, 142, 12, '通天河 · 冰封', 'Tongtian River · Frozen Over')
+    L.ent('goal', 146, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 149, 12)
+    return L
+
+
+def build_l55():
+    """48-2 · 水宅沉僧（第48回） —— 152 格大关"""
+    L = Level(152)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n水下一座宅院', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 151, 13)
+    _fill(L, 109, 138, 12, 4)
+    npc(L, 111, 12, 'tudi', '师父被捉进了水下的宅院。那妖精身边有个鳜婆，最爱出主意。水里须得小心——八戒沙僧水性好，你只管打。', 'Your master is held in a mansion under the water. That demon keeps a mandarin-fish wife who loves to scheme. Be careful in the water — Bajie and Sha Seng swim well; you just fight.')
+    L.ent('peach', 135, 12); L.ent('peach', 136, 12)
+    L.plat(133, 10, 4); L.ent('jade', 134, 8)
+    L.ent('checkpoint', 142, 12)
+    L.ent('heart', 139, 9)
+    sign(L, 144, 12, '通天河 · 水府', 'Tongtian River · The Water Mansion')
+    L.ent('goal', 148, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 151, 12)
+    return L
+
+
+def build_l56():
+    """49-1 · 鱼篮观音（第49回） —— 152 格大关"""
+    L = Level(152)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n菩萨竹篮收鱼', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 151, 13)
+    _fill(L, 109, 138, 12, 4)
+    npc(L, 111, 12, 'tudi', '这妖精原是菩萨莲花池里的一尾金鱼。菩萨编了个竹篮来收他，收完了还要过河——老鼋自会驮你们。', "That demon was a golden fish from the Bodhisattva's lotus pond. She has woven a bamboo basket to take him; and once that is done you must cross — the old turtle will carry you over.")
+    L.ent('peach', 135, 12); L.ent('peach', 136, 12)
+    L.plat(133, 10, 4); L.ent('jade', 134, 8)
+    L.ent('checkpoint', 142, 12)
+    L.ent('heart', 139, 9)
+    sign(L, 144, 12, '通天河 · 鱼篮', 'Tongtian River · The Fish Basket')
+    L.ent('goal', 148, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 151, 12)
+    return L
+
+
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_l45, build_l46, build_l47, build_l48, build_l49, build_l50, build_l51, build_l52, build_l53, build_s1, build_s2, build_s3, build_s4, build_s5]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_l45, build_l46, build_l47, build_l48, build_l49, build_l50, build_l51, build_l52, build_l53, build_l54, build_l55, build_l56, build_s1, build_s2, build_s3, build_s4, build_s5]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()
