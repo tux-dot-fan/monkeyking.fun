@@ -4,8 +4,8 @@ import * as THREE from 'three';
    MonkeyModel —— 程序化低模 3D 孙悟空（本地坐标：脚底 y=0，面向 +x）
    ============================================================ */
 
-const FUR = 0xa06a36;
-const FUR_D = 0x7a4c22;
+const FUR = 0xb87a3f;
+const FUR_D = 0x8a5626;
 const SKIN = 0xffdcb5;
 const GOLD = 0xffd24a;
 const RED = 0xe23c42;
@@ -172,7 +172,8 @@ export class MonkeyModel {
 
   update(p: MonkeyPose) {
     const g = this.group;
-    g.position.set(p.x, p.y, 0.55);
+    g.scale.setScalar(1.12);
+    g.position.set(p.x, p.y, 0.4);
     g.rotation.y = p.facing > 0 ? 0 : Math.PI;
 
     const speed = Math.abs(p.vx);
