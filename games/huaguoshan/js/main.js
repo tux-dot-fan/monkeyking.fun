@@ -333,7 +333,9 @@ class Game {
     this.introDur = this.audio.muted ? 9 : 16;
     if (this.audio.muted) return;
     try {
-      const a = new Audio(`audio/${kind}${lvl + 1}_${idx + 1}_${lang}.mp3`);
+      // 语音文件名改用关卡 id（稳定，不受插关/支线位置影响）：s<id>_<n>_<lang>.mp3
+      const lv = LEVELS[lvl] || LEVELS[0];
+      const a = new Audio(`audio/${kind}${lv.id}_${idx + 1}_${lang}.mp3`);
       a.preload = 'auto';
       this.narration = a;
       a.onended = () => {

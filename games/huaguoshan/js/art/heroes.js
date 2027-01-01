@@ -244,7 +244,8 @@ function drawBajieBody(ctx, p, t) {
   ctx.beginPath(); ctx.moveTo(4.6, 7.6); ctx.lineTo(6.4, 11.4); ctx.lineTo(2.8, 8.2); ctx.closePath(); ctx.fill();
   ctx.restore();
 
-  // 九齿钉耙（长柄 + 横耙）
+  // 九齿钉耙（长柄 + 横耙）——剧情里可用 p.noSword 隐藏
+  if (p.noSword) { ctx.restore(); return; }
   const back = -2.25, end = 1.0;
   let ang = atk < 0 ? -0.5 : (atk < 0.22 ? -0.5 + (atk / 0.22) * (back + 0.5) : back + (end - back) * Math.min(1, (atk - 0.22) / 0.5));
   const hx = 11, hy = -24;

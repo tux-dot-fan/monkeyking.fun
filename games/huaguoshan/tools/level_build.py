@@ -451,6 +451,11 @@ LEVELS_META = [
      'theme': 'yingchou', 'rank': [9000, 6200, 3900], 'reward': ['item.disciple2'],
      'form': {'id': 'dragon', 'armor': True, 'staff': True, 'cloud': True,
               'name': {'zh': '白龙马', 'en': 'The White Dragon Horse'}}},
+    {'id': 'l20', 'chapter': 'ch18', 'goalKind': 'estate', 'hero': 'bajie',
+     'name': {'zh': '18-1 · 高老庄', 'en': '18-1 · Gao Village'},
+     'theme': 'gaolao', 'rank': [9400, 6500, 4000], 'reward': ['item.rake'],
+     'form': {'id': 'bajie', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '猪八戒', 'en': 'Zhu Bajie'}}},
     # ---- 支线（唐僧前传，可跳过、随时可回头打，不进主线顺序）----
     {'id': 's1', 'chapter': 'side', 'side': True, 'goalKind': 'market', 'hero': 'guanyin',
      'name': {'zh': '支线 1 · 观音寻人', 'en': 'Side 1 · Guanyin Seeks the Pilgrim'},
@@ -1390,8 +1395,872 @@ def build_s5():
     return L
 
 
+def build_s1():
+    L = Level(100)
+    # A 长安城外
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥杨柳甘露\n荡开妖邪', 'J = sweep with sweet dew\nagainst evil')
+    L.ent('flyer', 7, 10)
+    L.ent('crate', 10, 13)
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('bamboo', 15, 13)
+    L.ent('walker', 17, 13)
+    # B 护城河
+    L.water(19, 22, 16)
+    L.plat(20, 12, 3); L.ent('jade', 21, 10)
+    # C 朱雀大街
+    L.ground(23, 40, 13)
+    L.ent('flyer', 26, 9)
+    L.ent('walker', 29, 12)
+    L.ent('crate', 31, 12)
+    L.spikes(33, 12, 1)
+    L.ent('walker', 36, 12)
+    L.plat(37, 11, 3); L.ent('peach', 38, 9)
+    L.ent('checkpoint', 39, 12)
+    L.ent('bamboo', 25, 12)
+    # D 西市
+    L.water(41, 46, 16)
+    L.plat(42, 11, 3); L.ent('peach', 43, 9)
+    L.plat(45, 10, 3); L.ent('jade', 46, 8)
+    # E 坊市深巷
+    L.ground(47, 66, 12)
+    L.ent('walker', 50, 11)
+    L.ent('flyer', 53, 9)
+    L.spikes(56, 11, 1)
+    L.ent('walker', 59, 11)
+    L.ent('crate', 49, 11)
+    L.plat(62, 10, 3); L.ent('peach', 63, 8)
+    L.ent('checkpoint', 66, 11)
+    L.ent('bamboo', 52, 11); L.ent('bamboo', 60, 11)
+    # F 城门口
+    L.water(67, 71, 16)
+    L.plat(68, 11, 3); L.ent('peach', 69, 9)
+    # G 市集 · 袈裟锡杖摊
+    L.ground(72, 99, 13)
+    L.ent('heart', 76, 11)
+    npc(L, 80, 12, 'elder', '这袈裟锡杖要卖七千两？两个癞疥和尚，也敢说这大话！', 'Seven thousand taels for that cassock and staff? Two scabby monks — what a boast!')
+    L.ent('peach', 84, 12); L.ent('peach', 85, 12)
+    L.ent('crate', 87, 12)
+    sign(L, 89, 12, '长安市集', 'Chang\'an Market')
+    L.ent('goal', 94, 12)
+    L.ent('tree', 74, 12); L.ent('tree', 97, 12)
+    L.ent('bamboo', 82, 12); L.ent('bamboo', 95, 12)
+    return L
+
+
+def build_s2():
+    L = Level(100)
+    # A 江州道
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥九环锡杖\n涉水无伤', 'J = swing the nine-ring staff\nwater cannot drown you')
+    L.ent('flyer', 7, 10)
+    L.ent('crate', 10, 13)
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('bamboo', 15, 13)
+    L.ent('walker', 17, 13)
+    # B 江汊
+    L.water(19, 23, 16)
+    L.plat(20, 12, 3); L.ent('jade', 21, 10)
+    # C 江堤
+    L.ground(24, 41, 13)
+    L.ent('flyer', 27, 9)
+    L.ent('walker', 30, 12)
+    L.ent('crate', 32, 12)
+    L.spikes(34, 12, 1)
+    L.ent('walker', 37, 12)
+    L.plat(38, 11, 3); L.ent('peach', 39, 9)
+    L.ent('checkpoint', 41, 12)
+    L.ent('bamboo', 26, 12)
+    # D 芦苇荡
+    L.water(42, 47, 16)
+    L.plat(43, 11, 3); L.ent('peach', 44, 9)
+    L.plat(46, 10, 3); L.ent('jade', 47, 8)
+    # E 江村
+    L.ground(48, 67, 12)
+    L.ent('walker', 51, 11)
+    L.ent('flyer', 54, 9)
+    L.spikes(57, 11, 1)
+    L.ent('walker', 60, 11)
+    L.ent('crate', 50, 11)
+    L.plat(63, 10, 3); L.ent('peach', 64, 8)
+    L.ent('checkpoint', 67, 11)
+    L.ent('bamboo', 53, 11); L.ent('bamboo', 61, 11)
+    # F 江口
+    L.water(68, 72, 16)
+    L.plat(69, 11, 3); L.ent('peach', 70, 9)
+    # G 金山寺下 · 江边
+    L.ground(73, 99, 13)
+    L.ent('heart', 77, 11)
+    npc(L, 81, 12, 'elder', '阿弥陀佛……江上漂来个木匣，里头有婴儿啼哭！', 'Amitabha... a wooden box drifts on the river, and a baby cries inside!')
+    L.ent('peach', 85, 12); L.ent('peach', 86, 12)
+    L.ent('crate', 88, 12)
+    sign(L, 90, 12, '金山寺', 'Golden Mountain Temple')
+    L.ent('goal', 95, 12)
+    L.ent('tree', 75, 12); L.ent('tree', 97, 12)
+    L.ent('bamboo', 83, 12); L.ent('bamboo', 93, 12)
+    return L
+
+
+def build_s3():
+    L = Level(100)
+    # A 长安宫外
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥天子剑\n荡开鬼卒', 'J = swing the imperial sword\nagainst ghost soldiers')
+    L.ent('flyer', 7, 10)
+    L.ent('crate', 10, 13)
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('bamboo', 15, 13)
+    L.ent('walker', 17, 13)
+    # B 忘川一渡
+    L.water(19, 23, 16)
+    L.plat(20, 12, 3); L.ent('jade', 21, 10)
+    # C 黄泉路
+    L.ground(24, 41, 13)
+    L.ent('flyer', 27, 9)
+    L.ent('walker', 30, 12)
+    L.ent('crate', 32, 12)
+    L.spikes(34, 12, 1)
+    L.ent('walker', 37, 12)
+    L.plat(38, 11, 3); L.ent('peach', 39, 9)
+    L.ent('checkpoint', 41, 12)
+    L.ent('bamboo', 26, 12)
+    # D 奈何桥
+    L.water(42, 47, 16)
+    L.plat(43, 11, 3); L.ent('peach', 44, 9)
+    L.plat(46, 10, 3); L.ent('jade', 47, 8)
+    # E 枉死城
+    L.ground(48, 67, 12)
+    L.ent('walker', 51, 11)
+    L.ent('flyer', 54, 9)
+    L.spikes(57, 11, 1)
+    L.ent('walker', 60, 11)
+    L.ent('crate', 50, 11)
+    L.plat(63, 10, 3); L.ent('peach', 64, 8)
+    L.ent('checkpoint', 67, 11)
+    L.ent('bamboo', 53, 11); L.ent('bamboo', 61, 11)
+    # F 鬼门关外
+    L.water(68, 72, 16)
+    L.plat(69, 11, 3); L.ent('peach', 70, 9)
+    # G 森罗殿
+    L.ground(73, 99, 13)
+    L.ent('heart', 77, 11)
+    npc(L, 81, 12, 'yama', '陛下阳寿未终，还有二十年。崔判官，送他还阳！', 'Your Majesty\'s span is not yet ended — twenty years remain. Judge Cui, see him back to the living!')
+    L.ent('peach', 85, 12); L.ent('peach', 86, 12)
+    L.ent('crate', 88, 12)
+    sign(L, 90, 12, '森罗殿', 'Court of Yama')
+    L.ent('goal', 95, 12)
+    L.ent('tree', 75, 12); L.ent('tree', 97, 12)
+    L.ent('bamboo', 83, 12); L.ent('bamboo', 93, 12)
+    return L
+
+
+def build_s4():
+    L = Level(100)
+    # A 长安城内
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥九环锡杖\n荡开妖邪', 'J = swing the nine-ring staff\nagainst evil')
+    L.ent('flyer', 7, 10)
+    L.ent('crate', 10, 13)
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('bamboo', 15, 13)
+    L.ent('walker', 17, 13)
+    # B 放生池
+    L.water(19, 23, 16)
+    L.plat(20, 12, 3); L.ent('jade', 21, 10)
+    # C 幡旗下长街
+    L.ground(24, 41, 13)
+    L.ent('flyer', 27, 9)
+    L.ent('walker', 30, 12)
+    L.ent('crate', 32, 12)
+    L.spikes(34, 12, 1)
+    L.ent('walker', 37, 12)
+    L.plat(38, 11, 3); L.ent('peach', 39, 9)
+    L.ent('checkpoint', 41, 12)
+    L.ent('bamboo', 26, 12)
+    # D 香炉桥
+    L.water(42, 47, 16)
+    L.plat(43, 11, 3); L.ent('peach', 44, 9)
+    L.plat(46, 10, 3); L.ent('jade', 47, 8)
+    # E 僧众席
+    L.ground(48, 67, 12)
+    L.ent('walker', 51, 11)
+    L.ent('flyer', 54, 9)
+    L.spikes(57, 11, 1)
+    L.ent('walker', 60, 11)
+    L.ent('crate', 50, 11)
+    L.plat(63, 10, 3); L.ent('peach', 64, 8)
+    L.ent('checkpoint', 67, 11)
+    L.ent('bamboo', 53, 11); L.ent('bamboo', 61, 11)
+    # F 坛前御道
+    L.water(68, 72, 16)
+    L.plat(69, 11, 3); L.ent('peach', 70, 9)
+    # G 三层法坛
+    L.ground(73, 99, 13)
+    L.ent('heart', 77, 11)
+    npc(L, 81, 12, 'elder', '玄奘法师佛法高深，就请他登坛主法，讲《受生度亡经》！', 'Xuanzang knows the Dharma deeply — let him mount the altar and preach!')
+    L.ent('peach', 85, 12); L.ent('peach', 86, 12)
+    L.ent('crate', 88, 12)
+    sign(L, 90, 12, '水陆大会', 'Grand Assembly')
+    L.ent('goal', 95, 12)
+    L.ent('tree', 75, 12); L.ent('tree', 97, 12)
+    L.ent('bamboo', 83, 12); L.ent('bamboo', 93, 12)
+    return L
+
+
+def build_s5():
+    L = Level(100)
+    # A 出长安关
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥九环锡杖\n荡开野兽', 'J = swing the nine-ring staff\nagainst wild beasts')
+    L.ent('flyer', 7, 10)
+    L.ent('crate', 10, 13)
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('bamboo', 15, 13)
+    L.ent('walker', 17, 13)
+    # B 山涧
+    L.water(19, 23, 16)
+    L.plat(20, 12, 3); L.ent('jade', 21, 10)
+    # C 荒坡
+    L.ground(24, 41, 13)
+    L.ent('flyer', 27, 9)
+    L.ent('walker', 30, 12)
+    L.ent('crate', 32, 12)
+    L.spikes(34, 12, 1)
+    L.ent('walker', 37, 12)
+    L.plat(38, 11, 3); L.ent('peach', 39, 9)
+    L.ent('checkpoint', 41, 12)
+    L.ent('bamboo', 26, 12)
+    # D 断崖
+    L.water(42, 47, 16)
+    L.plat(43, 11, 3); L.ent('peach', 44, 9)
+    L.plat(46, 10, 3); L.ent('jade', 47, 8)
+    # E 虎穴外围
+    L.ground(48, 67, 12)
+    L.ent('walker', 51, 11)
+    L.ent('flyer', 54, 9)
+    L.spikes(57, 11, 1)
+    L.ent('walker', 60, 11)
+    L.ent('crate', 50, 11)
+    L.plat(63, 10, 3); L.ent('peach', 64, 8)
+    L.ent('checkpoint', 67, 11)
+    L.ent('bamboo', 53, 11); L.ent('bamboo', 61, 11)
+    # F 乱石沟
+    L.water(68, 72, 16)
+    L.plat(69, 11, 3); L.ent('peach', 70, 9)
+    # G 双叉岭口
+    L.ground(73, 99, 13)
+    L.ent('heart', 77, 11)
+    npc(L, 81, 12, 'elder', '长老莫怕，老道太白金星特来解厄。前有猎户刘伯钦，可保你到两界山。', 'Fear not, elder — I am the Star of Venus, come to free you. Ahead lives the hunter Liu Boqin, who will see you to the Two-Border Mountain.')
+    L.ent('peach', 85, 12); L.ent('peach', 86, 12)
+    L.ent('crate', 88, 12)
+    sign(L, 90, 12, '双叉岭', 'Twin-Forks Ridge')
+    L.ent('goal', 95, 12)
+    L.ent('tree', 75, 12); L.ent('tree', 97, 12)
+    L.ent('bamboo', 83, 12); L.ent('bamboo', 93, 12)
+    return L
+
+
+def build_s1():
+    L = Level(100)
+    # A 长安城外
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥杨柳甘露\n荡开妖邪', 'J = sweep with sweet dew\nagainst evil')
+    L.ent('flyer', 7, 10)
+    L.ent('crate', 10, 13)
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('bamboo', 15, 13)
+    L.ent('walker', 17, 13)
+    # B 护城河
+    L.water(19, 22, 16)
+    L.plat(20, 12, 3); L.ent('jade', 21, 10)
+    # C 朱雀大街
+    L.ground(23, 40, 13)
+    L.ent('flyer', 26, 9)
+    L.ent('walker', 29, 12)
+    L.ent('crate', 31, 12)
+    L.spikes(33, 12, 1)
+    L.ent('walker', 36, 12)
+    L.plat(37, 11, 3); L.ent('peach', 38, 9)
+    L.ent('checkpoint', 39, 12)
+    L.ent('bamboo', 25, 12)
+    # D 西市
+    L.water(41, 46, 16)
+    L.plat(42, 11, 3); L.ent('peach', 43, 9)
+    L.plat(45, 10, 3); L.ent('jade', 46, 8)
+    # E 坊市深巷
+    L.ground(47, 66, 12)
+    L.ent('walker', 50, 11)
+    L.ent('flyer', 53, 9)
+    L.spikes(56, 11, 1)
+    L.ent('walker', 59, 11)
+    L.ent('crate', 49, 11)
+    L.plat(62, 10, 3); L.ent('peach', 63, 8)
+    L.ent('checkpoint', 66, 11)
+    L.ent('bamboo', 52, 11); L.ent('bamboo', 60, 11)
+    # F 城门口
+    L.water(67, 71, 16)
+    L.plat(68, 11, 3); L.ent('peach', 69, 9)
+    # G 市集 · 袈裟锡杖摊
+    L.ground(72, 99, 13)
+    L.ent('heart', 76, 11)
+    npc(L, 80, 12, 'elder', '这袈裟锡杖要卖七千两？两个癞疥和尚，也敢说这大话！', 'Seven thousand taels for that cassock and staff? Two scabby monks — what a boast!')
+    L.ent('peach', 84, 12); L.ent('peach', 85, 12)
+    L.ent('crate', 87, 12)
+    sign(L, 89, 12, '长安市集', 'Chang\'an Market')
+    L.ent('goal', 94, 12)
+    L.ent('tree', 74, 12); L.ent('tree', 97, 12)
+    L.ent('bamboo', 82, 12); L.ent('bamboo', 95, 12)
+    return L
+
+
+def build_s2():
+    L = Level(100)
+    # A 江州道
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥九环锡杖\n涉水无伤', 'J = swing the nine-ring staff\nwater cannot drown you')
+    L.ent('flyer', 7, 10)
+    L.ent('crate', 10, 13)
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('bamboo', 15, 13)
+    L.ent('walker', 17, 13)
+    # B 江汊
+    L.water(19, 23, 16)
+    L.plat(20, 12, 3); L.ent('jade', 21, 10)
+    # C 江堤
+    L.ground(24, 41, 13)
+    L.ent('flyer', 27, 9)
+    L.ent('walker', 30, 12)
+    L.ent('crate', 32, 12)
+    L.spikes(34, 12, 1)
+    L.ent('walker', 37, 12)
+    L.plat(38, 11, 3); L.ent('peach', 39, 9)
+    L.ent('checkpoint', 41, 12)
+    L.ent('bamboo', 26, 12)
+    # D 芦苇荡
+    L.water(42, 47, 16)
+    L.plat(43, 11, 3); L.ent('peach', 44, 9)
+    L.plat(46, 10, 3); L.ent('jade', 47, 8)
+    # E 江村
+    L.ground(48, 67, 12)
+    L.ent('walker', 51, 11)
+    L.ent('flyer', 54, 9)
+    L.spikes(57, 11, 1)
+    L.ent('walker', 60, 11)
+    L.ent('crate', 50, 11)
+    L.plat(63, 10, 3); L.ent('peach', 64, 8)
+    L.ent('checkpoint', 67, 11)
+    L.ent('bamboo', 53, 11); L.ent('bamboo', 61, 11)
+    # F 江口
+    L.water(68, 72, 16)
+    L.plat(69, 11, 3); L.ent('peach', 70, 9)
+    # G 金山寺下 · 江边
+    L.ground(73, 99, 13)
+    L.ent('heart', 77, 11)
+    npc(L, 81, 12, 'elder', '阿弥陀佛……江上漂来个木匣，里头有婴儿啼哭！', 'Amitabha... a wooden box drifts on the river, and a baby cries inside!')
+    L.ent('peach', 85, 12); L.ent('peach', 86, 12)
+    L.ent('crate', 88, 12)
+    sign(L, 90, 12, '金山寺', 'Golden Mountain Temple')
+    L.ent('goal', 95, 12)
+    L.ent('tree', 75, 12); L.ent('tree', 97, 12)
+    L.ent('bamboo', 83, 12); L.ent('bamboo', 93, 12)
+    return L
+
+
+def build_s3():
+    L = Level(100)
+    # A 长安宫外
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥天子剑\n荡开鬼卒', 'J = swing the imperial sword\nagainst ghost soldiers')
+    L.ent('flyer', 7, 10)
+    L.ent('crate', 10, 13)
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('bamboo', 15, 13)
+    L.ent('walker', 17, 13)
+    # B 忘川一渡
+    L.water(19, 23, 16)
+    L.plat(20, 12, 3); L.ent('jade', 21, 10)
+    # C 黄泉路
+    L.ground(24, 41, 13)
+    L.ent('flyer', 27, 9)
+    L.ent('walker', 30, 12)
+    L.ent('crate', 32, 12)
+    L.spikes(34, 12, 1)
+    L.ent('walker', 37, 12)
+    L.plat(38, 11, 3); L.ent('peach', 39, 9)
+    L.ent('checkpoint', 41, 12)
+    L.ent('bamboo', 26, 12)
+    # D 奈何桥
+    L.water(42, 47, 16)
+    L.plat(43, 11, 3); L.ent('peach', 44, 9)
+    L.plat(46, 10, 3); L.ent('jade', 47, 8)
+    # E 枉死城
+    L.ground(48, 67, 12)
+    L.ent('walker', 51, 11)
+    L.ent('flyer', 54, 9)
+    L.spikes(57, 11, 1)
+    L.ent('walker', 60, 11)
+    L.ent('crate', 50, 11)
+    L.plat(63, 10, 3); L.ent('peach', 64, 8)
+    L.ent('checkpoint', 67, 11)
+    L.ent('bamboo', 53, 11); L.ent('bamboo', 61, 11)
+    # F 鬼门关外
+    L.water(68, 72, 16)
+    L.plat(69, 11, 3); L.ent('peach', 70, 9)
+    # G 森罗殿
+    L.ground(73, 99, 13)
+    L.ent('heart', 77, 11)
+    npc(L, 81, 12, 'yama', '陛下阳寿未终，还有二十年。崔判官，送他还阳！', 'Your Majesty\'s span is not yet ended — twenty years remain. Judge Cui, see him back to the living!')
+    L.ent('peach', 85, 12); L.ent('peach', 86, 12)
+    L.ent('crate', 88, 12)
+    sign(L, 90, 12, '森罗殿', 'Court of Yama')
+    L.ent('goal', 95, 12)
+    L.ent('tree', 75, 12); L.ent('tree', 97, 12)
+    L.ent('bamboo', 83, 12); L.ent('bamboo', 93, 12)
+    return L
+
+
+def build_s4():
+    L = Level(100)
+    # A 长安城内
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥九环锡杖\n荡开妖邪', 'J = swing the nine-ring staff\nagainst evil')
+    L.ent('flyer', 7, 10)
+    L.ent('crate', 10, 13)
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('bamboo', 15, 13)
+    L.ent('walker', 17, 13)
+    # B 放生池
+    L.water(19, 23, 16)
+    L.plat(20, 12, 3); L.ent('jade', 21, 10)
+    # C 幡旗下长街
+    L.ground(24, 41, 13)
+    L.ent('flyer', 27, 9)
+    L.ent('walker', 30, 12)
+    L.ent('crate', 32, 12)
+    L.spikes(34, 12, 1)
+    L.ent('walker', 37, 12)
+    L.plat(38, 11, 3); L.ent('peach', 39, 9)
+    L.ent('checkpoint', 41, 12)
+    L.ent('bamboo', 26, 12)
+    # D 香炉桥
+    L.water(42, 47, 16)
+    L.plat(43, 11, 3); L.ent('peach', 44, 9)
+    L.plat(46, 10, 3); L.ent('jade', 47, 8)
+    # E 僧众席
+    L.ground(48, 67, 12)
+    L.ent('walker', 51, 11)
+    L.ent('flyer', 54, 9)
+    L.spikes(57, 11, 1)
+    L.ent('walker', 60, 11)
+    L.ent('crate', 50, 11)
+    L.plat(63, 10, 3); L.ent('peach', 64, 8)
+    L.ent('checkpoint', 67, 11)
+    L.ent('bamboo', 53, 11); L.ent('bamboo', 61, 11)
+    # F 坛前御道
+    L.water(68, 72, 16)
+    L.plat(69, 11, 3); L.ent('peach', 70, 9)
+    # G 三层法坛
+    L.ground(73, 99, 13)
+    L.ent('heart', 77, 11)
+    npc(L, 81, 12, 'elder', '玄奘法师佛法高深，就请他登坛主法，讲《受生度亡经》！', 'Xuanzang knows the Dharma deeply — let him mount the altar and preach!')
+    L.ent('peach', 85, 12); L.ent('peach', 86, 12)
+    L.ent('crate', 88, 12)
+    sign(L, 90, 12, '水陆大会', 'Grand Assembly')
+    L.ent('goal', 95, 12)
+    L.ent('tree', 75, 12); L.ent('tree', 97, 12)
+    L.ent('bamboo', 83, 12); L.ent('bamboo', 93, 12)
+    return L
+
+
+def build_s5():
+    L = Level(100)
+    # A 出长安关
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥九环锡杖\n荡开野兽', 'J = swing the nine-ring staff\nagainst wild beasts')
+    L.ent('flyer', 7, 10)
+    L.ent('crate', 10, 13)
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('bamboo', 15, 13)
+    L.ent('walker', 17, 13)
+    # B 山涧
+    L.water(19, 23, 16)
+    L.plat(20, 12, 3); L.ent('jade', 21, 10)
+    # C 荒坡
+    L.ground(24, 41, 13)
+    L.ent('flyer', 27, 9)
+    L.ent('walker', 30, 12)
+    L.ent('crate', 32, 12)
+    L.spikes(34, 12, 1)
+    L.ent('walker', 37, 12)
+    L.plat(38, 11, 3); L.ent('peach', 39, 9)
+    L.ent('checkpoint', 41, 12)
+    L.ent('bamboo', 26, 12)
+    # D 断崖
+    L.water(42, 47, 16)
+    L.plat(43, 11, 3); L.ent('peach', 44, 9)
+    L.plat(46, 10, 3); L.ent('jade', 47, 8)
+    # E 虎穴外围
+    L.ground(48, 67, 12)
+    L.ent('walker', 51, 11)
+    L.ent('flyer', 54, 9)
+    L.spikes(57, 11, 1)
+    L.ent('walker', 60, 11)
+    L.ent('crate', 50, 11)
+    L.plat(63, 10, 3); L.ent('peach', 64, 8)
+    L.ent('checkpoint', 67, 11)
+    L.ent('bamboo', 53, 11); L.ent('bamboo', 61, 11)
+    # F 乱石沟
+    L.water(68, 72, 16)
+    L.plat(69, 11, 3); L.ent('peach', 70, 9)
+    # G 双叉岭口
+    L.ground(73, 99, 13)
+    L.ent('heart', 77, 11)
+    npc(L, 81, 12, 'elder', '长老莫怕，老道太白金星特来解厄。前有猎户刘伯钦，可保你到两界山。', 'Fear not, elder — I am the Star of Venus, come to free you. Ahead lives the hunter Liu Boqin, who will see you to the Two-Border Mountain.')
+    L.ent('peach', 85, 12); L.ent('peach', 86, 12)
+    L.ent('crate', 88, 12)
+    sign(L, 90, 12, '双叉岭', 'Twin-Forks Ridge')
+    L.ent('goal', 95, 12)
+    L.ent('tree', 75, 12); L.ent('tree', 97, 12)
+    L.ent('bamboo', 83, 12); L.ent('bamboo', 93, 12)
+    return L
+
+
+def build_s1():
+    L = Level(100)
+    # A 长安城外
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥杨柳甘露\n荡开妖邪', 'J = sweep with sweet dew\nagainst evil')
+    L.ent('flyer', 7, 10)
+    L.ent('crate', 10, 13)
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('bamboo', 15, 13)
+    L.ent('walker', 17, 13)
+    # B 护城河
+    L.water(19, 22, 16)
+    L.plat(20, 12, 3); L.ent('jade', 21, 10)
+    # C 朱雀大街
+    L.ground(23, 40, 13)
+    L.ent('flyer', 26, 9)
+    L.ent('walker', 29, 12)
+    L.ent('crate', 31, 12)
+    L.spikes(33, 12, 1)
+    L.ent('walker', 36, 12)
+    L.plat(37, 11, 3); L.ent('peach', 38, 9)
+    L.ent('checkpoint', 39, 12)
+    L.ent('bamboo', 25, 12)
+    # D 西市
+    L.water(41, 46, 16)
+    L.plat(42, 11, 3); L.ent('peach', 43, 9)
+    L.plat(45, 10, 3); L.ent('jade', 46, 8)
+    # E 坊市深巷
+    L.ground(47, 66, 12)
+    L.ent('walker', 50, 11)
+    L.ent('flyer', 53, 9)
+    L.spikes(56, 11, 1)
+    L.ent('walker', 59, 11)
+    L.ent('crate', 49, 11)
+    L.plat(62, 10, 3); L.ent('peach', 63, 8)
+    L.ent('checkpoint', 66, 11)
+    L.ent('bamboo', 52, 11); L.ent('bamboo', 60, 11)
+    # F 城门口
+    L.water(67, 71, 16)
+    L.plat(68, 11, 3); L.ent('peach', 69, 9)
+    # G 市集 · 袈裟锡杖摊
+    L.ground(72, 99, 13)
+    L.ent('heart', 76, 11)
+    npc(L, 80, 12, 'elder', '这袈裟锡杖要卖七千两？两个癞疥和尚，也敢说这大话！', 'Seven thousand taels for that cassock and staff? Two scabby monks — what a boast!')
+    L.ent('peach', 84, 12); L.ent('peach', 85, 12)
+    L.ent('crate', 87, 12)
+    sign(L, 89, 12, '长安市集', 'Chang\'an Market')
+    L.ent('goal', 94, 12)
+    L.ent('tree', 74, 12); L.ent('tree', 97, 12)
+    L.ent('bamboo', 82, 12); L.ent('bamboo', 95, 12)
+    return L
+
+
+def build_s2():
+    L = Level(100)
+    # A 江州道
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥九环锡杖\n涉水无伤', 'J = swing the nine-ring staff\nwater cannot drown you')
+    L.ent('flyer', 7, 10)
+    L.ent('crate', 10, 13)
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('bamboo', 15, 13)
+    L.ent('walker', 17, 13)
+    # B 江汊
+    L.water(19, 23, 16)
+    L.plat(20, 12, 3); L.ent('jade', 21, 10)
+    # C 江堤
+    L.ground(24, 41, 13)
+    L.ent('flyer', 27, 9)
+    L.ent('walker', 30, 12)
+    L.ent('crate', 32, 12)
+    L.spikes(34, 12, 1)
+    L.ent('walker', 37, 12)
+    L.plat(38, 11, 3); L.ent('peach', 39, 9)
+    L.ent('checkpoint', 41, 12)
+    L.ent('bamboo', 26, 12)
+    # D 芦苇荡
+    L.water(42, 47, 16)
+    L.plat(43, 11, 3); L.ent('peach', 44, 9)
+    L.plat(46, 10, 3); L.ent('jade', 47, 8)
+    # E 江村
+    L.ground(48, 67, 12)
+    L.ent('walker', 51, 11)
+    L.ent('flyer', 54, 9)
+    L.spikes(57, 11, 1)
+    L.ent('walker', 60, 11)
+    L.ent('crate', 50, 11)
+    L.plat(63, 10, 3); L.ent('peach', 64, 8)
+    L.ent('checkpoint', 67, 11)
+    L.ent('bamboo', 53, 11); L.ent('bamboo', 61, 11)
+    # F 江口
+    L.water(68, 72, 16)
+    L.plat(69, 11, 3); L.ent('peach', 70, 9)
+    # G 金山寺下 · 江边
+    L.ground(73, 99, 13)
+    L.ent('heart', 77, 11)
+    npc(L, 81, 12, 'elder', '阿弥陀佛……江上漂来个木匣，里头有婴儿啼哭！', 'Amitabha... a wooden box drifts on the river, and a baby cries inside!')
+    L.ent('peach', 85, 12); L.ent('peach', 86, 12)
+    L.ent('crate', 88, 12)
+    sign(L, 90, 12, '金山寺', 'Golden Mountain Temple')
+    L.ent('goal', 95, 12)
+    L.ent('tree', 75, 12); L.ent('tree', 97, 12)
+    L.ent('bamboo', 83, 12); L.ent('bamboo', 93, 12)
+    return L
+
+
+def build_s3():
+    L = Level(100)
+    # A 长安宫外
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥天子剑\n荡开鬼卒', 'J = swing the imperial sword\nagainst ghost soldiers')
+    L.ent('flyer', 7, 10)
+    L.ent('crate', 10, 13)
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('bamboo', 15, 13)
+    L.ent('walker', 17, 13)
+    # B 忘川一渡
+    L.water(19, 23, 16)
+    L.plat(20, 12, 3); L.ent('jade', 21, 10)
+    # C 黄泉路
+    L.ground(24, 41, 13)
+    L.ent('flyer', 27, 9)
+    L.ent('walker', 30, 12)
+    L.ent('crate', 32, 12)
+    L.spikes(34, 12, 1)
+    L.ent('walker', 37, 12)
+    L.plat(38, 11, 3); L.ent('peach', 39, 9)
+    L.ent('checkpoint', 41, 12)
+    L.ent('bamboo', 26, 12)
+    # D 奈何桥
+    L.water(42, 47, 16)
+    L.plat(43, 11, 3); L.ent('peach', 44, 9)
+    L.plat(46, 10, 3); L.ent('jade', 47, 8)
+    # E 枉死城
+    L.ground(48, 67, 12)
+    L.ent('walker', 51, 11)
+    L.ent('flyer', 54, 9)
+    L.spikes(57, 11, 1)
+    L.ent('walker', 60, 11)
+    L.ent('crate', 50, 11)
+    L.plat(63, 10, 3); L.ent('peach', 64, 8)
+    L.ent('checkpoint', 67, 11)
+    L.ent('bamboo', 53, 11); L.ent('bamboo', 61, 11)
+    # F 鬼门关外
+    L.water(68, 72, 16)
+    L.plat(69, 11, 3); L.ent('peach', 70, 9)
+    # G 森罗殿
+    L.ground(73, 99, 13)
+    L.ent('heart', 77, 11)
+    npc(L, 81, 12, 'yama', '陛下阳寿未终，还有二十年。崔判官，送他还阳！', 'Your Majesty\'s span is not yet ended — twenty years remain. Judge Cui, see him back to the living!')
+    L.ent('peach', 85, 12); L.ent('peach', 86, 12)
+    L.ent('crate', 88, 12)
+    sign(L, 90, 12, '森罗殿', 'Court of Yama')
+    L.ent('goal', 95, 12)
+    L.ent('tree', 75, 12); L.ent('tree', 97, 12)
+    L.ent('bamboo', 83, 12); L.ent('bamboo', 93, 12)
+    return L
+
+
+def build_s4():
+    L = Level(100)
+    # A 长安城内
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥九环锡杖\n荡开妖邪', 'J = swing the nine-ring staff\nagainst evil')
+    L.ent('flyer', 7, 10)
+    L.ent('crate', 10, 13)
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('bamboo', 15, 13)
+    L.ent('walker', 17, 13)
+    # B 放生池
+    L.water(19, 23, 16)
+    L.plat(20, 12, 3); L.ent('jade', 21, 10)
+    # C 幡旗下长街
+    L.ground(24, 41, 13)
+    L.ent('flyer', 27, 9)
+    L.ent('walker', 30, 12)
+    L.ent('crate', 32, 12)
+    L.spikes(34, 12, 1)
+    L.ent('walker', 37, 12)
+    L.plat(38, 11, 3); L.ent('peach', 39, 9)
+    L.ent('checkpoint', 41, 12)
+    L.ent('bamboo', 26, 12)
+    # D 香炉桥
+    L.water(42, 47, 16)
+    L.plat(43, 11, 3); L.ent('peach', 44, 9)
+    L.plat(46, 10, 3); L.ent('jade', 47, 8)
+    # E 僧众席
+    L.ground(48, 67, 12)
+    L.ent('walker', 51, 11)
+    L.ent('flyer', 54, 9)
+    L.spikes(57, 11, 1)
+    L.ent('walker', 60, 11)
+    L.ent('crate', 50, 11)
+    L.plat(63, 10, 3); L.ent('peach', 64, 8)
+    L.ent('checkpoint', 67, 11)
+    L.ent('bamboo', 53, 11); L.ent('bamboo', 61, 11)
+    # F 坛前御道
+    L.water(68, 72, 16)
+    L.plat(69, 11, 3); L.ent('peach', 70, 9)
+    # G 三层法坛
+    L.ground(73, 99, 13)
+    L.ent('heart', 77, 11)
+    npc(L, 81, 12, 'elder', '玄奘法师佛法高深，就请他登坛主法，讲《受生度亡经》！', 'Xuanzang knows the Dharma deeply — let him mount the altar and preach!')
+    L.ent('peach', 85, 12); L.ent('peach', 86, 12)
+    L.ent('crate', 88, 12)
+    sign(L, 90, 12, '水陆大会', 'Grand Assembly')
+    L.ent('goal', 95, 12)
+    L.ent('tree', 75, 12); L.ent('tree', 97, 12)
+    L.ent('bamboo', 83, 12); L.ent('bamboo', 93, 12)
+    return L
+
+
+def build_s5():
+    L = Level(100)
+    # A 出长安关
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥九环锡杖\n荡开野兽', 'J = swing the nine-ring staff\nagainst wild beasts')
+    L.ent('flyer', 7, 10)
+    L.ent('crate', 10, 13)
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('bamboo', 15, 13)
+    L.ent('walker', 17, 13)
+    # B 山涧
+    L.water(19, 23, 16)
+    L.plat(20, 12, 3); L.ent('jade', 21, 10)
+    # C 荒坡
+    L.ground(24, 41, 13)
+    L.ent('flyer', 27, 9)
+    L.ent('walker', 30, 12)
+    L.ent('crate', 32, 12)
+    L.spikes(34, 12, 1)
+    L.ent('walker', 37, 12)
+    L.plat(38, 11, 3); L.ent('peach', 39, 9)
+    L.ent('checkpoint', 41, 12)
+    L.ent('bamboo', 26, 12)
+    # D 断崖
+    L.water(42, 47, 16)
+    L.plat(43, 11, 3); L.ent('peach', 44, 9)
+    L.plat(46, 10, 3); L.ent('jade', 47, 8)
+    # E 虎穴外围
+    L.ground(48, 67, 12)
+    L.ent('walker', 51, 11)
+    L.ent('flyer', 54, 9)
+    L.spikes(57, 11, 1)
+    L.ent('walker', 60, 11)
+    L.ent('crate', 50, 11)
+    L.plat(63, 10, 3); L.ent('peach', 64, 8)
+    L.ent('checkpoint', 67, 11)
+    L.ent('bamboo', 53, 11); L.ent('bamboo', 61, 11)
+    # F 乱石沟
+    L.water(68, 72, 16)
+    L.plat(69, 11, 3); L.ent('peach', 70, 9)
+    # G 双叉岭口
+    L.ground(73, 99, 13)
+    L.ent('heart', 77, 11)
+    npc(L, 81, 12, 'elder', '长老莫怕，老道太白金星特来解厄。前有猎户刘伯钦，可保你到两界山。', 'Fear not, elder — I am the Star of Venus, come to free you. Ahead lives the hunter Liu Boqin, who will see you to the Two-Border Mountain.')
+    L.ent('peach', 85, 12); L.ent('peach', 86, 12)
+    L.ent('crate', 88, 12)
+    sign(L, 90, 12, '双叉岭', 'Twin-Forks Ridge')
+    L.ent('goal', 95, 12)
+    L.ent('tree', 75, 12); L.ent('tree', 97, 12)
+    L.ent('bamboo', 83, 12); L.ent('bamboo', 93, 12)
+    return L
+
+
+def build_l20():
+    L = Level(100)
+    # A 高老庄外
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥九齿钉耙\n吃桃双倍分', 'J = swing the nine-tooth rake\neat peaches x2 score')
+    L.ent('flyer', 7, 10)
+    L.ent('crate', 10, 13)
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('bamboo', 15, 13)
+    L.ent('walker', 17, 13)
+    # B 庄前水塘
+    L.water(19, 23, 16)
+    L.plat(20, 12, 3); L.ent('jade', 21, 10)
+    # C 晒谷场
+    L.ground(24, 41, 13)
+    L.ent('flyer', 26, 9)
+    L.ent('walker', 29, 12)
+    L.ent('crate', 32, 12)
+    L.spikes(37, 12, 1)
+    L.ent('walker', 39, 12)
+    L.plat(35, 11, 3); L.ent('peach', 35, 9)
+    L.ent('checkpoint', 41, 12)
+    L.ent('bamboo', 26, 12)
+    # D 田埂
+    L.water(42, 47, 16)
+    L.plat(43, 11, 3); L.ent('peach', 44, 9)
+    L.plat(46, 10, 3); L.ent('jade', 47, 8)
+    # E 庄后竹园
+    L.ground(48, 67, 12)
+    L.ent('walker', 51, 11)
+    L.ent('flyer', 54, 9)
+    L.spikes(59, 11, 1)
+    L.ent('walker', 61, 11)
+    L.ent('crate', 50, 11)
+    L.plat(63, 10, 3); L.ent('peach', 64, 8)
+    L.ent('checkpoint', 67, 11)
+    L.ent('bamboo', 53, 11); L.ent('bamboo', 61, 11)
+    # F 云栈洞外沟
+    L.water(68, 72, 16)
+    L.plat(69, 11, 3); L.ent('peach', 70, 9)
+    # G 高老庄门楼
+    L.ground(73, 99, 13)
+    L.ent('heart', 77, 11)
+    npc(L, 81, 12, 'elder', '那妖怪原是天上的天蓬元帅，错投了猪胎！', 'That monster was once Marshal Tianpeng of Heaven, born into a pig\'s body by mistake!')
+    L.ent('peach', 85, 12); L.ent('peach', 86, 12)
+    L.ent('crate', 88, 12)
+    sign(L, 90, 12, '高老庄', 'Gao Village')
+    L.ent('goal', 95, 12)
+    L.ent('tree', 75, 12); L.ent('tree', 97, 12)
+    L.ent('bamboo', 83, 12); L.ent('bamboo', 93, 12)
+    return L
+
+
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_s1, build_s2, build_s3, build_s4, build_s5]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_s1, build_s2, build_s3, build_s4, build_s5]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()
