@@ -50,7 +50,15 @@ import { INTRO as IS2, OUTRO as OS2 } from './s2/story.js';
 import { INTRO as IS3, OUTRO as OS3 } from './s3/story.js';
 import { INTRO as IS4, OUTRO as OS4 } from './s4/story.js';
 import { INTRO as IS5, OUTRO as OS5 } from './s5/story.js';
+import { LEVEL as L20 } from './l20/level.js';
+import { INTRO as IL20, OUTRO as OL20 } from './l20/story.js';
+import { LEVEL as L21 } from './l21/level.js';
+import { INTRO as IL21, OUTRO as OL21 } from './l21/story.js';
+import { LEVEL as L22 } from './l22/level.js';
+import { INTRO as IL22, OUTRO as OL22 } from './l22/story.js';
+import { LEVEL as L23 } from './l23/level.js';
+import { INTRO as IL23, OUTRO as OL23 } from './l23/story.js';
 
-export const LEVELS = [L1, L2, L3, L4, L5, L6, L7, L8, L9, L10, L11, L12, L13, L14, L15, L16, L17, L18, L19, S1, S2, S3, S4, S5];
-export const INTROS = [I1, I2, I3, I4, I5, I6, I7, I8, I9, I10, I11, I12, I13, I14, I15, I16, I17, I18, I19, IS1, IS2, IS3, IS4, IS5];
-export const OUTROS = [O1, O2, O3, O4, O5, O6, O7, O8, O9, O10, O11, O12, O13, O14, O15, O16, O17, O18, O19, OS1, OS2, OS3, OS4, OS5];
+export const LEVELS = [L1, L2, L3, L4, L5, L6, L7, L8, L9, L10, L11, L12, L13, L14, L15, L16, L17, L18, L19, L20, L21, L22, L23, S1, S2, S3, S4, S5];
+export const INTROS = [I1, I2, I3, I4, I5, I6, I7, I8, I9, I10, I11, I12, I13, I14, I15, I16, I17, I18, I19, I20, I21, I22, I23, IS1, IS2, IS3, IS4, IS5];
+export const OUTROS = [O1, O2, O3, O4, O5, O6, O7, O8, O9, O10, O11, O12, O13, O14, O15, O16, O17, O18, O19, O20, O21, O22, O23, OS1, OS2, OS3, OS4, OS5];
