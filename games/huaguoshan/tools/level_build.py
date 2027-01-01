@@ -411,6 +411,16 @@ LEVELS_META = [
      'theme': 'battle', 'rank': [7600, 5400, 3400], 'reward': ['item.mansion'],
      'form': {'id': 'armor', 'armor': True, 'staff': True, 'cloud': True,
               'name': {'zh': '齐天大圣', 'en': 'Great Sage Equal to Heaven'}}},
+    {'id': 'l12', 'chapter': 'ch5', 'goalKind': 'peachtree',
+     'name': {'zh': '5-1 · 看管蟠桃园', 'en': '5-1 · Keeper of the Peach Garden'},
+     'theme': 'peachgarden', 'rank': [7400, 5200, 3300], 'reward': [],
+     'form': {'id': 'armor', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '齐天大圣', 'en': 'Great Sage Equal to Heaven'}}},
+    {'id': 'l13', 'chapter': 'ch5', 'goalKind': 'banquet',
+     'name': {'zh': '5-2 · 蟠桃胜会', 'en': '5-2 · The Grand Banquet'},
+     'theme': 'yaochi', 'rank': [7600, 5400, 3400], 'reward': [],
+     'form': {'id': 'armor', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '齐天大圣', 'en': 'Great Sage Equal to Heaven'}}},
 ]
 
 
@@ -620,8 +630,116 @@ def build_l11():
     return L
 
 
+def build_l12():
+    L = Level(100)
+    # A 园门 · 土地引路
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\n赶走守园力士', 'J = swing the staff\nagainst the garden guards')
+    npc(L, 8, 13, 'tudigong', '大圣，这蟠桃园从今日起就归您看管了。', 'Great Sage, from today this Peach Garden is yours to keep.')
+    L.ent('peach', 11, 12); L.ent('peach', 12, 12)
+    L.ent('tree', 15, 13)
+    L.ent('walker', 16, 13)
+    # B 云隙一跳
+    L.water(19, 22, 16)
+    L.plat(20, 12, 3); L.ent('jade', 21, 10)
+    # C 前园桃林
+    L.ground(23, 40, 13)
+    L.ent('flyer', 26, 9)
+    L.ent('walker', 29, 12)
+    L.ent('crate', 31, 12)
+    L.spikes(33, 12, 1)
+    L.ent('walker', 36, 12)
+    L.plat(37, 11, 3); L.ent('peach', 38, 9)
+    L.ent('checkpoint', 39, 12)
+    L.ent('bamboo', 25, 12)
+    # D 云隙二段
+    L.water(41, 46, 16)
+    L.plat(42, 11, 3); L.ent('peach', 43, 9)
+    L.plat(45, 10, 3); L.ent('jade', 46, 8)
+    # E 中园
+    L.ground(47, 66, 12)
+    L.ent('walker', 51, 11)
+    L.ent('flyer', 54, 9)
+    L.spikes(56, 11, 1)
+    L.ent('walker', 59, 11)
+    L.ent('crate', 50, 11)
+    L.plat(62, 10, 3); L.ent('peach', 63, 8)
+    L.spikes(64, 11, 1)
+    L.ent('checkpoint', 66, 11)
+    L.ent('bamboo', 52, 11); L.ent('bamboo', 60, 11)
+    # F 云隙三段
+    L.water(67, 71, 16)
+    L.plat(68, 11, 3); L.ent('peach', 69, 9)
+    # G 后园 · 九千年大桃树 · 七仙女
+    L.ground(72, 99, 13)
+    L.ent('heart', 76, 11)
+    npc(L, 80, 12, 'fairy', '奉王母娘娘旨意，特来摘取蟠桃，以备胜会。', 'By order of the Queen Mother, we come to pick peaches for the grand banquet.')
+    L.ent('peach', 84, 12); L.ent('peach', 85, 12)
+    L.ent('crate', 87, 12)
+    sign(L, 89, 12, '蟠桃园', 'The Peach Garden')
+    L.ent('goal', 94, 12)
+    L.ent('tree', 74, 12); L.ent('tree', 97, 12)
+    L.ent('bamboo', 82, 12); L.ent('bamboo', 95, 12)
+    L.ent('rock', 78, 12)
+    return L
+
+
+def build_l13():
+    L = Level(100)
+    # A 赴会路上 · 赤脚大仙
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\n打退守园力士', 'J = swing the staff\nagainst the guards')
+    npc(L, 9, 13, 'chijiao', '大圣何往？俺正要赶去赴那蟠桃胜会哩！', 'Where are you bound, Great Sage? I am hurrying to the grand peach banquet myself!')
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('tree', 15, 13)
+    L.ent('walker', 16, 13)
+    # B 云隙一跳
+    L.water(19, 22, 16)
+    L.plat(20, 12, 3); L.ent('jade', 21, 10)
+    # C 瑶池外廊
+    L.ground(23, 40, 13)
+    L.ent('flyer', 26, 9)
+    L.ent('walker', 29, 12)
+    L.ent('crate', 31, 12)
+    L.spikes(33, 12, 1)
+    L.ent('walker', 36, 12)
+    L.plat(37, 11, 3); L.ent('peach', 38, 9)
+    L.ent('checkpoint', 39, 12)
+    L.ent('bamboo', 25, 12)
+    # D 云隙二段
+    L.water(41, 46, 16)
+    L.plat(42, 11, 3); L.ent('peach', 43, 9)
+    L.plat(45, 10, 3); L.ent('jade', 46, 8)
+    # E 瑶池长廊
+    L.ground(47, 66, 12)
+    L.ent('walker', 51, 11)
+    L.ent('flyer', 54, 9)
+    L.spikes(56, 11, 1)
+    L.ent('walker', 59, 11)
+    L.ent('crate', 50, 11)
+    L.plat(62, 10, 3); L.ent('peach', 63, 8)
+    L.ent('checkpoint', 66, 11)
+    L.ent('bamboo', 52, 11); L.ent('bamboo', 60, 11)
+    # F 云隙三段
+    L.water(67, 71, 16)
+    L.plat(68, 11, 3); L.ent('peach', 69, 9)
+    # G 瑶池仙宴
+    L.ground(72, 99, 13)
+    L.ent('heart', 76, 11)
+    npc(L, 80, 12, 'fairy', '仙宴尚未开启，怎的这酒肴都少了？', 'The feast has not even begun — why are the dishes half gone?')
+    L.ent('peach', 84, 12); L.ent('peach', 85, 12)
+    L.ent('crate', 87, 12)
+    sign(L, 89, 12, '瑶池胜会', 'Grand Banquet')
+    L.ent('goal', 94, 12)
+    L.ent('tree', 74, 12); L.ent('tree', 97, 12)
+    L.ent('bamboo', 82, 12); L.ent('bamboo', 95, 12)
+    return L
+
+
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()

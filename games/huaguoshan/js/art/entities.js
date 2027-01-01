@@ -3,7 +3,7 @@
 // ============================================================
 import { W, TAU, FONT, INK, rr, sparkle } from './core.js';
 import { drawMonkeyBody, drawGhost, drawKinDouYun } from './monkey.js';
-import { drawKidArt, drawElderArt, drawTudiArt, drawTurtleArt, drawSpeechBubble, drawWoodcutterArt, drawSageArt, drawDragonKingArt, DRAGON_PAL, drawDemonKingArt, drawGhostArt, drawOxHeadArt, drawHorseFaceArt, drawYamaArt, drawTaibaiArt, drawStableOfficerArt, drawJulingArt, drawNezhaArt, drawLiTianwangArt } from './people.js';
+import { drawKidArt, drawElderArt, drawTudiArt, drawTurtleArt, drawSpeechBubble, drawWoodcutterArt, drawSageArt, drawDragonKingArt, DRAGON_PAL, drawDemonKingArt, drawGhostArt, drawOxHeadArt, drawHorseFaceArt, drawYamaArt, drawTaibaiArt, drawStableOfficerArt, drawJulingArt, drawNezhaArt, drawLiTianwangArt, drawTudigongArt, drawFairyArt, drawChijiaoArt } from './people.js';
 import { T as tr, t as trs, getLang } from '../i18n.js';
 import { clamp } from '../engine.js';
 
@@ -748,6 +748,9 @@ function drawNpc(ctx, e, t, cam, world) {
   else if (e.variant === 'juling') drawJulingArt(ctx, x, y, t, e.seed * 6);
   else if (e.variant === 'nezha') drawNezhaArt(ctx, x, y, t, e.seed * 6);
   else if (e.variant === 'litianwang') drawLiTianwangArt(ctx, x, y, t, e.seed * 6);
+  else if (e.variant === 'tudigong') drawTudigongArt(ctx, x, y, t, e.seed * 6);
+  else if (e.variant === 'fairy') drawFairyArt(ctx, x, y, t, e.seed * 6);
+  else if (e.variant === 'chijiao') drawChijiaoArt(ctx, x, y, t, e.seed * 6);
   else if (e.variant && e.variant.startsWith('king_')) drawDemonKingArt(ctx, x, y, t, e.seed * 6, e.variant.slice(5));
   else if (DRAGON_PAL[e.variant]) drawDragonKingArt(ctx, x, y, t, e.seed * 6, DRAGON_PAL[e.variant]);
   else if (e.variant === 'turtle') drawTurtleArt(ctx, x, y, t, e.seed * 6);

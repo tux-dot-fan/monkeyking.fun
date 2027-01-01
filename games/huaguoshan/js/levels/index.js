@@ -13,6 +13,8 @@ import { LEVEL as L8 } from './l8/level.js';
 import { LEVEL as L9 } from './l9/level.js';
 import { LEVEL as L10 } from './l10/level.js';
 import { LEVEL as L11 } from './l11/level.js';
+import { LEVEL as L12 } from './l12/level.js';
+import { LEVEL as L13 } from './l13/level.js';
 
 import { INTRO as I1, OUTRO as O1 } from './l1/story.js';
 import { INTRO as I2, OUTRO as O2 } from './l2/story.js';
@@ -25,6 +27,8 @@ import { INTRO as I8, OUTRO as O8 } from './l8/story.js';
 import { INTRO as I9, OUTRO as O9 } from './l9/story.js';
 import { INTRO as I10, OUTRO as O10 } from './l10/story.js';
 import { INTRO as I11, OUTRO as O11 } from './l11/story.js';
+import { INTRO as I12, OUTRO as O12 } from './l12/story.js';
+import { INTRO as I13, OUTRO as O13 } from './l13/story.js';
 
 import { art as ART1 } from './l1/art.js';
 import { art as ART2 } from './l2/art.js';
@@ -34,10 +38,12 @@ import { art as ART8 } from './l8/art.js';
 import { art as ART9 } from './l9/art.js';
 import { art as ART10 } from './l10/art.js';
 import { art as ART11 } from './l11/art.js';
+import { art as ART12 } from './l12/art.js';
+import { art as ART13 } from './l13/art.js';
 
-export const LEVELS = [L1, L2, L3, L4, L5, L6, L7, L8, L9, L10, L11];
-export const INTROS = [I1, I2, I3, I4, I5, I6, I7, I8, I9, I10, I11];
-export const OUTROS = [O1, O2, O3, O4, O5, O6, O7, O8, O9, O10, O11];
+export const LEVELS = [L1, L2, L3, L4, L5, L6, L7, L8, L9, L10, L11, L12, L13];
+export const INTROS = [I1, I2, I3, I4, I5, I6, I7, I8, I9, I10, I11, I12, I13];
+export const OUTROS = [O1, O2, O3, O4, O5, O6, O7, O8, O9, O10, O11, O12, O13];
 
 // 主题 → 美术模块（l3 竹筏渡海、l5 方寸山复用 sea 主题；场景按名跨主题查）
 export const THEMES = {
@@ -49,4 +55,6 @@ export const THEMES = {
   underworld: ART9,
   heaven: ART10,
   battle: ART11,
+  peachgarden: ART12,
+  yaochi: ART13,
 };
