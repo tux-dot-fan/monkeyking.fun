@@ -546,6 +546,21 @@ LEVELS_META = [
      'theme': 'wuji', 'rank': [14600, 9600, 5800], 'reward': ['item.wellwater'],
      'form': {'id': 'tangseng', 'armor': True, 'staff': True, 'cloud': True,
               'name': {'zh': '唐僧 · 三藏', 'en': 'Tang Sanzang'}}},
+    {'id': 'l39', 'chapter': 'ch38', 'goalKind': 'dragonpalace', 'hero': 'bajie',
+     'name': {'zh': '37-1 · 井底捞尸', 'en': '37-1 · The Body in the Well'},
+     'theme': 'jingdi', 'rank': [15600, 10200, 6100], 'reward': ['item.pearl'],
+     'form': {'id': 'bajie', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '猪八戒', 'en': 'Zhu Bajie'}}},
+    {'id': 'l40', 'chapter': 'ch39', 'goalKind': 'pill', 'hero': 'wukong',
+     'name': {'zh': '38-1 · 借尸还魂', 'en': '38-1 · The Soul-Restoring Pill'},
+     'theme': 'jindan', 'rank': [16600, 10800, 6500], 'reward': ['item.pill'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l41', 'chapter': 'ch39', 'goalKind': 'lion', 'hero': 'wukong',
+     'name': {'zh': '39-1 · 乌鸡国除妖', 'en': '39-1 · The Green-Maned Lion'},
+     'theme': 'qingshi', 'rank': [17600, 11500, 6900], 'reward': ['item.mane'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
 # ---- 支线（唐僧前传，可跳过、随时可回头打，不进主线顺序）----
     {'id': 's1', 'chapter': 'side', 'side': True, 'goalKind': 'market', 'hero': 'guanyin',
      'name': {'zh': '支线 1 · 观音寻人', 'en': 'Side 1 · Guanyin Seeks the Pilgrim'},
@@ -3258,8 +3273,158 @@ def build_l38():
     return L
 
 
+def build_l39():
+    """37-1 · 井底捞尸（第38回） —— 96 格"""
+    L = Level(96)
+    L.ground(0, 16, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥九齿钉耙\n井底有水不伤', 'J = swing the nine-tooth rake')
+    L.ent('flyer', 7, 10)
+    L.ent('crate', 10, 13)
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('bamboo', 15, 13)
+    L.ent('walker', 16, 13)
+    # 城中
+    L.ground(17, 40, 13)
+    L.ent('flyer', 20, 9)
+    L.ent('walker', 23, 12)
+    L.ent('crate', 26, 12)
+    L.spikes(31, 12, 1)
+    L.ent('walker', 34, 12)
+    L.plat(27, 11, 3); L.ent('peach', 28, 9)
+    L.ent('checkpoint', 39, 12)
+    L.ent('bamboo', 19, 12); L.ent('bamboo', 37, 12)
+    # 井水（地下河）
+    L.water(41, 50, 16)
+    L.plat(43, 12, 3); L.ent('jade', 44, 10)
+    L.plat(47, 11, 3); L.ent('peach', 48, 9)
+    # 御花园
+    L.ground(51, 72, 12)
+    L.ent('walker', 54, 11)
+    L.ent('flyer', 58, 9)
+    L.ent('crate', 61, 11)
+    L.spikes(65, 11, 1)
+    L.ent('walker', 69, 11)
+    L.plat(62, 10, 3); L.ent('peach', 63, 8)
+    L.ent('checkpoint', 71, 11)
+    L.ent('bamboo', 53, 11); L.ent('bamboo', 70, 11)
+    L.ent('heart', 66, 9)
+    # 井底
+    L.ground(73, 95, 13)
+    npc(L, 76, 12, 'tudi', '井龙王守着国王的尸首，用定颜珠护着，三年不坏。快去背他上来。', 'The well dragon guards the king\'s body with a pearl that keeps it fresh — three years and not decayed. Bring him up.')
+    L.ent('peach', 80, 12); L.ent('peach', 81, 12)
+    L.ent('crate', 84, 12)
+    L.ent('walker', 88, 12)
+    L.plat(82, 11, 3); L.ent('jade', 83, 9)
+    L.spikes(90, 12, 1)
+    sign(L, 86, 12, '井底 · 水晶宫', 'Well Bottom · Crystal Palace')
+    L.ent('goal', 93, 12)
+    L.ent('tree', 75, 12); L.ent('tree', 95, 12)
+    return L
+
+
+def build_l40():
+    """38-1 · 借尸还魂（第39回） —— 100 格"""
+    L = Level(100)
+    L.ground(0, 16, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\n云梯直上兜率宫', 'J = swing the golden staff')
+    L.ent('flyer', 7, 10)
+    L.ent('crate', 10, 13)
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('bamboo', 15, 13)
+    L.ent('walker', 16, 13)
+    # 云路
+    L.ground(17, 42, 13)
+    L.ent('flyer', 20, 9)
+    L.ent('walker', 23, 12)
+    L.ent('crate', 26, 12)
+    L.spikes(32, 12, 1)
+    L.ent('walker', 36, 12)
+    L.plat(27, 11, 3); L.ent('peach', 28, 9)
+    L.ent('checkpoint', 41, 12)
+    L.ent('bamboo', 19, 12); L.ent('bamboo', 38, 12)
+    # 天河
+    L.water(43, 52, 16)
+    L.plat(45, 12, 3); L.ent('jade', 46, 10)
+    L.plat(49, 11, 3); L.ent('peach', 50, 9)
+    # 兜率宫前
+    L.ground(53, 76, 12)
+    L.ent('walker', 56, 11)
+    L.ent('flyer', 60, 9)
+    L.ent('crate', 63, 11)
+    L.spikes(67, 11, 1)
+    L.ent('walker', 71, 11)
+    L.plat(64, 10, 3); L.ent('peach', 65, 8)
+    L.ent('checkpoint', 75, 11)
+    L.ent('bamboo', 55, 11); L.ent('bamboo', 74, 11)
+    L.ent('heart', 68, 9)
+    # 丹房
+    L.ground(77, 99, 13)
+    npc(L, 80, 12, 'tudi', '老君的九转还魂丹就在炉边。他一粒也舍不得，你只管讨来。', 'The Sage\'s nine-turn soul-restoring pill is by the furnace. He grudges even one — ask for it anyway.')
+    L.ent('peach', 84, 12); L.ent('peach', 85, 12)
+    L.ent('crate', 88, 12)
+    L.ent('walker', 92, 12)
+    L.plat(86, 11, 3); L.ent('jade', 87, 9)
+    L.spikes(94, 12, 1)
+    sign(L, 90, 12, '兜率宫 · 丹房', 'Palace of the Sage · Pill Room')
+    L.ent('goal', 97, 12)
+    L.ent('tree', 79, 12); L.ent('tree', 99, 12)
+    return L
+
+
+def build_l41():
+    """39-1 · 乌鸡国除妖（第39回） —— 100 格"""
+    L = Level(100)
+    L.ground(0, 16, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\n青毛狮子现形', 'J = swing the golden staff')
+    L.ent('flyer', 7, 10)
+    L.ent('crate', 10, 13)
+    L.ent('peach', 12, 12); L.ent('peach', 13, 12)
+    L.ent('bamboo', 15, 13)
+    L.ent('walker', 16, 13)
+    # 宫道
+    L.ground(17, 42, 13)
+    L.ent('flyer', 20, 9)
+    L.ent('walker', 23, 12)
+    L.ent('crate', 26, 12)
+    L.spikes(32, 12, 1)
+    L.ent('walker', 36, 12)
+    L.plat(27, 11, 3); L.ent('peach', 28, 9)
+    L.ent('checkpoint', 41, 12)
+    L.ent('bamboo', 19, 12); L.ent('bamboo', 38, 12)
+    # 护城河
+    L.water(43, 52, 16)
+    L.plat(45, 12, 3); L.ent('jade', 46, 10)
+    L.plat(49, 11, 3); L.ent('peach', 50, 9)
+    # 金殿外
+    L.ground(53, 76, 12)
+    L.ent('walker', 56, 11)
+    L.ent('flyer', 60, 9)
+    L.ent('crate', 63, 11)
+    L.spikes(67, 11, 1)
+    L.ent('walker', 71, 11)
+    L.plat(64, 10, 3); L.ent('peach', 65, 8)
+    L.ent('checkpoint', 75, 11)
+    L.ent('bamboo', 55, 11); L.ent('bamboo', 74, 11)
+    L.ent('heart', 68, 9)
+    # 狮子现形处
+    L.ground(77, 99, 13)
+    npc(L, 80, 12, 'tudi', '那假国王原是个青毛狮子。文殊菩萨快到了，你只需把妖道打回原形。', 'The false king is a green-maned lion. Manjusri is near — just beat the impostor back to his true shape.')
+    L.ent('peach', 84, 12); L.ent('peach', 85, 12)
+    L.ent('crate', 88, 12)
+    L.ent('walker', 92, 12)
+    L.plat(86, 11, 3); L.ent('jade', 87, 9)
+    L.spikes(94, 12, 1)
+    sign(L, 90, 12, '乌鸡国 · 金殿', 'Wuji Kingdom · Golden Hall')
+    L.ent('goal', 97, 12)
+    L.ent('tree', 79, 12); L.ent('tree', 99, 12)
+    return L
+
+
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_s1, build_s2, build_s3, build_s4, build_s5]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_s1, build_s2, build_s3, build_s4, build_s5]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()
