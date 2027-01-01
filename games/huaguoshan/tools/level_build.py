@@ -756,6 +756,21 @@ LEVELS_META = [
      'theme': 'pilan', 'rank': [74500, 46500, 29600], 'reward': ['item.needle'],
      'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
               'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l81', 'chapter': 'ch74', 'goalKind': 'shituo', 'hero': 'wukong',
+     'name': {'zh': '74-1 · 狮驼岭', 'en': '74-1 · Lion-Camel Ridge'},
+     'theme': 'shituo', 'rank': [75600, 47300, 30200], 'reward': ['item.lionhair'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l82', 'chapter': 'ch75', 'goalKind': 'bottle', 'hero': 'wukong',
+     'name': {'zh': '75-1 · 狮驼洞', 'en': '75-1 · The Lion-Camel Cave'},
+     'theme': 'shituodong', 'rank': [76700, 48000, 30700], 'reward': ['item.yinyang'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
+    {'id': 'l83', 'chapter': 'ch77', 'goalKind': 'dapeng', 'hero': 'wukong',
+     'name': {'zh': '77-1 · 如来收大鹏', 'en': '77-1 · The Buddha Takes the Roc'},
+     'theme': 'rulai', 'rank': [77900, 48800, 31300], 'reward': ['item.rocfather'],
+     'form': {'id': 'wukong', 'armor': True, 'staff': True, 'cloud': True,
+              'name': {'zh': '孙悟空', 'en': 'Sun Wukong'}}},
 # ---- 支线（唐僧前传，可跳过、随时可回头打，不进主线顺序）----
     {'id': 's1', 'chapter': 'side', 'side': True, 'goalKind': 'market', 'hero': 'guanyin',
      'name': {'zh': '支线 1 · 观音寻人', 'en': 'Side 1 · Guanyin Seeks the Pilgrim'},
@@ -5251,8 +5266,131 @@ def build_l80():
     return L
 
 
+def build_l81():
+    """74-1 · 狮驼岭（第74回） —— 196 格大关"""
+    L = Level(196)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n狮驼岭三魔', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 195, 13)
+    _fill(L, 109, 182, 12, 4)
+    npc(L, 111, 12, 'tudi', '太白金星变作老者报信：前头狮驼岭上有三个魔头——青狮、白象、大鹏，吃人无数，连十万天兵都被吞了。', 'Taibai Jinxing came in the guise of an old man to warn them: on Lion-Camel Ridge ahead are three demons — Blue Lion, White Elephant and the Great Roc — who eat men by the thousand and swallowed a hundred thousand heavenly troops.')
+    L.ent('peach', 179, 12); L.ent('peach', 180, 12)
+    L.plat(177, 10, 4); L.ent('jade', 178, 8)
+    L.ent('checkpoint', 186, 12)
+    L.ent('heart', 183, 9)
+    sign(L, 188, 12, '狮驼岭', 'Lion-Camel Ridge')
+    L.ent('goal', 192, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 195, 12)
+    return L
+
+
+def build_l82():
+    """75-1 · 狮驼洞（第75回） —— 198 格大关"""
+    L = Level(198)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n阴阳二气瓶', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 197, 13)
+    _fill(L, 109, 184, 12, 4)
+    npc(L, 111, 12, 'tudi', '那青狮一口把悟空吞了，悟空在它肚里翻腾，痛得它求饶。大鹏又有一个阴阳二气瓶，人装进去便化成浆水。', 'The Blue Lion swallowed Wukong whole, and Wukong tumbled in his belly till he begged for mercy. The Great Roc has a Yin-Yang Bottle too: whoever is put in it melts to water.')
+    L.ent('peach', 181, 12); L.ent('peach', 182, 12)
+    L.plat(179, 10, 4); L.ent('jade', 180, 8)
+    L.ent('checkpoint', 188, 12)
+    L.ent('heart', 185, 9)
+    sign(L, 190, 12, '狮驼洞', 'The Lion-Camel Cave')
+    L.ent('goal', 194, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 197, 12)
+    return L
+
+
+def build_l83():
+    """77-1 · 如来收大鹏（第77回） —— 200 格大关"""
+    L = Level(200)
+    L.ground(0, 18, 14)
+    L.ent('player', 2, 13)
+    sign(L, 4, 13, 'J 挥金箍棒\\n灵山金光', 'J = swing the golden staff')
+    _fill(L, 5, 17, 13, 1)
+    # 第一段
+    L.ground(19, 48, 13)
+    _fill(L, 20, 47, 12, 2)
+    L.plat(24, 10, 4); L.ent('jade', 25, 8)
+    L.ent('checkpoint', 45, 12)
+    # 涧（3 格跨度）
+    L.water(50, 59, 16)
+    L.plat(51, 12, 3); L.ent('jade', 52, 10)
+    L.plat(55, 12, 3); L.ent('peach', 56, 10)
+    # 中段
+    L.ground(61, 96, 12)
+    _fill(L, 62, 95, 11, 3)
+    L.ent('heart', 72, 8)
+    L.plat(76, 9, 4); L.ent('jade', 77, 7)
+    L.plat(88, 9, 4); L.ent('peach', 89, 7)
+    L.ent('checkpoint', 92, 11)
+    # 第二道涧
+    L.water(98, 106, 16)
+    L.plat(99, 12, 3); L.ent('peach', 100, 10)
+    L.plat(103, 12, 3); L.ent('jade', 104, 10)
+    # 末段
+    L.ground(107, 199, 13)
+    _fill(L, 109, 186, 12, 4)
+    npc(L, 111, 12, 'tudi', '这青狮原是文殊的坐骑，白象是普贤的坐骑。那大鹏金翅雕，却须如来佛祖亲自来收。', "The Blue Lion was Wenshu's mount, the White Elephant Puxian's. But the Great Roc must be taken by the Buddha himself.")
+    L.ent('peach', 183, 12); L.ent('peach', 184, 12)
+    L.plat(181, 10, 4); L.ent('jade', 182, 8)
+    L.ent('checkpoint', 190, 12)
+    L.ent('heart', 187, 9)
+    sign(L, 192, 12, '灵山', 'Spirit Mountain')
+    L.ent('goal', 196, 12)
+    L.ent('tree', 108, 12); L.ent('tree', 199, 12)
+    return L
+
+
 def main():
-    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_l45, build_l46, build_l47, build_l48, build_l49, build_l50, build_l51, build_l52, build_l53, build_l54, build_l55, build_l56, build_l57, build_l58, build_l59, build_l60, build_l61, build_l62, build_l63, build_l64, build_l65, build_l66, build_l67, build_l68, build_l69, build_l70, build_l71, build_l72, build_l73, build_l74, build_l75, build_l76, build_l77, build_l78, build_l79, build_l80, build_s1, build_s2, build_s3, build_s4, build_s5]
+    builders = [build_l1, build_l2, build_l3, build_l4, build_l5, build_l6, build_l7, build_l8, build_l9, build_l10, build_l11, build_l12, build_l13, build_l14, build_l15, build_l16, build_l17, build_l18, build_l19, build_l20, build_l21, build_l22, build_l23, build_l24, build_l25, build_l26, build_l27, build_l28, build_l29, build_l30, build_l31, build_l32, build_l33, build_l34, build_l35, build_l36, build_l37, build_l38, build_l39, build_l40, build_l41, build_l42, build_l43, build_l44, build_l45, build_l46, build_l47, build_l48, build_l49, build_l50, build_l51, build_l52, build_l53, build_l54, build_l55, build_l56, build_l57, build_l58, build_l59, build_l60, build_l61, build_l62, build_l63, build_l64, build_l65, build_l66, build_l67, build_l68, build_l69, build_l70, build_l71, build_l72, build_l73, build_l74, build_l75, build_l76, build_l77, build_l78, build_l79, build_l80, build_l81, build_l82, build_l83, build_s1, build_s2, build_s3, build_s4, build_s5]
     levels = []
     for meta, fn in zip(LEVELS_META, builders):
         L = fn()
