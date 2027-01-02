@@ -8,6 +8,7 @@ import { art as SL } from '../s4/art.js';
 import { W, H, TAU, FONT, INK, sparkle, sph, oRR } from '../../art/core.js';
 import { drawMonkeyBody, pose } from '../../art/monkey.js';
 import { drawHeroBody } from '../../art/heroes.js';
+import { getLang } from '../../i18n.js';
 
 /* ---------------- 车迟国道士（虎力/鹿力/羊力） ---------------- */
 export function drawTaoist(ctx, x, y, t, s = 2.5, kind = 'tiger') {
@@ -320,6 +321,117 @@ function drawEntities(ctx, world, t) {
 }
 
 /* ---------------- 序幕：夜入三清观 ---------------- */
+/* 名牌 / 气泡 / 题板 */
+function namePlate48(ctx, x, y, zh, en, fs) {
+  const size = fs || 13;
+  const txt = getLang() === 'zh' ? zh : en;
+  ctx.save();
+  ctx.font = `700 ${size}px ${FONT}`;
+  const w = Math.max(52, ctx.measureText(txt).width + 22);
+  ctx.translate(x, y);
+  oRR(ctx, -w / 2, -12.5, w, 25, 5, 'rgba(12,10,14,0.86)', '#E8C45A', 1.5);
+  ctx.fillStyle = '#FFE9A8';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(txt, 0, 0);
+  ctx.restore();
+}
+function bubble48(ctx, x, y, lines2, tailX, fs, col, stroke) {
+  ctx.save();
+  ctx.font = `700 ${fs || 13}px ${FONT}`;
+  let w = 0;
+  for (const l of lines2) w = Math.max(w, ctx.measureText(l).width);
+  w += 26;
+  const h = lines2.length * 18 + 18;
+  ctx.translate(x, y);
+  ctx.beginPath();
+  ctx.moveTo(-w / 2 + 10, -h / 2);
+  ctx.lineTo(w / 2 - 10, -h / 2);
+  ctx.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + 10);
+  ctx.lineTo(w / 2, h / 2 - 10);
+  ctx.quadraticCurveTo(w / 2, h / 2, w / 2 - 10, h / 2);
+  ctx.lineTo(-w / 2 + 10, h / 2);
+  ctx.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - 10);
+  ctx.lineTo(-w / 2, -h / 2 + 10);
+  ctx.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + 10, -h / 2);
+  ctx.closePath();
+  ctx.fillStyle = col || 'rgba(255,252,238,0.95)'; ctx.fill();
+  ctx.strokeStyle = stroke || 'rgba(110,86,42,0.8)'; ctx.lineWidth = 2; ctx.stroke();
+  const tx = (tailX === undefined ? 0 : tailX) - x;
+  ctx.beginPath();
+  ctx.moveTo(tx - 9, h / 2 - 1); ctx.lineTo(tx + 5, h / 2 + 22); ctx.lineTo(tx + 13, h / 2 - 1);
+  ctx.closePath(); ctx.fillStyle = col || 'rgba(255,252,238,0.95)'; ctx.fill();
+  ctx.fillStyle = '#2A2018';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  lines2.forEach((l, i) => ctx.fillText(l, 0, -h / 2 + 15 + i * 18));
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+}
+function caption48(ctx, y, zh, en) {
+  ctx.save();
+  ctx.translate(470, y);
+  oRR(ctx, -196, -14, 392, 28, 5, 'rgba(10,10,14,0.86)', 'rgba(232,196,90,0.7)', 1.4);
+  ctx.fillStyle = '#F6E6B8';
+  ctx.font = `600 13px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh' ? zh : en, 0, 0);
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+}
+
+/* 供桌 + 供品（果盘、香炉、烛台） */
+function altarTable48(ctx, cx, y, w, t) {
+  ctx.save();
+  ctx.translate(cx, y);
+  // 桌身
+  ctx.fillStyle = '#6A4A2A';
+  ctx.fillRect(-w / 2, 0, w, 30);
+  ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.strokeRect(-w / 2, 0, w, 30);
+  // 桌围（黄缎 + 云纹）
+  ctx.fillStyle = '#8A2E26';
+  ctx.fillRect(-w / 2 + 10, 6, w - 20, 20);
+  ctx.strokeStyle = '#E8C45A'; ctx.lineWidth = 2; ctx.strokeRect(-w / 2 + 10, 6, w - 20, 20);
+  // 供盘 + 果
+  for (const [px, cols] of [[-w * 0.32, ['#FF8A98', '#FFD25A', '#FF8A98']], [w * 0.30, ['#FFD25A', '#FF8A98']]]) {
+    ctx.fillStyle = '#EDE6D2';
+    ctx.beginPath(); ctx.ellipse(px, -2, 30, 8, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+    cols.forEach((c, i) => {
+      const fx = px - 16 + i * 16;
+      ctx.fillStyle = c;
+      ctx.beginPath(); ctx.arc(fx, -12 - (i % 2) * 4, 9, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(90,40,30,0.7)'; ctx.lineWidth = 1.4; ctx.stroke();
+      // 桃尖
+      ctx.fillStyle = 'rgba(255,120,140,0.7)';
+      ctx.beginPath(); ctx.arc(fx + 2, -17 - (i % 2) * 4, 3, 0, TAU); ctx.fill();
+    });
+  }
+  // 香炉（中间）+ 香烟
+  ctx.fillStyle = '#8A6A32';
+  ctx.beginPath();
+  ctx.moveTo(-16, 0); ctx.quadraticCurveTo(-20, -22, 0, -26);
+  ctx.quadraticCurveTo(20, -22, 16, 0); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+  // 三炷香
+  ctx.strokeStyle = '#C8302A'; ctx.lineWidth = 2.4;
+  for (const sx of [-7, 0, 7]) {
+    ctx.beginPath(); ctx.moveTo(sx, -26); ctx.lineTo(sx * 1.4, -44); ctx.stroke();
+    ctx.fillStyle = '#FFE08A';
+    ctx.beginPath(); ctx.arc(sx * 1.4, -46, 2.4, 0, TAU); ctx.fill();
+  }
+  // 香烟
+  for (let i = 0; i < 3; i++) {
+    const ph = (t * 0.30 + i * 0.33) % 1;
+    ctx.strokeStyle = `rgba(226,220,206,${0.34 * (1 - ph)})`;
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(-6 + i * 6, -48);
+    ctx.quadraticCurveTo(-6 + i * 6 + Math.sin(t * 1.6 + i) * 18, -78 - ph * 26, -4 + i * 6, -104 - ph * 30);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* ---------------- 序幕：夜入三清观 ---------------- */
 function sceneSteal(ctx, t, prog) {
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, '#0C1220');
@@ -328,89 +440,122 @@ function sceneSteal(ctx, t, prog) {
   g.addColorStop(1, '#080C10');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
-  // 殿内柱
-  for (const px of [90, 240, 860, 990]) {
+  // 殿内朱柱（带柱础）
+  for (const px of [46, 962]) {
     ctx.fillStyle = '#5A3A22';
-    ctx.fillRect(px - 18, 40, 36, 430);
+    ctx.fillRect(px - 16, 60, 32, 364);
+    ctx.strokeStyle = 'rgba(30,16,8,0.7)'; ctx.lineWidth = 1.8;
+    ctx.strokeRect(px - 16, 60, 32, 364);
     ctx.fillStyle = '#8A6A3A';
-    ctx.fillRect(px - 22, 32, 44, 14);
+    ctx.fillRect(px - 21, 52, 42, 12);
+    ctx.fillStyle = '#4A4A50';
+    ctx.fillRect(px - 20, 424, 40, 12);
+  }
+  // 卦幡（垂挂）
+  for (const px of [110, 880]) {
+    ctx.fillStyle = '#8A2E26';
+    ctx.fillRect(px - 14, 60, 28, 120);
+    ctx.strokeStyle = '#E8C45A'; ctx.lineWidth = 2;
+    ctx.strokeRect(px - 14, 60, 28, 120);
+    ctx.fillStyle = '#F6E2A0'; ctx.font = `700 15px ${FONT}`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('道', px, 106);
   }
   // 地面
   ctx.fillStyle = '#2A2018';
-  ctx.fillRect(0, 470, W, H - 470);
+  ctx.fillRect(0, 424, W, H - 424);
   ctx.fillStyle = '#3E3024';
-  ctx.fillRect(0, 470, W, 5);
+  ctx.fillRect(0, 424, W, 5);
 
+  /* ---- 神龛（中，悟空变作元始天尊坐在其上） ---- */
+  ctx.fillStyle = '#4A2E1C';
+  ctx.fillRect(462, 300, 220, 130);
+  ctx.strokeStyle = '#E8C45A'; ctx.lineWidth = 3; ctx.strokeRect(462, 300, 220, 130);
+  // 龛内暗底
+  ctx.fillStyle = '#1A1016';
+  ctx.fillRect(474, 312, 196, 106);
+  // 金光（假天尊的圣光）
+  const hg = ctx.createRadialGradient(572, 372, 8, 572, 372, 120);
+  hg.addColorStop(0, `rgba(255,240,180,${0.5 + Math.sin(t * 2) * 0.12})`);
+  hg.addColorStop(1, 'rgba(255,214,120,0)');
+  ctx.fillStyle = hg;
+  ctx.beginPath(); ctx.arc(572, 372, 120, 0, TAU); ctx.fill();
+  // 悟空（扮元始天尊）
   ctx.save();
-  ctx.translate(0, -92);
+  ctx.translate(572, 404);
+  ctx.scale(1.34, 1.34);
+  const pm = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
+  pm.form = { armor: true, staff: false, cloud: false };
+  ctx.scale(-1, 1);
+  drawMonkeyBody(ctx, pm, t);
+  ctx.restore();
+  // 天尊同心圆背光
+  ctx.strokeStyle = `rgba(255,238,170,${0.6 + Math.sin(t * 1.8) * 0.14})`;
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(572, 358, 52, 0, TAU); ctx.stroke();
+  ctx.beginPath(); ctx.arc(572, 358, 66, 0, TAU); ctx.stroke();
+  // 匾
+  oRR(ctx, 512, 274, 120, 26, 4, '#12201E', '#E8C45A', 2);
+  ctx.fillStyle = '#F6E2A0';
+  ctx.font = `700 14px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh' ? '三清神龛' : 'THE SANQING NICHE', 572, 287);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  namePlate48(ctx, 572, 246, '孙悟空 · 变作元始天尊', 'WUKONG AS THE CELESTIAL WORTHY', 12);
+  bubble48(ctx, 596, 202, getLang() === 'zh'
+    ? ['我变作天尊，', '等那三个道士来拜！']
+    : ['I will sit as the deity —', 'and wait for the three Taoists to bow!'], 572, 11);
+  // 三清像两尊（两侧，莲花座）
+  drawSanqingStatue(ctx, 330, 424, t, 1.24, 1);
+  drawSanqingStatue(ctx, 812, 424, t, 1.24, 2);
+  namePlate48(ctx, 330, 288, '三清像 · 左', 'A SANQING STATUE', 10);
+  namePlate48(ctx, 812, 288, '三清像 · 右', 'A SANQING STATUE', 10);
 
-  // 三清像（后景，三尊）
-  drawSanqingStatue(ctx, 380, 440, t, 1.7, 0);
-  drawSanqingStatue(ctx, 520, 420, t, 1.9, 1);
-  drawSanqingStatue(ctx, 660, 440, t, 1.7, 2);
-  // 供桌（被八戒掀翻，果滚一地）
-  ctx.fillStyle = '#6A4A2A';
-  ctx.fillRect(330, 440, 380, 46);
-  ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
-  ctx.strokeRect(330, 440, 380, 46);
-  // 滚落的果子
-  for (const [dx, col] of [[260, '#FF8A98'], [300, '#FFD25A'], [760, '#FFA05A'], [800, '#FF8A98']]) {
-    ctx.fillStyle = col;
-    ctx.beginPath(); ctx.arc(dx, 466 + Math.sin(t * 3 + dx) * 2, 11, 0, TAU); ctx.fill();
-    ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke();
-  }
+  /* ---- 供桌（中，供果被八戒啃） ---- */
+  altarTable48(ctx, 572, 404, 300, t);
 
-  // 八戒（中，捧着供果大嚼）
+  /* ---- 八戒（左，捧供果大嚼） ---- */
   ctx.save();
-  ctx.translate(430, 470); ctx.scale(2.6, 2.6);
+  ctx.translate(150, 424);
+  ctx.scale(1.5, 1.5);
   const pb = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
   pb.hero = { body: 'bajie' };
   drawHeroBody(ctx, pb, t);
   ctx.restore();
-  // 手里的桃子
+  // 手里的桃子（啃了一口）
   ctx.fillStyle = '#FF8A98';
-  ctx.beginPath(); ctx.arc(478, 392 + Math.sin(t * 2) * 2, 14, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(214, 344 + Math.sin(t * 2) * 2, 15, 0, TAU); ctx.fill();
   ctx.strokeStyle = '#B03048'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#F6E6C8';
+  ctx.beginPath(); ctx.arc(220, 338, 6, 0, TAU); ctx.fill();
+  // 桃核 / 果皮掉落
+  ctx.fillStyle = 'rgba(255,138,152,0.85)';
+  for (let i = 0; i < 3; i++) {
+    const ph = (t * 0.7 + i * 0.33) % 1;
+    ctx.beginPath();
+    ctx.ellipse(206 + i * 10, 372 + ph * 40, 4, 2.4, 0.6, 0, TAU);
+    ctx.fill();
+  }
+  namePlate48(ctx, 150, 286, '猪八戒 · 偷吃供果', 'BAJIE EATS THE OFFERINGS', 12);
+  bubble48(ctx, 146, 210, getLang() === 'zh'
+    ? ['师兄，这供果', '归我老猪了！']
+    : ['Elder brother —', 'these offerings are mine!'], 150, 11);
 
-  // 悟空（右，扮作元始天尊坐在神龛上）
+  /* ---- 沙僧（左中，望风） ---- */
   ctx.save();
-  ctx.translate(700, 400); ctx.scale(2.3, 2.3);
-  const pm = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
-  pm.form = { armor: true, staff: false, cloud: true };
-  ctx.scale(-1, 1);
-  drawMonkeyBody(ctx, pm, t);
+  ctx.translate(268, 424);
+  ctx.scale(1.3, 1.3);
+  const ps = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
+  ps.hero = { body: 'sha' };
+  drawHeroBody(ctx, ps, t);
   ctx.restore();
+  namePlate48(ctx, 268, 332, '沙僧 · 望风', 'SHA SENG KEEPS WATCH', 11);
 
-  // 八戒话泡
-  ctx.save();
-  ctx.translate(400, 186);
-  oRR(ctx, -110, -28, 220, 56, 13, 'rgba(255,252,238,0.95)', INK, 2);
-  ctx.beginPath();
-  ctx.moveTo(40, 24); ctx.lineTo(64, 46); ctx.lineTo(20, 24);
-  ctx.closePath(); ctx.fillStyle = 'rgba(255,252,238,0.95)'; ctx.fill();
-  ctx.fillStyle = '#2A2018';
-  ctx.font = `700 15px ${FONT}`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('师兄，这供果归我老猪了！', 0, -1);
-  ctx.restore();
-  // 悟空话泡
-  ctx.save();
-  ctx.translate(700, 160);
-  oRR(ctx, -116, -30, 232, 60, 13, 'rgba(255,252,238,0.95)', INK, 2);
-  ctx.beginPath();
-  ctx.moveTo(-40, 26); ctx.lineTo(-64, 48); ctx.lineTo(-18, 26);
-  ctx.closePath(); ctx.fillStyle = 'rgba(255,252,238,0.95)'; ctx.fill();
-  ctx.fillStyle = '#2A2018';
-  ctx.font = `700 15px ${FONT}`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('我变作天尊，等他们来拜！', 0, -1);
-  ctx.restore();
-
-  ctx.restore();
+  caption48(ctx, 500, '车迟国三清观 · 八戒偷供，悟空变作天尊坐上神龛', 'The Sanqing temple — Bajie eats, Wukong sits as the deity');
 
   for (let i = 0; i < 16; i++) {
     const ph = (t * 0.3 + i * 0.0625) % 1;
-    sparkle(ctx, 40 + (i * 143) % (W - 80), 40 + ph * 340, 2.4 + (i % 3), i % 2 ? '#FFE8B0' : '#FFFFFF');
+    sparkle(ctx, 40 + (i * 143) % (W - 80), 180 + ph * 240, 2.4 + (i % 3), i % 2 ? '#FFE8B0' : '#FFFFFF');
   }
 }
 
@@ -423,84 +568,164 @@ function sceneWater(ctx, t, prog) {
   g.addColorStop(1, '#080C10');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
-  for (const px of [80, 230, 870, 1000]) {
+  for (const px of [40, 986]) {
     ctx.fillStyle = '#5A3A22';
-    ctx.fillRect(px - 18, 40, 36, 430);
+    ctx.fillRect(px - 16, 60, 32, 364);
+    ctx.fillStyle = '#8A6A3A';
+    ctx.fillRect(px - 21, 52, 42, 12);
   }
   ctx.fillStyle = '#2A2018';
-  ctx.fillRect(0, 470, W, H - 470);
+  ctx.fillRect(0, 400, W, H - 400);
   ctx.fillStyle = '#3E3024';
-  ctx.fillRect(0, 470, W, 5);
+  ctx.fillRect(0, 400, W, 5);
 
-  ctx.save();
-  ctx.translate(0, -74);
-
-  // 三位道士（左，捧碗要喝"圣水"）
-  drawTaoist(ctx, 250, 470, t, 2.3, 'tiger');
-  drawTaoist(ctx, 380, 474, t + 0.3, 2.1, 'deer');
-  drawTaoist(ctx, 500, 478, t + 0.6, 2.0, 'sheep');
-  // 三只碗（冒气）
-  for (const [bx, by] of [[300, 400], [420, 404], [536, 408]]) {
-    ctx.fillStyle = '#E8E4D8';
+  /* ---- 三位道士（左，捧碗喝"圣水"） ---- */
+  const taoists = [[150, 1.26, 'tiger', '虎力大仙', 'TIGER TAOIST'], [268, 1.22, 'deer', '鹿力大仙', 'DEER TAOIST'], [386, 1.18, 'sheep', '羊力大仙', 'SHEEP TAOIST']];
+  for (const [tx, ts, kind, zh2, en2] of taoists) {
+    ctx.save();
+    ctx.translate(tx, 400);
+    drawTaoist(ctx, 0, 0, t, ts, kind);
+    ctx.restore();
+    namePlate48(ctx, tx, 316, zh2, en2, 11);
+  }
+  // 恶心表情（皱眉 + 绿脸 + 干呕须线）叠在三位道士脸上
+  for (const [tx, ts] of [[150, 1.26], [268, 1.22], [386, 1.18]]) {
+    const fy0 = 400 - 56 * ts;
+    ctx.save();
+    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = '#8ED46A';
+    ctx.beginPath(); ctx.arc(tx, fy0, 11 * ts, 0, TAU); ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = '#2A2018'; ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(bx - 22, by - 14); ctx.quadraticCurveTo(bx, by + 14, bx + 22, by - 14);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
-    // 碗中黄汤
-    ctx.fillStyle = 'rgba(226,206,110,0.9)';
-    ctx.beginPath(); ctx.ellipse(bx, by - 14, 21, 6, 0, 0, TAU); ctx.fill();
-    // 热气（尿味）
-    for (let i = 0; i < 2; i++) {
-      const ph = (t * 0.8 + i * 0.5) % 1;
-      ctx.strokeStyle = `rgba(226,222,190,${0.4 * (1 - ph)})`;
-      ctx.lineWidth = 5;
+    ctx.moveTo(tx - 8, fy0 - 5); ctx.lineTo(tx - 2, fy0 - 1);
+    ctx.moveTo(tx + 8, fy0 - 5); ctx.lineTo(tx + 2, fy0 - 1);
+    ctx.stroke();
+    // 干呕线（嘴边三道）
+    ctx.strokeStyle = 'rgba(160,210,120,0.9)'; ctx.lineWidth = 3;
+    for (let i = 0; i < 3; i++) {
       ctx.beginPath();
-      ctx.moveTo(bx + i * 8 - 4, by - 20);
-      ctx.quadraticCurveTo(bx + i * 8 - 4 + Math.sin(t * 2) * 10, by - 50 - ph * 20, bx + i * 8 - 4, by - 70 - ph * 30);
+      ctx.moveTo(tx - 6 + i * 6, fy0 + 10 * ts);
+      ctx.lineTo(tx - 8 + i * 7, fy0 + 18 * ts + Math.sin(t * 6 + i) * 3);
       ctx.stroke();
     }
   }
+  // 虎力额头「王」字
+  ctx.fillStyle = '#2A2018'; ctx.font = `800 14px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('王', 150, 400 - 70 * 1.26);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  // 三只碗（在手里，冒酸气）
+  for (const [bx, by] of [[190, 356], [308, 358], [424, 362]]) {
+    // 捧着碗的手（明确"捧"）
+    ctx.fillStyle = '#F2C9A0';
+    ctx.beginPath(); ctx.ellipse(bx - 22, by - 4, 8, 10, 0.3, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(bx + 22, by - 4, 8, 10, -0.3, 0, TAU); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.fillStyle = '#E8E4D8';
+    ctx.beginPath();
+    ctx.moveTo(bx - 20, by - 12); ctx.quadraticCurveTo(bx, by + 14, bx + 20, by - 12);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = 'rgba(226,206,110,0.92)';
+    ctx.beginPath(); ctx.ellipse(bx, by - 12, 19, 5.6, 0, 0, TAU); ctx.fill();
+    // 骚气（歪扭的臭气线）
+    for (let i = 0; i < 2; i++) {
+      const ph = (t * 0.9 + i * 0.5) % 1;
+      ctx.strokeStyle = `rgba(214,226,150,${0.55 * (1 - ph)})`;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(bx - 4 + i * 8, by - 18);
+      ctx.quadraticCurveTo(bx - 4 + i * 8 + Math.sin(t * 3 + i) * 12, by - 44 - ph * 16, bx - 6 + i * 8, by - 58 - ph * 16);
+      ctx.stroke();
+    }
+    // 苍蝇 2 只
+    for (let i = 0; i < 2; i++) {
+      const fx = bx + Math.sin(t * 2.2 + i * 2) * 26 - 8;
+      const fy = by - 34 + Math.cos(t * 2.6 + i) * 12;
+      ctx.fillStyle = '#1E1E1E';
+      ctx.beginPath(); ctx.arc(fx, fy, 4.2, 0, TAU); ctx.fill();
+      // 双翅
+      ctx.fillStyle = 'rgba(226,240,246,0.85)';
+      ctx.beginPath(); ctx.ellipse(fx - 5, fy - 5, 5.4, 3, -0.6, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(fx + 5, fy - 5, 5.4, 3, 0.6, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(40,40,40,0.8)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(fx - 4, fy - 5); ctx.lineTo(fx, fy); ctx.lineTo(fx + 4, fy - 5); ctx.stroke();
+    }
+  }
+  bubble48(ctx, 250, 220, getLang() === 'zh'
+    ? ['多谢天尊赐水！', '……这味儿不对？']
+    : ['Thanks for the holy water!', '…Why does it smell odd?'], 268, 11, 'rgba(255,250,232,0.95)');
 
-  // 悟空（右，假作天尊说话，掩口笑）
+  /* ---- 尿缸（"圣水"的来源） ---- */
   ctx.save();
-  ctx.translate(760, 470); ctx.scale(2.5, 2.5);
+  ctx.translate(534, 384);
+  // 缸口冒出的臭气（3 道绿黄波纹）
+  for (let i = 0; i < 3; i++) {
+    const ph = (t * 0.6 + i * 0.33) % 1;
+    ctx.strokeStyle = `rgba(206,226,120,${0.72 * (1 - ph * 0.7)})`;
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(-26 + i * 22, -58);
+    ctx.quadraticCurveTo(-18 + i * 22 + Math.sin(t * 3 + i) * 14, -80 - ph * 24, -26 + i * 22, -100 - ph * 28);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#4A4038';
+  ctx.beginPath();
+  ctx.moveTo(-42, 0); ctx.quadraticCurveTo(-50, -36, -30, -52);
+  ctx.lineTo(30, -52); ctx.quadraticCurveTo(50, -36, 42, 0);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.stroke();
+  // 缸口 + 液面
+  ctx.fillStyle = '#6A5C4E';
+  ctx.beginPath(); ctx.ellipse(0, -52, 32, 9, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = 'rgba(226,206,110,0.95)';
+  ctx.beginPath(); ctx.ellipse(0, -51, 26, 6.4, 0, 0, TAU); ctx.fill();
+  // 缸身字
+  ctx.fillStyle = '#E8C45A'; ctx.font = `700 16px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh' ? '圣水' : 'HOLY', 0, -26);
+  ctx.restore();
+  namePlate48(ctx, 534, 296, '圣水（实是尿）· 尿骚气', 'THE “HOLY WATER” (IT IS PISS)', 11);
+  bubble48(ctx, 600, 224, getLang() === 'zh'
+    ? ['此乃仙家圣水，喝下便能长生 — 快喝！']
+    : ['This is holy water — drink, and live forever!'], 704, 11);
+
+  /* ---- 悟空（右，假作天尊掩口笑） ---- */
+  ctx.save();
+  ctx.translate(704, 400);
+  ctx.scale(1.44, 1.44);
   const pm = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
-  pm.form = { armor: true, staff: true, cloud: true };
+  pm.form = { armor: true, staff: false, cloud: false };
   ctx.scale(-1, 1);
   drawMonkeyBody(ctx, pm, t);
   ctx.restore();
+  namePlate48(ctx, 704, 300, '孙悟空 · 掩口偷笑', 'WUKONG HIDES HIS LAUGH', 11);
 
-  // 悟空话泡
+  /* ---- 八戒 / 沙僧（右，跟着偷笑） ---- */
   ctx.save();
-  ctx.translate(760, 168);
-  oRR(ctx, -140, -34, 280, 66, 14, 'rgba(255,252,238,0.95)', INK, 2);
-  ctx.beginPath();
-  ctx.moveTo(-60, 30); ctx.lineTo(-84, 52); ctx.lineTo(-34, 30);
-  ctx.closePath(); ctx.fillStyle = 'rgba(255,252,238,0.95)'; ctx.fill();
-  ctx.fillStyle = '#2A2018';
-  ctx.font = `700 15px ${FONT}`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('此乃仙家圣水，喝下便能长生', 0, -12);
-  ctx.fillText('快喝！快喝！', 0, 12);
+  ctx.translate(824, 400);
+  ctx.scale(1.26, 1.26);
+  const pb = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
+  pb.hero = { body: 'bajie' };
+  drawHeroBody(ctx, pb, t);
   ctx.restore();
-  // 道士话泡
+  namePlate48(ctx, 824, 324, '猪八戒 · 憋着笑', 'BAJIE HOLDS HIS LAUGH', 10);
   ctx.save();
-  ctx.translate(300, 172);
-  oRR(ctx, -108, -28, 216, 56, 13, 'rgba(255,250,232,0.95)', INK, 2);
-  ctx.beginPath();
-  ctx.moveTo(40, 24); ctx.lineTo(64, 46); ctx.lineTo(20, 24);
-  ctx.closePath(); ctx.fillStyle = 'rgba(255,250,232,0.95)'; ctx.fill();
-  ctx.fillStyle = '#4A3A20';
-  ctx.font = `700 15px ${FONT}`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('多谢天尊赐水！……这味儿不对？', 0, -1);
+  ctx.translate(930, 400);
+  ctx.scale(1.16, 1.16);
+  const ps = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
+  ps.hero = { body: 'sha' };
+  drawHeroBody(ctx, ps, t);
   ctx.restore();
+  namePlate48(ctx, 930, 334, '沙僧', 'SHA SENG', 10);
 
-  ctx.restore();
+  caption48(ctx, 396, '“圣水”一饮而尽 · 三人只觉一股尿骚气直冲脑门', 'One gulp of the “holy water” — and the smell hits them');
 
   for (let i = 0; i < 16; i++) {
     const ph = (t * 0.3 + i * 0.0625) % 1;
-    sparkle(ctx, 40 + (i * 149) % (W - 80), 40 + ph * 320, 2.4 + (i % 3), i % 2 ? '#FFE8B0' : '#FFFFFF');
+    sparkle(ctx, 40 + (i * 149) % (W - 80), 190 + ph * 190, 2.4 + (i % 3), i % 2 ? '#FFE8B0' : '#FFFFFF');
   }
 }
 
