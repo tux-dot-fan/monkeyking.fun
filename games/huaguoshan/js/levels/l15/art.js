@@ -577,23 +577,168 @@ function sceneBreakout(ctx, t, prog) {
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   for (const sd of [-1, 1]) {
-    const ex = wx + sd * 16, ey = 352;
+    const ex = wx + sd * 30, ey = 350;
     const rg = ctx.createLinearGradient(ex, ey, ex + sd * 300, ey + 14);
-    rg.addColorStop(0, `rgba(255,246,190,${0.95})`);
+    rg.addColorStop(0, `rgba(255,246,190,${0.8})`);
     rg.addColorStop(0.4, `rgba(255,210,90,${0.6 + Math.sin(t * 6) * 0.2})`);
     rg.addColorStop(1, 'rgba(255,170,60,0)');
     ctx.strokeStyle = rg;
-    ctx.lineWidth = 14;
+    ctx.lineWidth = 9;
     ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex + sd * 300, ey + 16); ctx.stroke();
   }
   // 眼周光晕
-  const eg = ctx.createRadialGradient(wx, 352, 4, wx, 352, 70);
-  eg.addColorStop(0, `rgba(255,240,170,${0.75 + Math.sin(t * 6) * 0.15})`);
+  const eg = ctx.createRadialGradient(wx, 352, 4, wx, 352, 56);
+  eg.addColorStop(0, `rgba(255,240,170,${0.45 + Math.sin(t * 6) * 0.12})`);
   eg.addColorStop(1, 'rgba(255,200,90,0)');
   ctx.fillStyle = eg;
-  ctx.fillRect(wx - 80, 272, 160, 160);
+  ctx.fillRect(wx - 70, 282, 140, 140);
   ctx.restore();
+
+  // 「火眼金睛」牌（悟空头顶）
+  ctx.save();
+  ctx.translate(wx - 196, 304);
+  ctx.rotate(-0.05);
+  oRR(ctx, -62, -16, 124, 32, 6, 'rgba(24,10,10,0.86)', '#FFCE5A', 2);
+  ctx.fillStyle = '#FFE9A8';
+  ctx.font = `800 17px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh' ? '火眼金睛' : 'GOLDEN EYES', 0, 0);
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+
+  /* ---- 炉里冒出的烟（四十九日烟熏出来的）---- */
+  for (let i = 0; i < 5; i++) {
+    const ph = (t * 0.35 + i * 0.2) % 1;
+    const sx2 = 700 + i * 26 + Math.sin(t * 2 + i) * 16;
+    const sy2 = 340 - ph * 190;
+    ctx.save();
+    ctx.globalAlpha = (1 - ph) * 0.5;
+    ctx.fillStyle = '#8A8088';
+    ctx.beginPath();
+    ctx.arc(sx2, sy2, 14 + ph * 26, 0, TAU);
+    ctx.arc(sx2 - 16 - ph * 10, sy2 + 8, 10 + ph * 18, 0, TAU);
+    ctx.arc(sx2 + 18 + ph * 12, sy2 + 6, 12 + ph * 20, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+  // 「巽宫位 · 有风无火」小牌（炉身上方）
+  ctx.save();
+  ctx.translate(760, 300);
+  ctx.rotate(-0.1);
+  oRR(ctx, -74, -15, 148, 30, 5, 'rgba(20,26,40,0.84)', '#8ED8E8', 1.6);
+  ctx.fillStyle = '#CFF3FA';
+  ctx.font = `700 14px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh' ? '巽宫位 · 有风无火' : 'XUN: WIND, NO FIRE', 0, 0);
+  ctx.restore();
+  // 风纹（巽为风）
+  ctx.save();
+  ctx.strokeStyle = 'rgba(180,236,248,0.75)'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+  for (let i = 0; i < 3; i++) {
+    const wy = 330 + i * 16;
+    ctx.beginPath();
+    for (let k = 0; k <= 8; k++) {
+      const px2 = 636 + k * 14, py2 = wy + Math.sin(k * 0.9 + t * 4 + i) * 5;
+      k ? ctx.lineTo(px2, py2) : ctx.moveTo(px2, py2);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  /* ---- 南天门（右侧远景，悟空一路打出去的方向） ---- */
+  ctx.save();
+  ctx.translate(920, 424);
+  // 远山云
+  ctx.fillStyle = 'rgba(255,250,240,0.2)';
+  ctx.beginPath(); ctx.ellipse(0, -6, 96, 16, 0, 0, TAU); ctx.fill();
+  // 两根华表柱 + 横梁 + 屋顶
+  for (const dx of [-40, 40]) {
+    ctx.fillStyle = '#7A2A2A';
+    ctx.fillRect(dx - 8, -150, 16, 150);
+    ctx.fillStyle = '#C8A24A';
+    ctx.fillRect(dx - 11, -150, 22, 8);
+  }
+  ctx.fillStyle = '#8A2E2E';
+  ctx.fillRect(-58, -132, 116, 16);
+  ctx.beginPath();
+  ctx.moveTo(-76, -132); ctx.quadraticCurveTo(-60, -158, -30, -162);
+  ctx.lineTo(30, -162); ctx.quadraticCurveTo(60, -158, 76, -132); ctx.closePath();
+  ctx.fillStyle = '#C8A24A'; ctx.fill();
+  ctx.strokeStyle = 'rgba(70,44,14,0.85)'; ctx.lineWidth = 1.6; ctx.stroke();
+  // 匾「南天门」
+  oRR(ctx, -46, -126, 92, 26, 4, '#1E1626', '#E8C45A', 1.6);
+  ctx.fillStyle = '#FFE9A8';
+  ctx.font = `700 15px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh' ? '南天门' : 'SOUTH GATE', 0, -113);
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+
+  /* ---- 被打退的天兵（南天门前东倒西歪） ---- */
+  for (const [gx2, gy2, rot] of [[858, 424, -0.5], [898, 430, 0.42]]) {
+    ctx.save();
+    ctx.translate(gx2, gy2);
+    ctx.rotate(rot);
+    ctx.scale(1.3, 1.3);
+    ctx.fillStyle = '#A8342C';
+    ctx.beginPath(); ctx.moveTo(-10, -16); ctx.quadraticCurveTo(-12, -34, -6, -40); ctx.lineTo(6, -40);
+    ctx.quadraticCurveTo(12, -34, 10, -16); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(20,14,20,0.9)'; ctx.lineWidth = 1.3; ctx.stroke();
+    ctx.fillStyle = '#E4C49A';
+    ctx.beginPath(); ctx.arc(0, -46, 7, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#C6D0DE';
+    ctx.beginPath(); ctx.arc(0, -50, 7.4, Math.PI, TAU); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  /* ---- 太上老君（左，刚开炉取丹被吓退，丹盘脱手） ---- */
+  ctx.save();
+  ctx.fillStyle = 'rgba(255,250,240,0.9)';
+  ctx.beginPath();
+  ctx.arc(96, 404, 22, 0, TAU); ctx.arc(136, 398, 26, 0, TAU); ctx.arc(176, 404, 20, 0, TAU); ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.translate(134, 392);
+  ctx.rotate(-0.12 + Math.sin(t * 9) * 0.03);
+  ctx.scale(2.0, 2.0);
+  drawLaoziArt(ctx, 0, 0, t, 0.6);
+  ctx.restore();
+  // 名牌 + 「取丹…」气泡
+  ctx.save();
+  ctx.translate(134, 348);
+  oRR(ctx, -44, -14, 88, 26, 5, 'rgba(24,22,44,0.86)', '#E8C45A', 1.5);
+  ctx.fillStyle = '#FFE9A8';
+  ctx.font = `700 14px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh' ? '太上老君' : 'LAOZI', 0, 0);
+  ctx.restore();
+  ctx.save();
+  ctx.translate(150, 268);
+  ctx.beginPath(); ctx.ellipse(0, 0, 78, 30, 0, 0, TAU);
+  ctx.fillStyle = 'rgba(255,250,236,0.96)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(120,70,30,0.7)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(40, 22); ctx.lineTo(66, 46); ctx.lineTo(26, 28); ctx.closePath();
+  ctx.fillStyle = 'rgba(255,250,236,0.94)'; ctx.fill();
+  ctx.fillStyle = '#8A2A12';
+  ctx.font = `800 18px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh' ? '取丹…啊！' : 'My pills…?!', 0, 1);
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  // 脱手的丹盘 + 撒出的金丹
+  ctx.save();
+  ctx.translate(226, 372);
+  ctx.rotate(0.5);
+  ctx.beginPath(); ctx.ellipse(0, 0, 26, 8, 0, 0, TAU);
+  ctx.fillStyle = '#F2D480'; ctx.fill();
+  ctx.strokeStyle = '#B8872A'; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.restore();
+  for (const [dx, dy] of [[248, 352], [266, 372], [238, 386], [262, 396]]) {
+    ctx.fillStyle = '#FFD85A';
+    ctx.beginPath(); ctx.arc(dx, dy, 4.6, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#B8872A'; ctx.lineWidth = 1; ctx.stroke();
+  }
 
   ctx.restore();   // 上移结束
 
