@@ -605,250 +605,312 @@ function drawChaosScene(ctx, t, prog) {
 }
 
 function drawSplitScene(ctx, t, prog) {
-  const SPLIT = 252;
-  const RIFT = 664;
+  const SPLIT = 252;          // 天地分界
+  const RIFT = 664;           // 裂缝（斧劈处）x
   const k = Math.min(1, Math.max(0.06, prog * 1.25 + 0.12));
 
-  // 天
+  /* ---------- 天（清者上升） ---------- */
   const sg = ctx.createLinearGradient(0, 0, 0, SPLIT);
-  sg.addColorStop(0, '#060E22');
-  sg.addColorStop(0.55, '#15325C');
-  sg.addColorStop(1, '#3E6492');
+  sg.addColorStop(0, '#050A1A');
+  sg.addColorStop(0.5, '#12304F');
+  sg.addColorStop(1, '#3B6490');
   ctx.fillStyle = sg;
   ctx.fillRect(0, 0, W, SPLIT);
-  for (let i = 0; i < 120; i++) {
+  // 星
+  for (let i = 0; i < 130; i++) {
     const sd = hash(i, 21);
     const x = hash(i, 17) * W;
-    const y = hash(i, 23) * (SPLIT - 22);
+    const y = hash(i, 23) * (SPLIT - 16);
     const tw = 0.4 + 0.6 * Math.abs(Math.sin(t * (1 + sd * 2) + i));
-    ctx.fillStyle = `rgba(226,238,255,${(0.2 + sd * 0.65) * tw * k})`;
+    ctx.fillStyle = `rgba(226,238,255,${((0.18 + sd * 0.62) * tw * k).toFixed(3)})`;
+    ctx.beginPath(); ctx.arc(x, y, 0.7 + sd * 1.6, 0, TAU); ctx.fill();
+  }
+  // 上升的清气（流带）
+  ctx.save();
+  for (let i = 0; i < 9; i++) {
+    const bx = 80 + i * 108 + Math.sin(t * 0.5 + i) * 16;
+    const ph = (t * 0.16 + i * 0.11) % 1;
+    const y = SPLIT - 20 - ph * (SPLIT - 30);
+    const g = ctx.createLinearGradient(0, y + 70, 0, y - 40);
+    g.addColorStop(0, 'rgba(190,230,255,0)');
+    g.addColorStop(0.5, `rgba(190,230,255,${(0.16 * (1 - ph * 0.4)).toFixed(3)})`);
+    g.addColorStop(1, 'rgba(210,240,255,0)');
+    ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.arc(x, y, 0.7 + sd * 1.7, 0, TAU);
+    ctx.ellipse(bx, y, 46 + (i % 3) * 16, 62, 0, 0, TAU);
     ctx.fill();
   }
+  ctx.restore();
   // 初生的日月
   const sunA = Math.min(1, prog * 1.4);
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  const sunx = 874, suny = 82;
+  const sunx = 878, suny = 78;
   const srg = ctx.createRadialGradient(sunx, suny, 4, sunx, suny, 150);
-  srg.addColorStop(0, `rgba(255,236,170,${0.72 * sunA})`);
-  srg.addColorStop(0.4, `rgba(255,196,96,${0.24 * sunA})`);
+  srg.addColorStop(0, `rgba(255,238,178,${(0.76 * sunA).toFixed(3)})`);
+  srg.addColorStop(0.4, `rgba(255,196,96,${(0.26 * sunA).toFixed(3)})`);
   srg.addColorStop(1, 'rgba(255,196,96,0)');
   ctx.fillStyle = srg;
-  ctx.beginPath();
-  ctx.arc(sunx, suny, 150, 0, TAU);
-  ctx.fill();
+  ctx.beginPath(); ctx.arc(sunx, suny, 150, 0, TAU); ctx.fill();
   ctx.restore();
-  oCircle(ctx, sunx, suny, 21, `rgba(255,248,214,${0.55 + 0.45 * sunA})`, null);
+  ctx.beginPath(); ctx.arc(sunx, suny, 22, 0, TAU);
+  ctx.fillStyle = `rgba(255,249,218,${(0.6 + 0.4 * sunA).toFixed(3)})`; ctx.fill();
+  // 月（左侧，半明）
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const mg0 = ctx.createRadialGradient(150, 78, 4, 150, 78, 90);
+  mg0.addColorStop(0, `rgba(214,232,255,${(0.5 * sunA).toFixed(3)})`);
+  mg0.addColorStop(1, 'rgba(200,224,255,0)');
+  ctx.fillStyle = mg0;
+  ctx.beginPath(); ctx.arc(150, 78, 90, 0, TAU); ctx.fill();
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(150, 78, 17, 0, TAU);
+  ctx.fillStyle = 'rgba(226,238,252,0.92)'; ctx.fill();
+  ctx.beginPath(); ctx.arc(143, 73, 15, 0, TAU);
+  ctx.fillStyle = '#0B1730'; ctx.fill();
 
-  // 地
+  /* ---------- 地（浊者下沉） ---------- */
   const eg = ctx.createLinearGradient(0, SPLIT, 0, H);
-  eg.addColorStop(0, '#5E4228');
-  eg.addColorStop(0.5, '#38261B');
-  eg.addColorStop(1, '#150F0C');
+  eg.addColorStop(0, '#6B4A2A');
+  eg.addColorStop(0.4, '#3E2A1C');
+  eg.addColorStop(1, '#120D0A');
   ctx.fillStyle = eg;
   ctx.fillRect(0, SPLIT, W, H - SPLIT);
-  // 大地的山（多边形，清楚看得见）
+  // 下沉的浊气（暗色团块向下）
+  ctx.save();
+  for (let i = 0; i < 8; i++) {
+    const bx = 60 + i * 122 + Math.sin(t * 0.4 + i * 1.4) * 22;
+    const ph = (t * 0.12 + i * 0.13) % 1;
+    const y = SPLIT + 30 + ph * 180;
+    const g = ctx.createLinearGradient(0, y - 60, 0, y + 60);
+    g.addColorStop(0, 'rgba(40,24,12,0)');
+    g.addColorStop(0.5, `rgba(30,18,10,${(0.34 * (1 - ph * 0.5)).toFixed(3)})`);
+    g.addColorStop(1, 'rgba(30,18,10,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(bx, y, 54 + (i % 3) * 18, 40, 0, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+  // 山（低多边形 + 朝向裂缝的受光面）
   const mts = [
-    [40, 300, 150, 96], [180, 340, 250, 70], [300, 320, 420, 118],
-    [430, 356, 520, 80], [760, 344, 880, 104], [880, 360, 1000, 78],
+    [30, 300, 150, 98], [170, 336, 236, 72], [300, 322, 418, 118],
+    [430, 356, 520, 82], [756, 344, 878, 106], [880, 362, 1010, 80],
   ];
   for (let i = 0; i < mts.length; i++) {
     const [x0, x1, px, ph] = mts[i];
+    const baseY = SPLIT + 100;
     ctx.beginPath();
-    ctx.moveTo(x0, SPLIT + 96);
-    ctx.lineTo(x0 + (x1 - x0) * 0.42, SPLIT + 96 - ph * 0.62);
-    ctx.lineTo(x0 + (x1 - x0) * 0.52, SPLIT + 96 - ph);
-    ctx.lineTo(x0 + (x1 - x0) * 0.62, SPLIT + 96 - ph * 0.7);
-    ctx.lineTo(x0 + (x1 - x0) * 0.78, SPLIT + 96 - ph * 0.5);
-    ctx.lineTo(x1, SPLIT + 96);
+    ctx.moveTo(x0, baseY);
+    ctx.lineTo(x0 + (x1 - x0) * 0.42, baseY - ph * 0.62);
+    ctx.lineTo(x0 + (x1 - x0) * 0.52, baseY - ph);
+    ctx.lineTo(x0 + (x1 - x0) * 0.62, baseY - ph * 0.7);
+    ctx.lineTo(x0 + (x1 - x0) * 0.78, baseY - ph * 0.5);
+    ctx.lineTo(x1, baseY);
     ctx.closePath();
-    ctx.fillStyle = i % 2 ? '#4A3320' : '#553A24';
+    ctx.fillStyle = i % 2 ? '#48301E' : '#553A24';
     ctx.fill();
-    // 朝裂缝一侧受光
-    ctx.fillStyle = 'rgba(255,196,120,0.16)';
+    ctx.strokeStyle = 'rgba(20,12,6,0.7)'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,198,124,0.2)';
     ctx.beginPath();
-    ctx.moveTo(x0 + (x1 - x0) * 0.52, SPLIT + 96 - ph);
-    ctx.lineTo(x0 + (x1 - x0) * 0.62, SPLIT + 96 - ph * 0.7);
-    ctx.lineTo(x0 + (x1 - x0) * 0.55, SPLIT + 96);
-    ctx.closePath();
-    ctx.fill();
+    ctx.moveTo(x0 + (x1 - x0) * 0.52, baseY - ph);
+    ctx.lineTo(x0 + (x1 - x0) * 0.62, baseY - ph * 0.7);
+    ctx.lineTo(x0 + (x1 - x0) * 0.55, baseY);
+    ctx.closePath(); ctx.fill();
   }
-
-  // 劈开的裂缝
-  const crack = [0, 0.16, 0.3, 0.42, 0.58, 0.72, 0.86, 1];
-  const jag = [0, -10, 8, -6, 10, -8, 6, 0];
-  ctx.save();
-  ctx.filter = 'blur(6px)';
-  ctx.beginPath();
-  for (let i2 = 0; i2 < crack.length; i2++) {
-    const yy = crack[i2] * H;
-    const xx = RIFT + jag[i2] + Math.sin(t * 2.2 + i2) * 2;
-    if (i2 === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
-  }
-  ctx.lineWidth = 30;
-  ctx.strokeStyle = 'rgba(255,206,110,0.55)';
-  ctx.stroke();
-  ctx.restore();
-
-  ctx.save();
-  ctx.filter = 'blur(3px)';
-  ctx.beginPath();
-  for (let i2 = 0; i2 < crack.length; i2++) {
-    const yy = crack[i2] * H;
-    const xx = RIFT + jag[i2] + Math.sin(t * 2.2 + i2) * 2;
-    if (i2 === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
-  }
-  ctx.lineWidth = 12 + Math.sin(t * 5) * 2;
-  ctx.strokeStyle = 'rgba(255,250,232,0.96)';
-  ctx.lineCap = 'round';
-  ctx.stroke();
-  ctx.restore();
-
-  // 从裂缝里荡出的光（柔和的椭圆波，只画两道）
-  ctx.save();
-  ctx.filter = 'blur(8px)';
-  for (let i2 = 0; i2 < 2; i2++) {
-    const ph = (((t * 0.45 + i2 * 0.5) % 1) + 1) % 1;
-    ctx.strokeStyle = `rgba(255,214,130,${0.28 * (1 - ph)})`;
-    ctx.lineWidth = 10;
-    ctx.beginPath();
-    ctx.ellipse(RIFT, SPLIT + 70, 60 + ph * 380, 30 + ph * 120, 0, 0, TAU);
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  // 斜射的暖光（朝盘古那侧）
+  // 地面受光带（裂缝的暖光洒在地上）
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  ctx.filter = 'blur(18px)';
-  const ray = ctx.createLinearGradient(RIFT, 0, RIFT - 420, SPLIT);
-  ray.addColorStop(0, 'rgba(255,214,130,0.5)');
-  ray.addColorStop(1, 'rgba(255,214,130,0)');
-  ctx.fillStyle = ray;
-  ctx.beginPath();
-  ctx.moveTo(RIFT - 6, 40);
-  ctx.lineTo(RIFT + 10, 60);
-  ctx.lineTo(RIFT - 420, SPLIT + 30);
-  ctx.lineTo(RIFT - 440, SPLIT - 30);
-  ctx.closePath();
-  ctx.fill();
+  const gl = ctx.createRadialGradient(RIFT, SPLIT, 6, RIFT, SPLIT, 300);
+  gl.addColorStop(0, `rgba(255,214,130,${(0.34 + Math.sin(t * 2.2) * 0.06).toFixed(3)})`);
+  gl.addColorStop(1, 'rgba(255,200,110,0)');
+  ctx.fillStyle = gl;
+  ctx.beginPath(); ctx.ellipse(RIFT, SPLIT + 8, 320, 110, 0, 0, TAU); ctx.fill();
   ctx.restore();
 
-  // ---------- 盘古（剪影 + 暖色轮廓光） ----------
-  const fx = 512, fy = SPLIT + 168;
-  const rim = () => {
-    // 腿（前后跨开）
-    ctx.beginPath();
-    ctx.moveTo(fx - 16, fy - 104);
-    ctx.quadraticCurveTo(fx - 52, fy - 56, fx - 64, fy);
-    ctx.lineTo(fx - 22, fy);
-    ctx.quadraticCurveTo(fx - 18, fy - 50, fx + 4, fy - 96);
-    ctx.closePath();
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(fx + 6, fy - 100);
-    ctx.quadraticCurveTo(fx + 34, fy - 54, fx + 38, fy);
-    ctx.lineTo(fx + 76, fy);
-    ctx.quadraticCurveTo(fx + 58, fy - 60, fx + 30, fy - 106);
-    ctx.closePath();
-    ctx.fill();
-    // 躯干（宽肩、微前倾）
-    ctx.beginPath();
-    ctx.moveTo(fx - 34, fy - 100);
-    ctx.quadraticCurveTo(fx - 44, fy - 170, fx - 18, fy - 206);
-    ctx.quadraticCurveTo(fx + 40, fy - 220, fx + 56, fy - 188);
-    ctx.quadraticCurveTo(fx + 52, fy - 150, fx + 34, fy - 100);
-    ctx.closePath();
-    ctx.fill();
-    // 头 + 发髻
-    oCircle(ctx, fx + 14, fy - 226, 22, '#000', null);
-    ctx.beginPath();
-    ctx.arc(fx + 2, fy - 248, 11, 0, TAU);
-    ctx.fill();
-    // 手臂高举
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 24;
-    ctx.beginPath();
-    ctx.moveTo(fx + 44, fy - 190);
-    ctx.quadraticCurveTo(fx + 92, fy - 214, fx + 116, fy - 250);
-    ctx.stroke();
-    ctx.lineWidth = 20;
-    ctx.beginPath();
-    ctx.moveTo(fx + 10, fy - 186);
-    ctx.quadraticCurveTo(fx + 62, fy - 206, fx + 92, fy - 238);
-    ctx.stroke();
-    // 斧柄
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 12;
-    ctx.beginPath();
-    ctx.moveTo(fx + 72, fy - 226);
-    ctx.lineTo(fx + 158, fy - 296);
-    ctx.stroke();
-    // 斧刃（大弧刃，刃口正对裂缝）
-    ctx.beginPath();
-    ctx.moveTo(fx + 132, fy - 306);
-    ctx.quadraticCurveTo(fx + 212, fy - 330, fx + 206, fy - 232);
-    ctx.quadraticCurveTo(fx + 172, fy - 254, fx + 132, fy - 306);
-    ctx.closePath();
-    ctx.fill();
-  };
-  // 轮廓光（暖色，糊开）
-  ctx.save();
-  ctx.filter = 'blur(5px)';
-  ctx.fillStyle = 'rgba(255,206,130,0.95)';
-  ctx.translate(15, -4);
-  rim();
-  ctx.restore();
-  // 本体
-  ctx.fillStyle = '#070911';
-  rim();
-
-  // 斧刃与裂缝相交处的爆闪
-  const ix = RIFT - 6, iy = fy - 276;
+  /* ---------- 裂缝 + 冲天的光 ---------- */
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  ctx.filter = 'blur(8px)';
-  const ig = ctx.createRadialGradient(ix, iy, 2, ix, iy, 110);
-  ig.addColorStop(0, `rgba(255,250,226,${0.85 * k})`);
-  ig.addColorStop(0.4, `rgba(255,196,96,${0.34 * k})`);
-  ig.addColorStop(1, 'rgba(255,196,96,0)');
-  ctx.fillStyle = ig;
+  const beamW = 42 + Math.sin(t * 3) * 8;
+  const bg = ctx.createLinearGradient(RIFT - beamW, 0, RIFT + beamW, 0);
+  bg.addColorStop(0, 'rgba(255,236,170,0)');
+  bg.addColorStop(0.5, 'rgba(255,248,214,0.86)');
+  bg.addColorStop(1, 'rgba(255,236,170,0)');
+  ctx.fillStyle = bg;
   ctx.beginPath();
-  ctx.arc(ix, iy, 110, 0, TAU);
-  ctx.fill();
-  ctx.restore();
-  // 星芒
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  ctx.strokeStyle = `rgba(255,248,214,${0.75 * k})`;
-  ctx.lineWidth = 3;
-  ctx.lineCap = 'round';
-  for (let i2 = 0; i2 < 6; i2++) {
-    const a = -0.6 + i2 * 0.62 + Math.sin(t * 3 + i2) * 0.1;
-    const len = 34 + (i2 % 2) * 26;
+  ctx.moveTo(RIFT - beamW * 0.5, -10);
+  ctx.lineTo(RIFT + beamW * 0.5, -10);
+  ctx.lineTo(RIFT + beamW, SPLIT + 130);
+  ctx.lineTo(RIFT - beamW, SPLIT + 130);
+  ctx.closePath(); ctx.fill();
+  // 核心细亮线
+  ctx.strokeStyle = 'rgba(255,255,240,0.95)'; ctx.lineWidth = 5 + Math.sin(t * 5) * 1.6;
+  ctx.beginPath(); ctx.moveTo(RIFT, -10); ctx.lineTo(RIFT - 4, SPLIT + 120); ctx.stroke();
+  // 放射光线
+  for (let i = 0; i < 16; i++) {
+    const a = -Math.PI * 0.5 + (i - 7.5) * 0.16;
+    const len = 170 + ((i * 37) % 5) * 26 + Math.sin(t * 2 + i) * 12;
+    const g = ctx.createLinearGradient(RIFT, SPLIT + 40, RIFT + Math.cos(a) * len, SPLIT + 40 + Math.sin(a) * len);
+    g.addColorStop(0, 'rgba(255,246,196,0.42)');
+    g.addColorStop(1, 'rgba(255,240,180,0)');
+    ctx.strokeStyle = g; ctx.lineWidth = 4; ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(ix, iy);
-    ctx.lineTo(ix + Math.cos(a) * len, iy + Math.sin(a) * len);
+    ctx.moveTo(RIFT, SPLIT + 40);
+    ctx.lineTo(RIFT + Math.cos(a) * len, SPLIT + 40 + Math.sin(a) * len);
     ctx.stroke();
   }
   ctx.restore();
 
-  // 崩开的石块
-  for (let i2 = 0; i2 < 16; i2++) {
-    const ph = (t * 0.55 + i2 * 0.0625) % 1;
-    const a = -2.6 + i2 * 0.28;
-    const rx = ix + Math.cos(a) * (50 + ph * 330);
-    const ry = iy + Math.sin(a) * (40 + ph * 210) + ph * ph * 240;
+  // 冲击波环（每 2.4s 一圈）
+  for (let i = 0; i < 2; i++) {
+    const ph = (t * 0.5 + i * 0.5) % 1;
     ctx.save();
-    ctx.translate(rx, ry);
-    ctx.rotate(ph * 6 + i2);
-    ctx.fillStyle = `rgba(58,44,32,${0.85 * (1 - ph)})`;
-    ctx.fillRect(-4, -3, 8 + (i2 % 3) * 2, 6 + (i2 % 2) * 3);
+    ctx.globalAlpha = (1 - ph) * 0.55;
+    ctx.strokeStyle = 'rgba(255,238,182,0.9)';
+    ctx.lineWidth = 4 - ph * 2.6;
+    ctx.beginPath();
+    ctx.ellipse(RIFT, SPLIT + 40, 30 + ph * 280, 12 + ph * 96, 0, 0, TAU);
+    ctx.stroke();
     ctx.restore();
   }
+
+  // 碎石（被震飞，旋转）
+  for (let i = 0; i < 22; i++) {
+    const ph = (t * 0.34 + i * 0.045) % 1;
+    const dir = i % 2 ? 1 : -1;
+    const x = RIFT + dir * (24 + ph * (120 + (i * 53) % 160));
+    const y = SPLIT + 34 - ph * 60 + ph * ph * 210 + ((i * 29) % 40);
+    const sz = 5 + (i % 4) * 3;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ph * 8 + i);
+    ctx.globalAlpha = 1 - ph * 0.7;
+    ctx.beginPath();
+    ctx.moveTo(-sz, -sz * 0.5); ctx.lineTo(sz * 0.8, -sz * 0.7);
+    ctx.lineTo(sz, sz * 0.5); ctx.lineTo(-sz * 0.6, sz * 0.8);
+    ctx.closePath();
+    ctx.fillStyle = i % 3 ? '#4A3320' : '#6B4A2A'; ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+
+  /* ---------- 盘古（剪影 + 金边逆光 + 挥斧） ---------- */
+  ctx.save();
+  // 整体动态：斧从右上劈下
+  const swing = 0.34 + Math.sin(t * 1.6) * 0.06;
+  ctx.translate(RIFT - 96, SPLIT + 112);
+  ctx.scale(1.42, 1.42);
+  ctx.rotate(-0.05);
+
+  // 腿（粗壮，弓步）
+  for (const [hx, t1, bend, foot] of [[-9, -0.30, 0.30, -20], [11, 0.42, 0.24, 26]]) {
+    const kx = hx + Math.sin(t1) * 22, ky = -30 + Math.cos(t1) * 22;
+    const a2 = t1 - bend;
+    const ax = kx + Math.sin(a2) * 21, ay = ky + Math.cos(a2) * 21;
+    ctx.strokeStyle = '#0B0A10'; ctx.lineCap = 'round';
+    ctx.lineWidth = 17;
+    ctx.beginPath(); ctx.moveTo(hx, -30); ctx.lineTo(kx, ky); ctx.stroke();
+    ctx.lineWidth = 14;
+    ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(ax, ay); ctx.stroke();
+    // 足
+    ctx.beginPath(); ctx.ellipse(ax + foot * 0.14, ay + 2, 11, 5.4, 0, 0, TAU); ctx.fillStyle = '#0B0A10'; ctx.fill();
+    // 逆光金边（面向裂缝的一侧）
+    ctx.strokeStyle = 'rgba(255,222,150,0.85)'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(ax, ay); ctx.stroke();
+  }
+  // 躯干（宽肩窄腰的剪影）
+  ctx.beginPath();
+  ctx.moveTo(-16, -28);
+  ctx.quadraticCurveTo(-22, -62, -8, -78);
+  ctx.quadraticCurveTo(0, -84, 10, -78);
+  ctx.quadraticCurveTo(24, -62, 18, -28);
+  ctx.quadraticCurveTo(0, -22, -16, -28);
+  ctx.closePath();
+  ctx.fillStyle = '#0B0A10'; ctx.fill();
+  // 兽皮裙
+  for (let i = 0; i < 6; i++) {
+    const fx = -14 + i * 5.2;
+    ctx.beginPath();
+    ctx.moveTo(fx, -26); ctx.lineTo(fx + 2.6, -8 - (i % 2) * 4); ctx.lineTo(fx + 5.4, -26);
+    ctx.closePath(); ctx.fillStyle = '#161320'; ctx.fill();
+  }
+  // 胸腹逆光边
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = 'rgba(255,226,158,0.75)'; ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(10, -76); ctx.quadraticCurveTo(23, -60, 18, -30);
+  ctx.stroke();
+  ctx.restore();
+  // 头发（披散）
+  ctx.beginPath();
+  ctx.moveTo(-9, -84);
+  ctx.quadraticCurveTo(-24, -74, -27, -52);
+  ctx.quadraticCurveTo(-16, -62, -8, -70);
+  ctx.closePath(); ctx.fillStyle = '#0B0A10'; ctx.fill();
+  ctx.beginPath();
+  ctx.arc(0, -88, 11.5, 0, TAU); ctx.fillStyle = '#0B0A10'; ctx.fill();
+  // 发髻
+  ctx.beginPath(); ctx.arc(2, -99, 5.2, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,224,156,0.8)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(0, -88, 11.5, -Math.PI * 0.42, Math.PI * 0.30); ctx.stroke();
+  // 面部剪影的侧脸（眉骨 + 鼻 + 下颌）
+  ctx.beginPath();
+  ctx.moveTo(6, -92); ctx.lineTo(13, -88); ctx.lineTo(9, -84);
+  ctx.lineTo(12, -80); ctx.lineTo(6, -76); ctx.closePath();
+  ctx.fillStyle = '#0B0A10'; ctx.fill();
+
+  // 手臂 + 巨斧（右手挥出）
+  const shx = 16, shy = -72;
+  const ax2 = shx + Math.cos(swing) * 26, ay2 = shy - Math.sin(swing) * 12 + 6;
+  // 上臂
+  ctx.strokeStyle = '#0B0A10'; ctx.lineWidth = 15; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(shx, shy); ctx.lineTo(ax2, ay2); ctx.stroke();
+  // 斧柄（从手向右上）
+  ctx.save();
+  ctx.translate(ax2, ay2);
+  ctx.rotate(-0.62);
+  ctx.strokeStyle = '#0B0A10'; ctx.lineWidth = 8;
+  ctx.beginPath(); ctx.moveTo(0, 16); ctx.lineTo(0, -62); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,224,156,0.55)'; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(3, 10); ctx.lineTo(3, -58); ctx.stroke();
+  // 斧头（宽刃弯月）
+  ctx.beginPath();
+  ctx.moveTo(-2, -58);
+  ctx.quadraticCurveTo(30, -70, 36, -34);
+  ctx.quadraticCurveTo(20, -30, 4, -38);
+  ctx.closePath();
+  ctx.fillStyle = '#0B0A10'; ctx.fill();
+  // 斧刃逆光
+  ctx.strokeStyle = 'rgba(255,232,172,0.9)'; ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(10, -62);
+  ctx.quadraticCurveTo(31, -64, 36, -34);
+  ctx.stroke();
+  ctx.restore();
+  // 左手（前伸扶柄）
+  ctx.strokeStyle = '#0B0A10'; ctx.lineWidth = 13;
+  ctx.beginPath(); ctx.moveTo(4, -68); ctx.lineTo(ax2 - 10, ay2 + 16); ctx.stroke();
+  // 肌肉逆光
+  ctx.strokeStyle = 'rgba(255,224,156,0.6)'; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.moveTo(shx + 2, shy + 4); ctx.lineTo(ax2 - 2, ay2 - 2); ctx.stroke();
+  ctx.restore();
+
+  // 斧劈处的火花
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 12; i++) {
+    const ph = (t * 1.2 + i * 0.083) % 1;
+    const a = -1.2 + i * 0.22;
+    const r = 18 + ph * 92;
+    ctx.globalAlpha = (1 - ph) * 0.9;
+    ctx.strokeStyle = '#FFF6D2'; ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(RIFT + Math.cos(a) * r, SPLIT + 42 + Math.sin(a) * r * 0.8);
+    ctx.lineTo(RIFT + Math.cos(a) * (r + 12), SPLIT + 42 + Math.sin(a) * (r + 12) * 0.8);
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.globalAlpha = 1;
 }
 
 function drawFourLandsScene(ctx, t, prog) {
