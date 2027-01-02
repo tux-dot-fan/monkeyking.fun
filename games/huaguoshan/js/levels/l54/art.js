@@ -188,7 +188,7 @@ function caption54(ctx, y, zh, en) {
 }
 
 /* 灵感大王（鱼首妖王：青鳞 + 金冠 + 长须 + 鱼鳍 + 尾，驾云吹寒风） */
-function drawJadeKing54(ctx, x, y, t, s = 1.3) {
+export function drawJadeKing54(ctx, x, y, t, s = 1.3) {
   ctx.save();
   ctx.translate(x, y + Math.sin(t * 1.4) * 6);
   ctx.scale(s, s);
@@ -265,7 +265,7 @@ function drawJadeKing54(ctx, x, y, t, s = 1.3) {
 }
 
 /* 鳜婆（鱼面老妇：花布巾 + 拐杖 + 鱼尾） */
-function drawGuipo54(ctx, x, y, t, s = 1.15) {
+export function drawGuipo54(ctx, x, y, t, s = 1.15) {
   ctx.save();
   ctx.translate(x, y + Math.sin(t * 1.6 + 1) * 4);
   ctx.scale(s, s);
@@ -317,7 +317,7 @@ function drawGuipo54(ctx, x, y, t, s = 1.15) {
 }
 
 /* 玉龙马（冰窟里探出的白马头颈） */
-function drawWhiteHorse54(ctx, x, y, t, s = 1) {
+export function drawWhiteHorse54(ctx, x, y, t, s = 1) {
   ctx.save();
   ctx.translate(x, y + Math.sin(t * 2.2) * 3);
   ctx.scale(s, s);
