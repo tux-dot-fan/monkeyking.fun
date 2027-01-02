@@ -543,18 +543,26 @@ function drawYudiArt(ctx, t) {
   ctx.beginPath(); ctx.moveTo(-7, -64); ctx.lineTo(-2, -63); ctx.moveTo(2, -63); ctx.lineTo(7, -64); ctx.stroke();
   ctx.fillStyle = '#2E2216';
   ctx.beginPath(); ctx.arc(-4.4, -60, 1.4, 0, TAU); ctx.arc(4.4, -60, 1.4, 0, TAU); ctx.fill();
-  // 冕冠（平顶板 + 前后珠旒）
-  ctx.fillStyle = '#2C2436';
-  ctx.fillRect(-16, -78, 32, 5);
+  // 冕冠（宽平顶冕板 + 珠旒垂穗，辨认为玉帝的关键）
+  ctx.fillStyle = '#231C2E';
+  ctx.fillRect(-22, -80, 44, 6);
   ctx.fillStyle = '#E8C86A';
-  ctx.fillRect(-16, -78, 32, 2);
-  for (let i = 0; i < 5; i++) {
-    const rx = -13 + i * 6.5;
-    const sway = Math.sin(t * 1.8 + i) * 1.6;
-    ctx.strokeStyle = '#F2D98A'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(rx, -73); ctx.lineTo(rx + sway, -64); ctx.stroke();
-    ctx.fillStyle = '#FFF6D8';
-    ctx.beginPath(); ctx.arc(rx + sway, -63, 1.5, 0, TAU); ctx.fill();
+  ctx.fillRect(-22, -80, 44, 2.4);
+  ctx.strokeStyle = 'rgba(40,30,14,0.8)'; ctx.lineWidth = 1;
+  ctx.strokeRect(-22, -80, 44, 6);
+  // 前后珠旒（垂到眉际，珠粒串）
+  for (let i = 0; i < 7; i++) {
+    const rx = -19 + i * 6.4;
+    const sway = Math.sin(t * 1.9 + i * 0.7) * 1.8;
+    ctx.strokeStyle = 'rgba(255,232,150,0.95)'; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.moveTo(rx, -74); ctx.lineTo(rx + sway, -58); ctx.stroke();
+    for (let j = 0; j < 3; j++) {
+      const k2 = (j + 1) / 3;
+      ctx.fillStyle = j % 2 ? '#FFF6D8' : '#F2C14E';
+      ctx.beginPath();
+      ctx.arc(rx + sway * k2, -74 + 16 * k2, 1.8, 0, TAU);
+      ctx.fill();
+    }
   }
   ctx.restore();
 }
@@ -685,26 +693,26 @@ function sceneEdict(ctx, t, prog) {
 
   /* ---- 御案：两份告状表章（龙王表 / 阎王表） ---- */
   ctx.save();
-  ctx.translate(512, FLOOR - 44);
-  oRR(ctx, -84, 0, 168, 12, 4, '#7A5A2E', INK, 1.6);
-  oRR(ctx, -74, 12, 148, 32, 4, '#5A3E1E', INK, 1.4);
+  ctx.translate(512, FLOOR - 46);
+  oRR(ctx, -104, 0, 208, 12, 4, '#7A5A2E', INK, 1.6);
+  oRR(ctx, -94, 12, 188, 34, 4, '#5A3E1E', INK, 1.4);
   ctx.fillStyle = '#B8302A';
   ctx.beginPath();
-  ctx.moveTo(-70, 12); ctx.lineTo(70, 12); ctx.lineTo(62, 44); ctx.lineTo(-62, 44);
+  ctx.moveTo(-88, 12); ctx.lineTo(88, 12); ctx.lineTo(78, 46); ctx.lineTo(-78, 46);
   ctx.closePath(); ctx.fill();
   ctx.strokeStyle = '#F2D98A'; ctx.lineWidth = 1.6; ctx.stroke();
   // 表章（两卷并置，微微起伏）
-  for (const [dx2, rot, col, label] of [[-38, -0.08, '#FBF3DA', '龙王表'], [38, 0.09, '#F6EED4', '阎王表']]) {
+  for (const [dx2, rot, col, label] of [[-48, -0.08, '#FBF3DA', '龙王表'], [48, 0.09, '#F6EED4', '阎王表']]) {
     ctx.save();
     ctx.translate(dx2, -6);
     ctx.rotate(rot + Math.sin(t * 1.4 + dx2) * 0.02);
-    oRR(ctx, -30, -10, 60, 22, 3, col, '#8A6A3A', 1.6);
+    oRR(ctx, -38, -12, 76, 26, 3, col, '#8A6A3A', 1.6);
     ctx.strokeStyle = 'rgba(120,96,56,0.5)'; ctx.lineWidth = 1.2;
     for (let i = 0; i < 2; i++) {
       ctx.beginPath(); ctx.moveTo(-26, -2 + i * 7); ctx.lineTo(26, -2 + i * 7); ctx.stroke();
     }
     ctx.fillStyle = '#8A2418';
-    ctx.font = `700 11px ${FONT}`;
+    ctx.font = `700 15px ${FONT}`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(label, 0, 1);
     ctx.restore();
@@ -802,19 +810,19 @@ function sceneEdict(ctx, t, prog) {
   ctx.beginPath(); ctx.ellipse(512, FLOOR + 14, 46, 10, 0, 0, TAU); ctx.fill();
   ctx.restore();
   ctx.save();
-  ctx.translate(392, FLOOR + 10);
+  ctx.translate(318, FLOOR + 10);
   ctx.scale(2.24, 2.24);
   drawTaibaiArt(ctx, 0, 0, t, 0.3);
   ctx.restore();
   // 笏板
   ctx.save();
-  ctx.translate(430, FLOOR - 78 + Math.sin(t * 4) * 2);
+  ctx.translate(356, FLOOR - 78 + Math.sin(t * 4) * 2);
   ctx.rotate(0.3);
   oRR(ctx, -5, -26, 10, 34, 3, '#F6F2E4', 'rgba(80,66,40,0.8)', 1.4);
   ctx.restore();
   // 奏事气泡
   ctx.save();
-  ctx.translate(296, FLOOR - 196 + Math.sin(t * 1.6) * 5);
+  ctx.translate(228, FLOOR - 200 + Math.sin(t * 1.6) * 5);
   ctx.beginPath(); ctx.ellipse(0, 0, 130, 34, 0, 0, TAU);
   ctx.fillStyle = 'rgba(255,252,238,0.96)'; ctx.fill();
   ctx.strokeStyle = 'rgba(120,90,50,0.55)'; ctx.lineWidth = 2; ctx.stroke();
