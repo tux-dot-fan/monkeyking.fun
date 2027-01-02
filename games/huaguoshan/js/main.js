@@ -152,56 +152,16 @@ class Game {
   /* 把 1024x576 的逻辑画面贴到任意尺寸的视口上：
      cover=true  → 铺满（序幕/结局插画，边缘略裁，不留黑边）
      cover=false → 完整显示（关卡，可能上下或左右留边，留边填暗底） */
-  fitTransform(cover) {
+  fitTransform(cover, align) {
     const ctx = this.ctx, dpr = this.dpr;
     const vw = this.vw || CFG.W, vh = this.vh || CFG.H;
     const s = cover ? Math.max(vw / CFG.W, vh / CFG.H) : Math.min(vw / CFG.W, vh / CFG.H);
     const ox = (vw - CFG.W * s) / 2;
-    // 铺满时贴底对齐：宁可裁掉上方的天空，也不能裁掉底部字幕带
-    const oy = cover ? (vh - CFG.H * s) : (vh - CFG.H * s) / 2;
+    // cover 对齐：默认贴底（宁可裁天空不裁字幕带）；align='top' 贴顶（裁掉底部，序幕/结局幕用——
+    // 底部本来就被字幕带盖住，贴顶才不会切掉上方的气泡/云）
+    const oy = cover ? (align === 'top' ? 0 : (vh - CFG.H * s)) : (vh - CFG.H * s) / 2;
     ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
     return { vw, vh, s, ox, oy };
-  }
-
-  /* 宽屏/竖屏时，主画面之外的空余不再填黑条：
-     取「同一幅画的小缩略图」再放大铺满整窗（放大自带柔化，观感像背景延展）。
-     drawFn 传 null 时改用当前 canvas 的上一帧（关卡画面用）。 */
-  paintSideBackdrop(drawFn, fit) {
-    const SW = 160, SH = 90;
-    let cv = this._sideCv;
-    if (!cv) cv = this._sideCv = document.createElement('canvas');
-    if (cv.width !== SW || cv.height !== SH) { cv.width = SW; cv.height = SH; }
-    const sx = cv.getContext('2d');
-    sx.setTransform(1, 0, 0, 1, 0, 0);
-    sx.clearRect(0, 0, SW, SH);
-    if (drawFn) {
-      // 逻辑 1024x576 → 160x90（等比 cover，贴底对齐，与主画面的贴底一致）
-      const k = Math.max(SW / CFG.W, SH / CFG.H);
-      sx.setTransform(k, 0, 0, k, (SW - CFG.W * k) / 2, SH - CFG.H * k);
-      drawFn(sx);
-    } else {
-      // 关卡：只取上一帧的「主画面区域」（16:9），不要把两侧延展带再抓一次
-      // 否则会自我引用，边缘永远是上一帧的边缘（第一帧是黑 → 一直是黑）
-      const c2 = this.canvas;
-      if (!c2 || !c2.width) return;
-      const dpr = this.dpr || 1;
-      const f = fit || { ox: 0, oy: 0, s: this.vw / CFG.W };
-      const rx = Math.max(0, f.ox * dpr), ry = Math.max(0, f.oy * dpr);
-      const rw = Math.min(c2.width - rx, CFG.W * f.s * dpr);
-      const rh = Math.min(c2.height - ry, CFG.H * f.s * dpr);
-      if (rw < 8 || rh < 8) return;
-      try { sx.drawImage(c2, rx, ry, rw, rh, 0, 0, SW, SH); } catch (e) { return; }
-    }
-    const ctx = this.ctx;
-    const d = this.deviceTransform();
-    ctx.save();
-    ctx.imageSmoothingEnabled = true;
-    const k2 = Math.max(d.vw / SW, d.vh / SH);
-    ctx.drawImage(cv, (d.vw - SW * k2) / 2, (d.vh - SH * k2) / 2, SW * k2, SH * k2);
-    // 只做很轻的压暗，让主舞台略突出（不再是黑幕）
-    ctx.fillStyle = 'rgba(8,10,16,0.20)';
-    ctx.fillRect(0, 0, d.vw, d.vh);
-    ctx.restore();
   }
 
   /* 复位到「设备像素」坐标系（用于铺满全窗口的底色 / 淡入淡出） */
@@ -839,54 +799,21 @@ class Game {
     // 暂停时画面完全静止：不再重绘，Canvas 会保留上一帧；只有 resize 等需要时才强制画一次
     if (this.state === 'pause' && !this._forceDraw) return;
 
-    // 序幕 / 结局幕：16:9 构图完整画（contain），两侧/上下的空余用「同一幅画的
-    // 缩略模糊版」铺满整窗——不再压暗成一层黑幕，也不裁切构图
+    // 序幕 / 结局幕：整幅铺满窗口（cover，底部对齐）——不裁字幕带，也不留黑边、不做模糊带
     if (this.state === 'outro' || this.state === 'intro') {
       const prog = clamp((this.state === 'outro' ? this.outroT : this.introT) / Math.max(0.1, this.introDur), 0, 1);
-      const drawScene = (c) => {
-        if (this.state === 'outro') {
-          drawOutro(c, this.levelIndex, this.outroIdx, t, prog, this.outroStats(), { noBand: true });
-        } else {
-          drawPrologue(c, this.introLevel, this.introIdx, t, prog, { noBand: true });
-        }
-      };
-      // 1) 延展带：把同一幅画缩到小画布再放大铺满（放大自带柔化），不再压暗
-      this.paintSideBackdrop(drawScene);
-      // 2) 主画面：完整 16:9 叠在上面
-      const fit2 = this.fitTransform(false);
-      drawScene(ctx);
-      // 3) 主舞台与延展带之间只做很轻的柔化过渡（避免硬接缝）
-      {
-        const d = this.deviceTransform();
-        const x0 = fit2.ox, x1 = fit2.ox + CFG.W * fit2.s;
-        const y0 = fit2.oy, y1 = fit2.oy + CFG.H * fit2.s;
-        const soft = 56;
-        if (x0 > 1) {
-          const gl = ctx.createLinearGradient(0, 0, x0, 0);
-          gl.addColorStop(0, 'rgba(6,8,12,0.26)');
-          gl.addColorStop(1, 'rgba(6,8,12,0)');
-          ctx.fillStyle = gl; ctx.fillRect(0, 0, x0, d.vh);
-          const gr = ctx.createLinearGradient(d.vw, 0, x1, 0);
-          gr.addColorStop(0, 'rgba(6,8,12,0.26)');
-          gr.addColorStop(1, 'rgba(6,8,12,0)');
-          ctx.fillStyle = gr; ctx.fillRect(x1, 0, d.vw - x1, d.vh);
-        }
-        if (y0 > 1) {
-          const gt = ctx.createLinearGradient(0, 0, 0, y0);
-          gt.addColorStop(0, 'rgba(6,8,12,0.26)');
-          gt.addColorStop(1, 'rgba(6,8,12,0)');
-          ctx.fillStyle = gt; ctx.fillRect(0, 0, d.vw, y0);
-          const gb2 = ctx.createLinearGradient(0, d.vh, 0, y1);
-          gb2.addColorStop(0, 'rgba(6,8,12,0.26)');
-          gb2.addColorStop(1, 'rgba(6,8,12,0)');
-          ctx.fillStyle = gb2; ctx.fillRect(0, y1, d.vw, d.vh - y1);
-        }
+      // 场景层：贴顶铺满（保住上方的气泡/人物），多出来的底部反正被字幕带盖住
+      this.fitTransform(true, 'top');
+      if (this.state === 'outro') {
+        drawOutro(ctx, this.levelIndex, this.outroIdx, t, prog, this.outroStats(), { noBand: true });
+      } else {
+        drawPrologue(ctx, this.introLevel, this.introIdx, t, prog, { noBand: true });
       }
-      // 4) 字幕带 + 进度条：跟着 16:9 画面走（contain），永不裁字
-      this.fitTransform(false);
+      // 字幕带：贴底铺满（永远在窗口底部，不裁字）
+      this.fitTransform(true);
       if (this.state === 'outro') drawOutroBand(ctx, this.levelIndex, this.outroIdx, prog, this.outroStats());
       else drawIntroBand(ctx, this.introLevel, this.introIdx, prog);
-      // 5) 转场黑幕铺满整窗
+      // 转场黑幕铺满整窗
       if (this.fadeT > 0) {
         const d = this.deviceTransform();
         ctx.fillStyle = `rgba(6,8,12,${Math.min(1, this.fadeT / 0.45)})`;
@@ -895,12 +822,8 @@ class Game {
       return;
     }
 
-    // 关卡画面：完整显示（contain），多出来的边用「上一帧的柔化放大」铺满，不再留黑边
-    const fit = this.fitTransform(false);
-    if (fit.ox > 0.5 || fit.oy > 0.5) {
-      this.paintSideBackdrop(null, fit);
-      this.fitTransform(false);
-    }
+    // 关卡画面：同样铺满窗口（cover，底部对齐）——不留黑边、不做模糊带
+    this.fitTransform(true);
 
     ctx.fillStyle = '#58A9DC';
     ctx.fillRect(0, 0, CFG.W, CFG.H);
