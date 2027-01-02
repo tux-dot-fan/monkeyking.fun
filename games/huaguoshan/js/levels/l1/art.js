@@ -503,103 +503,224 @@ function drawCaveProps(ctx, t, GY) {
 }
 
 function drawChaosScene(ctx, t, prog) {
+  const CX = 512, CY = 238;
+
+  /* ---- 底：不可测的深渊 ---- */
   const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#05060D');
-  g.addColorStop(0.5, '#0A0E1C');
-  g.addColorStop(1, '#04050B');
+  g.addColorStop(0, '#04050C');
+  g.addColorStop(0.42, '#0A0F1E');
+  g.addColorStop(0.72, '#131A2E');
+  g.addColorStop(1, '#05060D');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
 
-  /* 一团化不开的墨：用模糊的墨云团叠出来 */
+  /* ---- 化不开的墨云（大团，模糊） ---- */
   ctx.save();
-  ctx.filter = 'blur(26px)';
-  for (let i = 0; i < 9; i++) {
+  ctx.filter = 'blur(28px)';
+  for (let i = 0; i < 10; i++) {
     const sd = hash(i, 41);
-    const bx = 120 + hash(i, 17) * (W - 240) + Math.sin(t * 0.13 + i * 1.3) * 80;
-    const by = 70 + hash(i, 23) * 280 + Math.cos(t * 0.1 + i * 1.7) * 50;
-    const r = 190 + sd * 170;
+    const bx = 90 + hash(i, 17) * (W - 180) + Math.sin(t * 0.12 + i * 1.3) * 90;
+    const by = 60 + hash(i, 23) * 300 + Math.cos(t * 0.09 + i * 1.7) * 56;
+    const r = 190 + sd * 180;
     const rg = ctx.createRadialGradient(bx, by, 6, bx, by, r);
-    rg.addColorStop(0, 'rgba(58,74,124,0.62)');
-    rg.addColorStop(0.5, 'rgba(34,44,80,0.34)');
+    rg.addColorStop(0, 'rgba(64,82,138,0.58)');
+    rg.addColorStop(0.48, 'rgba(34,46,84,0.34)');
     rg.addColorStop(1, 'rgba(10,14,26,0)');
     ctx.fillStyle = rg;
-    ctx.beginPath();
-    ctx.arc(bx, by, r, 0, TAU);
-    ctx.fill();
-    // 墨团里再叠两个小团，边缘就不圆了
+    ctx.beginPath(); ctx.arc(bx, by, r, 0, TAU); ctx.fill();
     for (let k = 0; k < 2; k++) {
-      const ox = Math.cos(i * 2.1 + k * 2.4) * r * 0.42;
-      const oy = Math.sin(i * 1.3 + k * 1.9) * r * 0.3;
-      const rg2 = ctx.createRadialGradient(bx + ox, by + oy, 4, bx + ox, by + oy, r * 0.55);
-      rg2.addColorStop(0, 'rgba(44,58,98,0.34)');
+      const ox = Math.cos(i * 2.1 + k * 2.4) * r * 0.44;
+      const oy = Math.sin(i * 1.3 + k * 1.9) * r * 0.32;
+      const rg2 = ctx.createRadialGradient(bx + ox, by + oy, 4, bx + ox, by + oy, r * 0.56);
+      rg2.addColorStop(0, 'rgba(46,60,102,0.32)');
       rg2.addColorStop(1, 'rgba(12,16,30,0)');
       ctx.fillStyle = rg2;
-      ctx.beginPath();
-      ctx.arc(bx + ox, by + oy, r * 0.55, 0, TAU);
-      ctx.fill();
+      ctx.beginPath(); ctx.arc(bx + ox, by + oy, r * 0.56, 0, TAU); ctx.fill();
     }
   }
   ctx.restore();
 
-  /* 卷动的墨丝（不是圆环，是不规则的带状） */
+  /* ---- 混沌之气：三条对数螺旋云臂（缓缓旋转，带墨笔颗粒） ---- */
   ctx.save();
-  ctx.filter = 'blur(9px)';
-  for (let i = 0; i < 7; i++) {
-    const sd = hash(i, 53);
-    const a = t * (0.08 + sd * 0.06) + i * 1.1;
-    const rr2 = 90 + sd * 210;
-    const x0 = 512 + Math.cos(a) * rr2;
-    const y0 = 240 + Math.sin(a) * rr2 * 0.5;
-    const a2 = a + 1.1 + sd;
-    const x1 = 512 + Math.cos(a2) * rr2 * 0.8;
-    const y1 = 240 + Math.sin(a2) * rr2 * 0.45;
-    ctx.strokeStyle = `rgba(132,156,214,${0.2 + sd * 0.16})`;
-    ctx.lineWidth = 16 + sd * 22;
-    ctx.lineCap = 'round';
+  ctx.filter = 'blur(7px)';
+  ctx.lineCap = 'round';
+  for (let arm = 0; arm < 3; arm++) {
+    const base = t * 0.13 + arm * (TAU / 3);
+    for (let k = 0; k < 22; k++) {
+      const a0 = base + k * 0.30;
+      const a1 = a0 + 0.34;
+      const r0 = 46 + k * 17, r1 = 46 + (k + 1) * 17;
+      const x0 = CX + Math.cos(a0) * r0, y0 = CY + Math.sin(a0) * r0 * 0.50;
+      const x1 = CX + Math.cos(a1) * r1, y1 = CY + Math.sin(a1) * r1 * 0.50;
+      const warm = 1 - Math.min(1, k / 14);
+      const al = (0.16 + 0.24 * warm) * (1 - Math.min(1, k / 21) * 0.55);
+      ctx.strokeStyle = `rgba(${Math.round(112 + 128 * warm)},${Math.round(140 + 52 * warm)},${Math.round(206 - 62 * warm)},${al.toFixed(3)})`;
+      ctx.lineWidth = 26 - k * 0.6;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.quadraticCurveTo((x0 + x1) / 2 + Math.sin(a0) * 16, (y0 + y1) / 2 - Math.cos(a0) * 16, x1, y1);
+      ctx.stroke();
+    }
+  }
+  // 墨笔颗粒（沿螺旋分布，强化"云气"不是光带）
+  for (let i = 0; i < 150; i++) {
+    const arm = i % 3;
+    const base = t * 0.13 + arm * (TAU / 3);
+    const k = (i * 0.37) % 22;
+    const a = base + k * 0.30 + (i % 7) * 0.05;
+    const rad = 46 + k * 17 + Math.sin(i * 2.7) * 14;
+    const x = CX + Math.cos(a) * rad, y = CY + Math.sin(a) * rad * 0.50 + Math.cos(i * 1.9) * 8;
+    ctx.fillStyle = `rgba(${i % 3 ? 168 : 220},${i % 3 ? 178 : 190},${i % 3 ? 224 : 214},${(0.06 + (i % 5) * 0.03).toFixed(3)})`;
+    ctx.beginPath(); ctx.arc(x, y, 5 + (i % 4) * 3.4, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+
+  /* ---- 混沌如鸡子：裹着混沌的卵膜 ---- */
+  const pulse = 0.55 + Math.sin(t * 1.5) * 0.2;
+  // 外晕（暖）
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const halo = ctx.createRadialGradient(CX, CY, 20, CX, CY, 290);
+  halo.addColorStop(0, `rgba(255,216,140,${(0.42 * pulse).toFixed(3)})`);
+  halo.addColorStop(0.40, `rgba(196,134,60,${(0.20 * pulse).toFixed(3)})`);
+  halo.addColorStop(1, 'rgba(90,60,26,0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath(); ctx.arc(CX, CY, 290, 0, TAU); ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(CX, CY);
+  ctx.rotate(-0.14);
+  const EW = 146, EH = 120;
+
+  // 膜内体（半透明，中心亮）
+  ctx.save();
+  ctx.filter = 'blur(1.5px)';
+  ctx.beginPath(); ctx.ellipse(0, 0, EW, EH, 0, 0, TAU);
+  const eg = ctx.createRadialGradient(-26, -30, 6, 0, 0, EH * 1.5);
+  eg.addColorStop(0, `rgba(255,244,206,${(0.46 + pulse * 0.30).toFixed(3)})`);
+  eg.addColorStop(0.34, 'rgba(214,158,80,0.34)');
+  eg.addColorStop(0.72, 'rgba(92,62,30,0.32)');
+  eg.addColorStop(1, 'rgba(20,16,24,0.5)');
+  ctx.fillStyle = eg; ctx.fill();
+  ctx.restore();
+
+  // 膜（不闭合的软弧，粗细/透明度不一，带呼吸）
+  ctx.save();
+  ctx.filter = 'blur(3px)';
+  ctx.lineCap = 'round';
+  const arcs = [
+    [0.10, 1.42, 4.6, 0.42], [1.52, 2.72, 3.2, 0.30], [2.86, 4.28, 5.2, 0.36],
+    [4.40, 5.62, 2.8, 0.24], [5.72, 6.62, 3.8, 0.30],
+  ];
+  for (let i = 0; i < arcs.length; i++) {
+    const [a0, a1, lw, al] = arcs[i];
+    const breath = 1 + Math.sin(t * 1.3 + i * 1.1) * 0.014;
     ctx.beginPath();
-    ctx.moveTo(x0, y0);
-    ctx.quadraticCurveTo(512 + (x0 + x1) * 0.1, 240 - rr2 * 0.35, x1, y1);
+    ctx.ellipse(0, 0, (EW + 2) * breath, (EH + 2) * breath, 0, a0, a1);
+    ctx.strokeStyle = `rgba(255,232,178,${(al * (0.8 + pulse * 0.4)).toFixed(3)})`;
+    ctx.lineWidth = lw;
     ctx.stroke();
   }
   ctx.restore();
 
-  /* 混沌深处：一点还没睁开的暖光（像蛋里透出来的） */
+  // 膜内的两团"未分之气"：一暖一冷，互相吞抱、缠绕（不是太极符号）
   ctx.save();
-  const pulse = 0.5 + Math.sin(t * 1.4) * 0.22;
-  ctx.filter = 'blur(12px)';
-  const cg = ctx.createRadialGradient(512, 236, 2, 512, 236, 110);
-  cg.addColorStop(0, `rgba(255,208,124,${0.62 * pulse})`);
-  cg.addColorStop(0.55, `rgba(170,110,50,${0.3 * pulse})`);
-  cg.addColorStop(1, 'rgba(80,50,20,0)');
-  ctx.fillStyle = cg;
-  ctx.beginPath();
-  ctx.ellipse(512, 236, 110, 86, 0.3, 0, TAU);
-  ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0, 0, EW - 10, EH - 10, 0, 0, TAU); ctx.clip();
+  ctx.rotate(t * 0.10);
+  ctx.filter = 'blur(14px)';
+  for (const [ang, rr, col] of [[0.0, 62, 'rgba(255,236,190,0.55)'], [Math.PI * 0.92, 66, 'rgba(18,20,36,0.72)'],
+                                [Math.PI * 0.48, 44, 'rgba(255,222,154,0.34)'], [Math.PI * 1.44, 46, 'rgba(26,28,48,0.5)']]) {
+    const bx = Math.cos(ang) * 44, by = Math.sin(ang) * 32;
+    for (let q = 0; q < 3; q++) {
+      const ox = bx + Math.cos(ang + q * 2.1) * rr * 0.34;
+      const oy = by + Math.sin(ang + q * 2.1) * rr * 0.26;
+      const g2 = ctx.createRadialGradient(ox, oy, 4, ox, oy, rr);
+      g2.addColorStop(0, col);
+      g2.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g2;
+      ctx.beginPath(); ctx.arc(ox, oy, rr, 0, TAU); ctx.fill();
+    }
+  }
   ctx.restore();
-  // 极暗的核
-  const ng = ctx.createRadialGradient(508, 230, 2, 512, 236, 34);
-  ng.addColorStop(0, 'rgba(52,40,22,0.85)');
-  ng.addColorStop(1, 'rgba(6,7,12,0.6)');
-  ctx.fillStyle = ng;
-  ctx.beginPath();
-  ctx.ellipse(512, 236, 30, 24, 0.3, 0, TAU);
-  ctx.fill();
 
-  /* 浮尘 */
-  for (let i = 0; i < 80; i++) {
-    const sd = hash(i, 3);
-    const x = (hash(i, 7) * W + t * (5 + sd * 16)) % W;
-    const y = ((hash(i, 11) * (H - 160) + t * (3 + sd * 9)) % (H - 160));
-    ctx.fillStyle = `rgba(226,212,176,${0.05 + sd * 0.12})`;
+  // 将分未分的交界：几道缓慢游走的细丝（气被撕开一线的感觉）
+  ctx.save();
+  ctx.beginPath(); ctx.ellipse(0, 0, EW - 14, EH - 14, 0, 0, TAU); ctx.clip();
+  ctx.filter = 'blur(4px)';
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 5; i++) {
+    const a = t * 0.22 + i * 1.26;
     ctx.beginPath();
-    ctx.arc(x, y, 0.7 + sd * 1.6, 0, TAU);
-    ctx.fill();
+    ctx.ellipse(Math.cos(a) * 10, Math.sin(a) * 8, 78, 44, a, 0.2, 1.9);
+    ctx.strokeStyle = `rgba(255,244,206,${(0.10 + 0.16 * Math.abs(Math.sin(t * 0.9 + i))).toFixed(3)})`;
+    ctx.lineWidth = 5;
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // 微涡核（一点暖光，脉动）
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const core = ctx.createRadialGradient(0, 0, 1, 0, 0, 40 + Math.sin(t * 1.6) * 6);
+  core.addColorStop(0, `rgba(255,252,232,${(0.86 + pulse * 0.14).toFixed(3)})`);
+  core.addColorStop(0.30, `rgba(255,226,152,${(0.42 * pulse).toFixed(3)})`);
+  core.addColorStop(1, 'rgba(255,214,130,0)');
+  ctx.fillStyle = core;
+  ctx.beginPath(); ctx.arc(0, 0, 44, 0, TAU); ctx.fill();
+  ctx.restore();
+  ctx.restore();
+
+  /* ---- 膜缝里漏出的光（少而柔，不是星芒） ---- */
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.filter = 'blur(8px)';
+  ctx.translate(CX, CY);
+  ctx.rotate(t * 0.05);
+  for (let i = 0; i < 4; i++) {
+    ctx.rotate(TAU / 4);
+    const len = 250 + (i % 2) * 70 + Math.sin(t * 0.9 + i) * 18;
+    const lg = ctx.createLinearGradient(140, 0, len, 0);
+    lg.addColorStop(0, `rgba(255,232,168,${(0.16 + pulse * 0.10).toFixed(3)})`);
+    lg.addColorStop(1, 'rgba(255,220,140,0)');
+    ctx.fillStyle = lg;
+    ctx.beginPath();
+    ctx.moveTo(140, -22);
+    ctx.lineTo(len, -46);
+    ctx.lineTo(len, 46);
+    ctx.lineTo(140, 22);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+
+  /* ---- 浮尘（沿螺旋缓慢绕行 + 闪烁） ---- */
+  for (let i = 0; i < 110; i++) {
+    const sd = hash(i, 3);
+    const ang = hash(i, 7) * TAU + t * (0.05 + sd * 0.09);
+    const rad = 80 + hash(i, 11) * 520;
+    const x = CX + Math.cos(ang) * rad;
+    const y = CY + Math.sin(ang) * rad * 0.55;
+    if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue;
+    const tw = 0.4 + 0.6 * Math.abs(Math.sin(t * (1 + sd * 2.4) + i));
+    const near = 1 - Math.min(1, rad / 600);
+    ctx.fillStyle = `rgba(${232 - near * 20},${214 + near * 16},${176 + near * 20},${((0.08 + sd * 0.22) * tw).toFixed(3)})`;
+    ctx.beginPath(); ctx.arc(x, y, 0.7 + sd * 1.8, 0, TAU); ctx.fill();
   }
 
-  /* 暗角 */
-  const vg = ctx.createRadialGradient(512, 250, 90, 512, 250, 600);
+  /* ---- 远一点的星点（像还没长成的星） ---- */
+  for (let i = 0; i < 46; i++) {
+    const x = hash(i, 61) * W, y = hash(i, 67) * H;
+    const tw = 0.35 + 0.65 * Math.abs(Math.sin(t * (0.6 + (i % 4) * 0.4) + i));
+    const d2 = Math.hypot(x - CX, y - CY) / 620;
+    ctx.fillStyle = `rgba(214,228,255,${((0.06 + 0.30 * tw) * (0.35 + d2)).toFixed(3)})`;
+    ctx.beginPath(); ctx.arc(x, y, 0.8 + (i % 3) * 0.5, 0, TAU); ctx.fill();
+  }
+
+  /* ---- 暗角 ---- */
+  const vg = ctx.createRadialGradient(CX, CY, 120, CX, CY, 620);
   vg.addColorStop(0, 'rgba(0,0,0,0)');
-  vg.addColorStop(1, 'rgba(0,0,0,0.82)');
+  vg.addColorStop(0.62, 'rgba(0,0,0,0.34)');
+  vg.addColorStop(1, 'rgba(0,0,0,0.86)');
   ctx.fillStyle = vg;
   ctx.fillRect(0, 0, W, H);
 }
