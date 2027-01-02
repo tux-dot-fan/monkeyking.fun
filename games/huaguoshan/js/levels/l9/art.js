@@ -4,6 +4,7 @@
 // ============================================================
 import { T, W, H, TAU, FONT, INK, rr, sparkle, sph, oEllipse, oCircle, oRR } from '../../art/core.js';
 import { drawMonkeyBody, pose } from '../../art/monkey.js';
+import { drawBackdrop } from '../../art/atmosphere.js';
 import { drawGhostArt, drawOxHeadArt, drawHorseFaceArt, drawYamaArt } from '../../art/people.js';
 import * as E from '../../art/entities.js';
 import { hash } from '../../engine.js';
@@ -457,14 +458,94 @@ function drawEntities(ctx, world, t) {
 }
 
 /* ---------------- 场景一：醉后被勾（序幕） ---------------- */
+/* 远景崖线：一列锯齿状山崖剪影，带受光边 */
+function drawCliffRange(ctx, baseY, amp, col, seed) {
+  ctx.beginPath();
+  ctx.moveTo(-20, H);
+  ctx.lineTo(-20, baseY);
+  const N = 26;
+  for (let i = 0; i <= N; i++) {
+    const x = -20 + (i * (W + 40)) / N;
+    const h = Math.pow(Math.abs(Math.sin(i * 1.7 + seed)), 1.5) * amp;
+    const h2 = Math.sin(i * 0.7 + seed * 2.3) * amp * 0.22;
+    ctx.lineTo(x, baseY - h - h2);
+    ctx.lineTo(x + ((W + 40) / N) * 0.45, baseY - h * 0.55 - h2);
+  }
+  ctx.lineTo(W + 20, H);
+  ctx.closePath();
+  ctx.fillStyle = col;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(160,140,220,0.16)';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+}
+
 function sceneSummon(ctx, t, prog) {
-  // 夜色
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#0A0F1E');
-  g.addColorStop(0.55, '#181430');
-  g.addColorStop(1, '#0A0812');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, W, H);
+  // 夜色：统一天幕（星、月、三层远山）+ 幽冥氛围
+  drawBackdrop(ctx, 'underworld', t);
+
+  // 远山剪影（两层，更深更实，压在天幕前面）
+  ctx.save();
+  ctx.globalAlpha = 0.92;
+  drawCliffRange(ctx, 300, 150, '#1A1330', 0.8);
+  ctx.globalAlpha = 0.96;
+  drawCliffRange(ctx, 420, 96, '#120D24', 1.6);
+  ctx.restore();
+
+  // 低空鬼雾（横向流动）
+  for (let i = 0; i < 4; i++) {
+    const py = 330 + i * 26;
+    const px = ((t * (14 + i * 9) + i * 320) % (W + 480)) - 240;
+    ctx.save();
+    ctx.globalAlpha = 0.16 + i * 0.02;
+    const fg = ctx.createRadialGradient(px, py, 10, px, py, 260);
+    fg.addColorStop(0, 'rgba(140,220,190,0.55)');
+    fg.addColorStop(1, 'rgba(120,200,180,0)');
+    ctx.fillStyle = fg;
+    ctx.beginPath(); ctx.ellipse(px, py, 280, 46, 0, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+
+  // 地府幽光（从右侧门洞外溢）
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const spill = ctx.createRadialGradient(790, 330, 10, 790, 330, 320);
+  spill.addColorStop(0, `rgba(150,235,200,${(0.20 + Math.sin(t * 1.2) * 0.04).toFixed(3)})`);
+  spill.addColorStop(1, 'rgba(120,200,180,0)');
+  ctx.fillStyle = spill;
+  ctx.beginPath(); ctx.arc(790, 330, 320, 0, TAU); ctx.fill();
+  ctx.restore();
+
+  // 前景两侧的鬼火灯柱（框架式构图）
+  for (const [bx, sc] of [[96, 1.0], [614, 0.86]]) {
+    ctx.save();
+    ctx.translate(bx, 424);
+    ctx.scale(sc, sc);
+    ctx.fillStyle = '#1B1630';
+    ctx.fillRect(-7, -150, 14, 150);
+    ctx.fillStyle = '#261E3E';
+    ctx.fillRect(-13, -158, 26, 10);
+    // 灯盆
+    ctx.beginPath();
+    ctx.moveTo(-18, -158); ctx.lineTo(18, -158); ctx.lineTo(12, -142); ctx.lineTo(-12, -142);
+    ctx.closePath();
+    ctx.fillStyle = '#2E2447'; ctx.fill();
+    ctx.strokeStyle = '#4A3A62'; ctx.lineWidth = 1.5; ctx.stroke();
+    // 鬼火
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 3; k++) {
+      const fl = Math.sin(t * 4.2 + k * 1.7 + bx) * 3.0;
+      const gz = ctx.createRadialGradient(0, -168 - k * 6 + fl, 2, 0, -168 - k * 6 + fl, 46 - k * 10);
+      gz.addColorStop(0, 'rgba(190,255,220,0.85)');
+      gz.addColorStop(0.4, 'rgba(110,225,180,0.42)');
+      gz.addColorStop(1, 'rgba(80,200,160,0)');
+      ctx.fillStyle = gz;
+      ctx.beginPath(); ctx.arc(0, -168 - k * 6 + fl, 46 - k * 10, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+    ctx.restore();
+  }
 
   // 远处幽冥界门（右侧）
   ctx.save();
@@ -488,11 +569,42 @@ function sceneSummon(ctx, t, prog) {
   ctx.fillText('幽 冥 界', 790, 272);
   ctx.restore();
 
-  // 地面
-  ctx.fillStyle = '#1E1A2A';
+  // 地面：暗紫石地 + 门前受光 + 砖缝
+  const gg = ctx.createLinearGradient(0, 424, 0, H);
+  gg.addColorStop(0, '#2A2340');
+  gg.addColorStop(0.35, '#1E1A2E');
+  gg.addColorStop(1, '#120F1C');
+  ctx.fillStyle = gg;
   ctx.fillRect(0, 424, W, H - 424);
-  ctx.fillStyle = '#2A2438';
-  ctx.fillRect(0, 424, W, 6);
+  // 门前绿色受光洒在地上
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const gl = ctx.createLinearGradient(700, 424, 890, 424);
+  gl.addColorStop(0, 'rgba(120,220,180,0)');
+  gl.addColorStop(0.5, 'rgba(130,230,190,0.26)');
+  gl.addColorStop(1, 'rgba(120,220,180,0)');
+  ctx.fillStyle = gl;
+  ctx.beginPath();
+  ctx.moveTo(690, 424); ctx.lineTo(900, 424); ctx.lineTo(980, 470); ctx.lineTo(620, 470);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+  // 地砖缝（透视收敛）
+  ctx.strokeStyle = 'rgba(10,8,18,0.55)'; ctx.lineWidth = 1.4;
+  for (let i = -6; i <= 6; i++) {
+    ctx.beginPath();
+    ctx.moveTo(W / 2 + i * 110, 424);
+    ctx.lineTo(W / 2 + i * 190, H);
+    ctx.stroke();
+  }
+  for (let r = 0; r < 3; r++) {
+    const yy = 440 + r * r * 16 + r * 12;
+    ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(W, yy); ctx.stroke();
+  }
+  // 地面边缘高光
+  ctx.fillStyle = 'rgba(150,130,200,0.34)';
+  ctx.fillRect(0, 424, W, 2.4);
+  ctx.fillStyle = 'rgba(150,235,200,0.5)';
+  ctx.fillRect(748, 424, 86, 2.4);
 
   // 悟空（醉倒在地）
   ctx.save();

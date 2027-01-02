@@ -4,6 +4,7 @@
 //  一个入口 prologueAtmosphere(ctx, mood, t, prog) 覆盖全部 211 幕
 // ============================================================
 import { CFG } from '../config.js';
+import { ridge, drawCloud, drawPagoda, CLOUDS } from './core.js';
 import { hash } from '../engine.js';
 
 const W = CFG.W;
@@ -206,3 +207,94 @@ export function prologueAtmosphere(ctx, mood, t) {
 }
 
 export { PAL as ATMOS_PAL };
+
+/* ============================================================
+   通用远景天幕：序幕场景若没自己画满屏背景，这里兜底
+   （天空渐变 + 天体 + 云/星 + 三层远山 + 地平线辉光）
+   ============================================================ */
+const SKY = {
+  day: { top: '#4FA6E0', mid: '#8FD0EC', bot: '#FFE9C4', ridge: ['#B9D8EC', '#8FBFBF', '#68A183'], sun: '255,248,214', cloud: 0.85 },
+  dusk: { top: '#3B2A62', mid: '#B85C6A', bot: '#FFC178', ridge: ['#B07A80', '#7A5470', '#4B3550'], sun: '255,196,120', cloud: 0.7 },
+  night: { top: '#0B1533', mid: '#24406E', bot: '#4B6499', ridge: ['#6683B4', '#42568C', '#283766'], sun: '232,242,255', cloud: 0.28 },
+  heaven: { top: '#F6D77A', mid: '#FFE9A8', bot: '#FFF7DE', ridge: ['#F0DCB0', '#E2C58C', '#CFA96A'], sun: '255,255,240', cloud: 1.0 },
+  underwater: { top: '#0A4468', mid: '#11779E', bot: '#2AA6C0', ridge: ['#2E9CB6', '#1E7C98', '#145C76'], sun: '180,245,255', cloud: 0 },
+  fire: { top: '#2E0C08', mid: '#7A1E12', bot: '#D8561E', ridge: ['#8A3A18', '#5E2212', '#3A120B'], sun: '255,180,100', cloud: 0.22 },
+  snow: { top: '#A9D4EE', mid: '#CFE7F8', bot: '#EFF8FF', ridge: ['#B6D6EA', '#8FB6D2', '#6E90AE'], sun: '255,255,255', cloud: 0.6 },
+  underworld: { top: '#0B0820', mid: '#2A1A54', bot: '#4A3178', ridge: ['#6A4EA6', '#4E3A80', '#33245C'], sun: '150,235,196', cloud: 0.14 },
+};
+
+export function drawBackdrop(ctx, mood, t) {
+  const c = SKY[mood] || SKY.day;
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, c.top);
+  g.addColorStop(0.55, c.mid);
+  g.addColorStop(1, c.bot);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  // 星（夜 / 幽冥 / 深海）
+  if (mood === 'night' || mood === 'underworld' || mood === 'underwater') {
+    ctx.save();
+    for (let i = 0; i < 70; i++) {
+      const x = hash(i, 31) * W, y = hash(i, 37) * H * 0.58;
+      const tw = 0.4 + 0.6 * Math.abs(Math.sin(t * (0.5 + (i % 5) * 0.17) + i));
+      ctx.fillStyle = `rgba(226,238,255,${(0.55 * tw).toFixed(3)})`;
+      ctx.beginPath(); ctx.arc(x, y, 0.9 + (i % 3) * 0.5, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // 天体（日 / 月）
+  const sx = W * 0.74, sy = H * 0.20;
+  const sr = mood === 'night' ? 30 : 34;
+  const sg = ctx.createRadialGradient(sx, sy, sr * 0.3, sx, sy, sr * 5.2);
+  sg.addColorStop(0, `rgba(${c.sun},0.95)`);
+  sg.addColorStop(0.18, `rgba(${c.sun},0.42)`);
+  sg.addColorStop(1, `rgba(${c.sun},0)`);
+  ctx.fillStyle = sg;
+  ctx.beginPath(); ctx.arc(sx, sy, sr * 5.2, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(sx, sy, sr, 0, TAU);
+  ctx.fillStyle = `rgba(${c.sun},0.95)`; ctx.fill();
+  if (mood === 'night') {
+    ctx.save();
+    ctx.beginPath(); ctx.arc(sx, sy, sr, 0, TAU); ctx.clip();
+    ctx.fillStyle = c.top;
+    ctx.beginPath(); ctx.arc(sx - sr * 0.5, sy - sr * 0.28, sr * 0.94, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+
+  // 云（按气氛强度）
+  if (c.cloud > 0) {
+    ctx.save();
+    ctx.globalAlpha = c.cloud;
+    for (let i = 0; i < CLOUDS.length; i += 2) {
+      const q = CLOUDS[i];
+      const x = ((q.x + t * q.sp * 3) % (W + 480)) - 240;
+      const y = 40 + q.y * 0.55;
+      drawCloud(ctx, x, y, q.s * 1.25, q.a * 0.9);
+    }
+    ctx.restore();
+  }
+
+  // 远山三层（空气透视）
+  const baseY = H * 0.84;
+  ridge(ctx, 0, baseY - 30, 120, c.ridge[0], 1.0 + (mood.length % 3), 0.0042, 0.85);
+  if (mood === 'day' || mood === 'dusk' || mood === 'heaven') {
+    drawPagoda(ctx, W * 0.20, baseY - 78, 0.9, c.ridge[0]);
+  }
+  ridge(ctx, 0, baseY + 26, 110, c.ridge[1], 2.3, 0.0056, 0.92);
+  ridge(ctx, 0, baseY + 86, 78, c.ridge[2], 3.7, 0.0078, 0.96);
+  // 最远一层山脊的受光边（让层次在暗场面也读得出来）
+  ctx.save();
+  ctx.globalAlpha = 0.5;
+  ridge(ctx, 0, baseY - 28, 120, `rgba(${c.sun},0.55)`, 1.0 + (mood.length % 3), 0.0042, 0.5);
+  ctx.restore();
+
+  // 地平线辉光
+  const hg = ctx.createLinearGradient(0, H * 0.74, 0, H);
+  hg.addColorStop(0, `rgba(${c.sun},0)`);
+  hg.addColorStop(0.5, `rgba(${c.sun},0.30)`);
+  hg.addColorStop(1, `rgba(${c.sun},0)`);
+  ctx.fillStyle = hg;
+  ctx.fillRect(0, H * 0.74, W, H * 0.26);
+}

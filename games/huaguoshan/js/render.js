@@ -8,7 +8,7 @@ import { clamp } from './engine.js';
 import { T as tr, getLang } from './i18n.js';
 import { LEVELS, INTROS, OUTROS, THEMES } from './levels/index.js';
 import { drawBolt, drawCasterOrb } from './art/entities.js';
-import { prologueAtmosphere, moodOf } from './art/atmosphere.js';
+import { prologueAtmosphere, moodOf, drawBackdrop } from './art/atmosphere.js';
 export { drawPopups, drawBolt, drawCasterOrb } from './art/entities.js';
 
 const W = CFG.W;
@@ -181,9 +181,11 @@ export function drawPrologue(ctx, levelIdx, panelIdx, t, prog = 0) {
     ctx.translate(W / 2, H * 0.56);
     ctx.scale(z, z);
     ctx.translate(-W / 2, -H * 0.56);
+    const mood = moodOf(theme);
+    drawBackdrop(ctx, mood, t);
     fn(ctx, t, prog, 432);
     ctx.restore();
-    prologueAtmosphere(ctx, moodOf(theme), t);
+    prologueAtmosphere(ctx, mood, t);
   }
   drawStoryBand(ctx, panel, panelIdx, panels.length, prog);
 }
@@ -202,9 +204,11 @@ export function drawOutro(ctx, levelIdx, idx, t, prog = 0, stats = null) {
     ctx.translate(W / 2, H * 0.56);
     ctx.scale(z, z);
     ctx.translate(-W / 2, -H * 0.56);
+    const mood = moodOf(theme);
+    drawBackdrop(ctx, mood, t);
     fn(ctx, t, prog, 424);
     ctx.restore();
-    prologueAtmosphere(ctx, moodOf(theme), t);
+    prologueAtmosphere(ctx, mood, t);
   }
   drawStoryBand(ctx, panel, idx, panels.length, prog, { stats });
 }
