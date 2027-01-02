@@ -8,6 +8,7 @@ import { art as WJ } from '../l38/art.js';
 import { W, H, TAU, FONT, INK, sparkle, sph, oRR } from '../../art/core.js';
 import { drawMonkeyBody, pose } from '../../art/monkey.js';
 import { drawHeroBody } from '../../art/heroes.js';
+import { getLang } from '../../i18n.js';
 
 /* ---------------- 井龙王 ---------------- */
 export function drawWellDragon(ctx, x, y, t, s = 2.6) {
@@ -208,6 +209,86 @@ function drawEntities(ctx, world, t) {
 }
 
 /* ---------------- 序幕：井底见龙王 ---------------- */
+/* 名牌 / 气泡 / 题板 */
+function namePlate39(ctx, x, y, zh, en, fs) {
+  const size = fs || 13;
+  const txt = getLang() === 'zh' ? zh : en;
+  ctx.save();
+  ctx.font = `700 ${size}px ${FONT}`;
+  const w = Math.max(52, ctx.measureText(txt).width + 22);
+  ctx.translate(x, y);
+  oRR(ctx, -w / 2, -12.5, w, 25, 5, 'rgba(10,22,26,0.86)', '#E8C45A', 1.5);
+  ctx.fillStyle = '#FFE9A8';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(txt, 0, 0);
+  ctx.restore();
+}
+function bubble39(ctx, x, y, lines2, tailX, fs) {
+  ctx.save();
+  ctx.font = `700 ${fs || 13}px ${FONT}`;
+  let w = 0;
+  for (const l of lines2) w = Math.max(w, ctx.measureText(l).width);
+  w += 26;
+  const h = lines2.length * 18 + 18;
+  ctx.translate(x, y);
+  ctx.beginPath();
+  ctx.moveTo(-w / 2 + 10, -h / 2);
+  ctx.lineTo(w / 2 - 10, -h / 2);
+  ctx.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + 10);
+  ctx.lineTo(w / 2, h / 2 - 10);
+  ctx.quadraticCurveTo(w / 2, h / 2, w / 2 - 10, h / 2);
+  ctx.lineTo(-w / 2 + 10, h / 2);
+  ctx.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - 10);
+  ctx.lineTo(-w / 2, -h / 2 + 10);
+  ctx.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + 10, -h / 2);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(228,250,255,0.95)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(46,108,122,0.85)'; ctx.lineWidth = 2; ctx.stroke();
+  const tx = (tailX === undefined ? 0 : tailX) - x;
+  ctx.beginPath();
+  ctx.moveTo(tx - 9, h / 2 - 1); ctx.lineTo(tx + 5, h / 2 + 22); ctx.lineTo(tx + 13, h / 2 - 1);
+  ctx.closePath(); ctx.fillStyle = 'rgba(228,250,255,0.94)'; ctx.fill();
+  ctx.fillStyle = '#0E3A46';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  lines2.forEach((l, i) => ctx.fillText(l, 0, -h / 2 + 15 + i * 18));
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+}
+function caption39(ctx, y, zh, en) {
+  ctx.save();
+  ctx.translate(470, y);
+  oRR(ctx, -196, -14, 392, 28, 5, 'rgba(6,16,20,0.84)', 'rgba(232,196,90,0.7)', 1.4);
+  ctx.fillStyle = '#F6E6B8';
+  ctx.font = `600 13px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh' ? zh : en, 0, 0);
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+}
+
+/* 水晶宫柱（水晶柱 + 光斑） */
+function crystalHall39(ctx, t) {
+  for (const [cx2, hs] of [[70, 250], [930, 250]]) {
+    ctx.fillStyle = 'rgba(120,220,240,0.16)';
+    ctx.fillRect(cx2 - 22, hs, 44, 424 - hs);
+    ctx.strokeStyle = 'rgba(190,246,255,0.35)'; ctx.lineWidth = 2;
+    ctx.strokeRect(cx2 - 22, hs, 44, 424 - hs);
+    // 柱头
+    ctx.fillStyle = 'rgba(160,236,250,0.3)';
+    ctx.beginPath();
+    ctx.moveTo(cx2 - 34, hs); ctx.lineTo(cx2, hs - 26); ctx.lineTo(cx2 + 34, hs);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(210,250,255,0.45)'; ctx.lineWidth = 2; ctx.stroke();
+  }
+  // 远处的水晶拱窗
+  ctx.strokeStyle = 'rgba(150,230,245,0.22)'; ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(430, 424); ctx.quadraticCurveTo(470, 300, 520, 292);
+  ctx.quadraticCurveTo(570, 300, 610, 424);
+  ctx.stroke();
+}
+
+/* ---------------- 序幕：井底水晶宫 ---------------- */
 function sceneBottom(ctx, t, prog) {
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, '#0A2630');
@@ -225,53 +306,70 @@ function sceneBottom(ctx, t, prog) {
     ctx.bezierCurveTo(240 + Math.sin(t + i) * 40, 40 + i * 54, 620 - Math.sin(t + i) * 40, 80 + i * 54, W + 40, 60 + i * 54);
     ctx.stroke();
   }
+  crystalHall39(ctx, t);
   // 井底地面
   ctx.fillStyle = '#0A2228';
-  ctx.fillRect(0, 470, W, H - 470);
+  ctx.fillRect(0, 424, W, H - 424);
   ctx.fillStyle = '#17414A';
-  ctx.fillRect(0, 470, W, 6);
+  ctx.fillRect(0, 424, W, 6);
 
-  ctx.save();
-  ctx.translate(0, -92);
+  /* ---- 井龙王（左，捧定颜珠） ---- */
+  drawWellDragon(ctx, 200, 424, t, 1.7);
+  namePlate39(ctx, 200, 244, '井龙王 · 捧定颜珠', 'THE WELL DRAGON KING', 11);
+  bubble39(ctx, 236, 200, getLang() === 'zh'
+    ? ['我乃井龙王。三年前这乌鸡国王落在井里，',
+       '我用定颜珠护住他的尸身，至今面色如生；',
+       '你快背他上去，寻个救活之法！']
+    : ['I am the Well Dragon King. Three years ago this king fell in;',
+       'my pearl keeps his body fresh — not a day of decay.',
+       'Carry him up and find a way to revive him!'], 214, 11);
 
-  // 龙王（左，捧定颜珠）
-  drawWellDragon(ctx, 300, 470, t, 2.9);
-  // 玉床 + 国王尸首（中）
-  ctx.fillStyle = '#BEEAF2';
-  ctx.fillRect(400, 436, 220, 18);
-  ctx.strokeStyle = '#6CC0D2'; ctx.lineWidth = 2.4; ctx.strokeRect(400, 436, 220, 18);
-  drawKingCorpse(ctx, 500, 436, t, 2.6, -1.52);
-  // 尸首周身的定颜珠光
-  const bg = ctx.createRadialGradient(500, 400, 6, 500, 400, 120);
-  bg.addColorStop(0, `rgba(200,246,255,${0.3 + Math.sin(t * 2.4) * 0.08})`);
+  /* ---- 玉床 + 国王尸首（中） ---- */
+  // 玉床（青白玉：床面 + 雕花护栏 + 床脚）
+  ctx.fillStyle = '#E6FAFC';
+  ctx.beginPath();
+  ctx.moveTo(400, 426); ctx.lineTo(396, 396); ctx.lineTo(680, 396); ctx.lineTo(676, 426);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#4FA8B8'; ctx.lineWidth = 2.6; ctx.stroke();
+  // 雕花护栏（云纹 4 组）
+  ctx.strokeStyle = '#7AD0DE'; ctx.lineWidth = 2;
+  for (let i = 0; i < 4; i++) {
+    const qx = 420 + i * 66;
+    ctx.beginPath();
+    ctx.arc(qx, 408, 8, 0.1 * Math.PI, 1.1 * Math.PI);
+    ctx.stroke();
+  }
+  // 床面高光
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.fillRect(404, 398, 272, 5);
+  // 玉床脚（两只）
+  ctx.fillStyle = '#A8E2EC';
+  ctx.fillRect(410, 426, 22, 18); ctx.fillRect(646, 426, 22, 18);
+  ctx.strokeStyle = '#4FA8B8'; ctx.lineWidth = 1.8;
+  ctx.strokeRect(410, 426, 22, 18); ctx.strokeRect(646, 426, 22, 18);
+  drawKingCorpse(ctx, 532, 396, t, 2.06, -1.56);
+  const bg = ctx.createRadialGradient(532, 366, 6, 532, 366, 110);
+  bg.addColorStop(0, `rgba(200,246,255,${0.32 + Math.sin(t * 2.4) * 0.08})`);
   bg.addColorStop(1, 'rgba(160,230,255,0)');
   ctx.fillStyle = bg;
-  ctx.beginPath(); ctx.arc(500, 400, 120, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(532, 366, 110, 0, TAU); ctx.fill();
+  namePlate39(ctx, 532, 246, '乌鸡国王尸首 · 面色如生', 'THE KING’S BODY, STILL LIFELIKE', 11);
+  namePlate39(ctx, 656, 336, '定颜珠 · 护住尸身', 'THE PEARL THAT PRESERVES HIM', 10);
 
-  // 八戒（右，探头看）
+  /* ---- 八戒（右，探头看） ---- */
   ctx.save();
-  ctx.translate(790, 470); ctx.scale(2.5, 2.5);
+  ctx.translate(838, 424);
+  ctx.scale(1.6, 1.6);
   const pb = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
-  pb.hero = { body: 'bajie' };
+  pb.hero = { body: 'bajie' }; pb.blink = 0;
   drawHeroBody(ctx, pb, t);
   ctx.restore();
+  namePlate39(ctx, 838, 276, '猪八戒 · 探头看尸', 'BAJIE PEEKS AT THE BODY', 11);
+  bubble39(ctx, 838, 222, getLang() === 'zh'
+    ? ['这国王果真面色不改，', '像睡着一般…']
+    : ['His face is unchanged —', 'as if he only slept…'], 838, 11);
 
-  // 龙王的话泡
-  ctx.save();
-  ctx.translate(250, 160);
-  oRR(ctx, -150, -40, 300, 76, 14, 'rgba(226,250,255,0.92)', '#2E6C7A', 2.2);
-  ctx.beginPath();
-  ctx.moveTo(90, 32); ctx.lineTo(114, 54); ctx.lineTo(64, 32);
-  ctx.closePath(); ctx.fillStyle = 'rgba(226,250,255,0.92)'; ctx.fill();
-  ctx.fillStyle = '#0E3A46';
-  ctx.font = `700 15px ${FONT}`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('我乃井龙王。三年前这国王落井，', 0, -18);
-  ctx.fillText('我用定颜珠护住尸身，至今不坏', 0, 6);
-  ctx.fillText('你快背他上去，寻个救活之法', 0, 30);
-  ctx.restore();
-
-  ctx.restore();
+  caption39(ctx, 500, '井底水晶宫 · 龙王守着国王尸首', 'The crystal palace at the well’s bottom');
 
   // 上升气泡
   for (let i = 0; i < 20; i++) {
@@ -280,7 +378,7 @@ function sceneBottom(ctx, t, prog) {
     ctx.strokeStyle = `rgba(230,252,255,${0.45 * (1 - ph)})`;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(bx, H - 60 - ph * 420, 4 + (i % 4) * 2, 0, TAU);
+    ctx.arc(bx, H - 40 - ph * 420, 4 + (i % 4) * 2, 0, TAU);
     ctx.stroke();
   }
 }
@@ -296,92 +394,83 @@ function sceneCarry(ctx, t, prog) {
   ctx.fillRect(0, 0, W, H);
   // 夜色花墙（御花园）
   ctx.fillStyle = 'rgba(30,40,44,0.9)';
-  ctx.fillRect(0, 320, W, 180);
+  ctx.fillRect(0, 300, W, 100);
+  ctx.strokeStyle = 'rgba(70,90,80,0.5)'; ctx.lineWidth = 2;
+  for (let i = 0; i < 6; i++) {
+    ctx.beginPath();
+    ctx.moveTo(40 + i * 180, 300); ctx.lineTo(40 + i * 180, 400);
+    ctx.stroke();
+  }
+  // 地面
   ctx.fillStyle = '#1A2226';
-  ctx.fillRect(0, 470, W, H - 470);
+  ctx.fillRect(0, 400, W, H - 400);
   ctx.fillStyle = '#2E3A3E';
-  ctx.fillRect(0, 470, W, 6);
+  ctx.fillRect(0, 400, W, 6);
 
-  ctx.save();
-  ctx.translate(0, -92);
-
-  // 井口（右）
+  /* ---- 井口（右） ---- */
   ctx.fillStyle = '#3C444E';
-  ctx.beginPath(); ctx.ellipse(820, 470, 110, 30, 0, 0, TAU); ctx.fill();
-  ctx.strokeStyle = INK; ctx.lineWidth = 2.6; ctx.stroke();
+  ctx.fillRect(700, 372, 200, 30);
+  ctx.strokeStyle = INK; ctx.lineWidth = 2.6; ctx.strokeRect(700, 372, 200, 30);
   ctx.fillStyle = '#0E1A22';
-  ctx.beginPath(); ctx.ellipse(820, 464, 80, 20, 0, 0, TAU); ctx.fill();
-  // 井绳（垂上来的）
-  ctx.strokeStyle = '#C8B488'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.ellipse(800, 372, 88, 18, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#C8B488'; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.ellipse(800, 372, 88, 18, 0, 0, TAU); ctx.stroke();
+  namePlate39(ctx, 800, 342, '御花园 · 琉璃井', 'THE GLAZED WELL', 11);
+
+  /* ---- 井绳：井口 → 悟空手里 ---- */
+  ctx.strokeStyle = '#C8B488'; ctx.lineWidth = 5; ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(760, 470);
-  ctx.quadraticCurveTo(700, 380, 620, 420);
+  ctx.moveTo(716, 366);
+  ctx.quadraticCurveTo(420, 386, 214, 344);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(120,100,60,0.5)'; ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(716, 371);
+  ctx.quadraticCurveTo(420, 391, 214, 349);
   ctx.stroke();
 
-  // 八戒（中，背着尸首，气喘）
+  /* ---- 八戒（中，背着尸首，气喘） ---- */
   ctx.save();
-  ctx.translate(420, 470);
-  ctx.scale(2.6, 2.6);
+  ctx.translate(430, 400);
+  ctx.scale(1.56, 1.56);
   const pb = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
-  pb.hero = { body: 'bajie' };
-  pb.noSword = true;
+  pb.hero = { body: 'bajie' }; pb.blink = 0;
   drawHeroBody(ctx, pb, t);
   ctx.restore();
-  // 背上的国王尸首
-  drawKingCorpse(ctx, 392, 336, t, 2.0, -0.35);
-  // 八戒的汗
-  for (let i = 0; i < 3; i++) {
-    const ph = (t * 0.9 + i * 0.33) % 1;
-    ctx.fillStyle = `rgba(200,232,255,${0.8 * (1 - ph)})`;
+  // 背上的国王尸首（横搭在肩背上）
+  drawKingCorpse(ctx, 404, 300, t, 1.5, -0.62);
+  namePlate39(ctx, 430, 300, '猪八戒 · 背着尸首出井', 'BAJIE HAULS THE BODY UP', 11);
+  // 汗珠
+  for (let i = 0; i < 4; i++) {
+    const ph = (t * 0.9 + i * 0.25) % 1;
+    ctx.fillStyle = `rgba(200,232,255,${0.85 * (1 - ph)})`;
     ctx.beginPath();
-    ctx.ellipse(452 + i * 12, 300 + ph * 30, 3, 5, 0.3, 0, TAU);
+    ctx.ellipse(456 + i * 12, 320 + ph * 26, 3, 5.4, 0.3, 0, TAU);
     ctx.fill();
   }
+  bubble39(ctx, 432, 210, getLang() === 'zh'
+    ? ['累死老猪了！背的什么人？']
+    : ['I am dead tired! Whose body is this?'], 430, 11);
 
-  // 悟空（左，拉绳，笑）
+  /* ---- 悟空（左，拉绳，笑） ---- */
   ctx.save();
-  ctx.translate(160, 470); ctx.scale(2.5, 2.5);
+  ctx.translate(180, 400);
+  ctx.scale(1.56, 1.56);
   const pm = pose({ animT: t, onGround: true, attackT: 0.2, forceAng: -1 });
-  pm.form = { armor: true, staff: true, cloud: true };
+  pm.form = { armor: true, staff: true, cloud: false };
+  ctx.scale(-1, 1);
   drawMonkeyBody(ctx, pm, t);
   ctx.restore();
-  // 悟空手里的井绳
-  ctx.strokeStyle = '#C8B488'; ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.moveTo(210, 388);
-  ctx.quadraticCurveTo(320, 460, 430, 430);
-  ctx.stroke();
+  namePlate39(ctx, 180, 300, '孙悟空 · 只管拉绳', 'WUKONG HAULS THE ROPE', 11);
+  bubble39(ctx, 190, 210, getLang() === 'zh'
+    ? ['呆子，这是你师父的恩人，', '休得胡说！']
+    : ['Fool — he is your master’s benefactor!', 'Mind your tongue.'], 180, 11);
 
-  // 八戒话泡
-  ctx.save();
-  ctx.translate(430, 172);
-  oRR(ctx, -118, -30, 236, 58, 13, 'rgba(255,252,238,0.95)', INK, 2);
-  ctx.beginPath();
-  ctx.moveTo(-40, 26); ctx.lineTo(-64, 48); ctx.lineTo(-18, 26);
-  ctx.closePath(); ctx.fillStyle = 'rgba(255,252,238,0.95)'; ctx.fill();
-  ctx.fillStyle = '#2A2018';
-  ctx.font = `700 16px ${FONT}`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('累死老猪了！背的什么人？', 0, -2);
-  ctx.restore();
-  // 悟空话泡
-  ctx.save();
-  ctx.translate(180, 236);
-  oRR(ctx, -104, -28, 208, 54, 13, 'rgba(255,252,238,0.95)', INK, 2);
-  ctx.beginPath();
-  ctx.moveTo(44, 24); ctx.lineTo(68, 46); ctx.lineTo(20, 24);
-  ctx.closePath(); ctx.fillStyle = 'rgba(255,252,238,0.95)'; ctx.fill();
-  ctx.fillStyle = '#2A2018';
-  ctx.font = `700 15px ${FONT}`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('呆子，这是你师父的恩人！', 0, -2);
-  ctx.restore();
-
-  ctx.restore();
+  caption39(ctx, 386, '一手扶尸 · 一手爬壁 — 二人抬尸回宝林寺', 'One hand on the body, one on the wall — back to Bao Lin Temple');
 
   for (let i = 0; i < 18; i++) {
     const ph = (t * 0.34 + i * 0.056) % 1;
-    sparkle(ctx, 40 + (i * 143) % (W - 80), 30 + ph * 320, 2.4 + (i % 3), i % 2 ? '#E4F6FF' : '#FFFFFF');
+    sparkle(ctx, 40 + (i * 143) % (W - 80), 190 + ph * 190, 2.4 + (i % 3), i % 2 ? '#E4F6FF' : '#FFFFFF');
   }
 }
 
