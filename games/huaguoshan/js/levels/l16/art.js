@@ -8,6 +8,7 @@ import * as E from '../../art/entities.js';
 import { W, H, TAU, FONT, INK, rr, sparkle, sph, oCircle, oRR } from '../../art/core.js';
 import { drawMonkeyBody, pose } from '../../art/monkey.js';
 import { drawTaibaiArt, drawRulaiArt } from '../../art/people.js';
+import { getLang } from '../../i18n.js';
 
 /* ---------------- 雷将（walker，王灵官部下的雷部天将） ---------------- */
 function drawThunderGeneral(ctx, e, t, cam) {
@@ -207,233 +208,615 @@ function drawEntities(ctx, world, t) {
 }
 
 /* ---------------- 序幕：一脚踢翻丹炉，直打到通明殿 ---------------- */
-function sceneRampage(ctx, t, prog) {
-  // 天宫火海（下方炉火 + 上方天光）
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#1E2246');
-  g.addColorStop(0.42, '#5A3A5E');
-  g.addColorStop(0.72, '#E07A3A');
-  g.addColorStop(1, '#3A1A14');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, W, H);
-
-  // 下方火海（丹炉余火）
-  for (let i = 0; i < 14; i++) {
-    const fx = 30 + i * 76;
-    const hh = 40 + Math.sin(t * 5 + i * 1.7) * 18;
-    const fg = ctx.createLinearGradient(fx, 470 - hh, fx, 470);
-    fg.addColorStop(0, 'rgba(255,230,140,0)');
-    fg.addColorStop(0.5, 'rgba(255,180,70,0.75)');
-    fg.addColorStop(1, 'rgba(255,120,40,0.9)');
-    ctx.fillStyle = fg;
-    ctx.beginPath();
-    ctx.moveTo(fx - 26, 470);
-    ctx.quadraticCurveTo(fx - 12, 470 - hh * 0.6, fx + Math.sin(t * 6 + i) * 8, 470 - hh);
-    ctx.quadraticCurveTo(fx + 14, 470 - hh * 0.5, fx + 26, 470);
-    ctx.closePath(); ctx.fill();
-  }
-
-  // 冲天的金光柱（悟空出世般的势）
+/* 名牌小工具 */
+function namePlate(ctx, x, y, zh, en, fs) {
+  const size = fs || 15;
+  const txt = getLang() === 'zh' ? zh : en;
   ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  const bg = ctx.createLinearGradient(0, 0, 0, 470);
-  bg.addColorStop(0, 'rgba(255,236,170,0)');
-  bg.addColorStop(0.5, `rgba(255,230,150,${0.42 + Math.sin(t * 3) * 0.1})`);
-  bg.addColorStop(1, 'rgba(255,210,120,0.55)');
-  ctx.fillStyle = bg;
-  ctx.beginPath();
-  ctx.moveTo(420, 470);
-  ctx.lineTo(470, 0);
-  ctx.lineTo(560, 0);
-  ctx.lineTo(610, 470);
-  ctx.closePath(); ctx.fill();
+  ctx.font = `700 ${size}px ${FONT}`;
+  const w = Math.max(56, ctx.measureText(txt).width + 26);
+  ctx.translate(x, y);
+  oRR(ctx, -w / 2, -14, w, 28, 5, 'rgba(20,18,40,0.86)', '#E8C45A', 1.6);
+  ctx.fillStyle = '#FFE9A8';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(txt, 0, 0);
   ctx.restore();
+}
 
+/* 王灵官（金甲赤面，手执金鞭，挡在灵霄殿门外；face=-1 面向左） */
+function drawLingguan(ctx, x, y, sc, t, face) {
   ctx.save();
-  ctx.translate(0, -74);
-
-  // 两侧云上：王灵官 + 雷将剪影（金鞭，被震退）
-  const cloud = (cx, cy, w) => {
-    ctx.fillStyle = 'rgba(255,255,255,0.92)';
-    ctx.beginPath();
-    ctx.arc(cx - w * 0.5, cy + 6, w * 0.28, 0, TAU);
-    ctx.arc(cx, cy, w * 0.34, 0, TAU);
-    ctx.arc(cx + w * 0.5, cy + 6, w * 0.28, 0, TAU);
-    ctx.fill();
-  };
-  for (let i = 0; i < 5; i++) {
-    const bx = 660 + i * 76, by = 210 + (i % 2) * 22;
-    cloud(bx, by + 8, 86);
-    ctx.save();
-    ctx.translate(bx, by);
-    ctx.rotate(-0.25 - i * 0.06);   // 被震得向后仰
-    ctx.scale(1.25, 1.25);
-    ctx.fillStyle = 'rgba(30,36,70,0.92)';
-    ctx.beginPath(); ctx.ellipse(0, -20, 11, 15, 0, 0, TAU); ctx.fill();
-    ctx.beginPath(); ctx.arc(0, -42, 8.6, 0, TAU); ctx.fill();
-    ctx.strokeStyle = 'rgba(30,36,70,0.92)'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(12, -16); ctx.lineTo(22, -66); ctx.stroke();
-    ctx.fillStyle = 'rgba(200,220,255,0.9)';
-    ctx.beginPath(); ctx.arc(22, -68, 6, 0, TAU); ctx.fill();
-    ctx.restore();
-  }
-  // 王灵官（金鞭，金甲）
-  cloud(700, 360, 150);
-  ctx.save();
-  ctx.translate(700, 356);
-  ctx.scale(1.95, 1.95);
-  ctx.rotate(0.12);
+  ctx.translate(x, y);
+  ctx.scale(sc * (face < 0 ? -1 : 1), sc);
+  ctx.rotate(-0.06 + Math.sin(t * 2.4) * 0.02);
   // 甲身
   const rg = ctx.createLinearGradient(-20, -70, 20, 0);
-  rg.addColorStop(0, '#E8C45A'); rg.addColorStop(1, '#8A6A2A');
+  rg.addColorStop(0, '#A8622E'); rg.addColorStop(1, '#5E3418');
   ctx.fillStyle = rg;
   ctx.beginPath();
   ctx.moveTo(-20, 0); ctx.quadraticCurveTo(-23, -46, -11, -66);
   ctx.lineTo(11, -66); ctx.quadraticCurveTo(23, -46, 20, 0);
   ctx.closePath(); ctx.fill();
   ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke();
-  oCircle(ctx, 0, -44, 8, '#F2D480', INK, 1.2);
-  for (const sd of [-1, 1]) oCircle(ctx, sd * 19, -62, 7, '#C8362E', INK, 1.2);
-  // 头（赤面怒目，金盔）
+  // 护心镜 + 肩甲 + 战裙
+  oCircle(ctx, 0, -44, 5.4, '#F2D480', INK, 1.2);
+  for (const sd of [-1, 1]) oCircle(ctx, sd * 19, -62, 7.6, '#C8362E', INK, 1.2);
+  ctx.fillStyle = '#8A2E2A';
+  ctx.beginPath(); ctx.moveTo(-20, -12); ctx.lineTo(20, -12); ctx.lineTo(16, 6); ctx.lineTo(-16, 6); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(20,14,10,0.85)'; ctx.lineWidth = 1.3; ctx.stroke();
+  // 腿
+  ctx.strokeStyle = '#4A3038'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-8, 4); ctx.lineTo(-10, 16); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(8, 4); ctx.lineTo(10, 16); ctx.stroke();
+  // 头（赤面怒目 + 金盔 + 红缨）
   sph(ctx, 0, -80, 11.4, 11, '#D8563E', '#B23E2E', '#7A2418', INK, 1.5);
   ctx.fillStyle = '#E8C45A';
-  ctx.beginPath(); ctx.moveTo(-12, -84); ctx.quadraticCurveTo(0, -102, 12, -84);
+  ctx.beginPath(); ctx.moveTo(-12, -84); ctx.quadraticCurveTo(0, -104, 12, -84);
   ctx.lineTo(10, -80); ctx.lineTo(-10, -80); ctx.closePath(); ctx.fill();
   ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.fillStyle = '#C8362E';
+  ctx.beginPath(); ctx.moveTo(0, -102); ctx.lineTo(-4, -116); ctx.lineTo(4, -116); ctx.closePath(); ctx.fill();
+  // 怒眉 + 眼
+  ctx.strokeStyle = '#3A1410'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-8, -86); ctx.lineTo(-2, -83); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(8, -86); ctx.lineTo(2, -83); ctx.stroke();
   ctx.fillStyle = '#FFF2D8';
-  ctx.beginPath(); ctx.arc(-4.4, -80, 2.2, 0, TAU); ctx.arc(4.4, -80, 2.2, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(-4.4, -79, 2.4, 0, TAU); ctx.arc(4.4, -79, 2.4, 0, TAU); ctx.fill();
   ctx.fillStyle = '#1A1A22';
-  ctx.beginPath(); ctx.arc(-4, -80, 1.1, 0, TAU); ctx.arc(4, -80, 1.1, 0, TAU); ctx.fill();
-  // 金鞭（节鞭）
-  ctx.strokeStyle = '#E8C45A'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(20, -30); ctx.lineTo(30, -96); ctx.stroke();
-  for (let i = 0; i < 4; i++) {
-    ctx.fillStyle = '#FFF2B8';
-    ctx.beginPath(); ctx.arc(23 + i * 2.4, -46 - i * 15, 4.6, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(-3.8, -79, 1.2, 0, TAU); ctx.arc(3.8, -79, 1.2, 0, TAU); ctx.fill();
+  // 金鞭（节鞭，横举格挡）
+  ctx.save();
+  ctx.translate(24, -44);
+  ctx.rotate(-0.62 - Math.sin(t * 3.2) * 0.08);
+  // 白描边让金鞭从甲上跳出
+  ctx.strokeStyle = 'rgba(255,252,230,0.95)'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -78); ctx.stroke();
+  ctx.strokeStyle = '#F2C63C'; ctx.lineWidth = 5.4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -78); ctx.stroke();
+  for (let i = 0; i < 5; i++) {
+    ctx.fillStyle = '#FFF6C8';
+    ctx.beginPath(); ctx.arc(0, -14 - i * 15, 5, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(150,100,20,0.9)'; ctx.lineWidth = 1; ctx.stroke();
   }
   ctx.restore();
-
-  // 悟空（中，立于金光柱中，掣棒仰身）
-  ctx.save();
-  ctx.translate(510, 436);
-  ctx.scale(3.2, 3.2);
-  ctx.translate(0, Math.sin(t * 2.2) * 1.4);
-  drawMonkeyBody(ctx, pose({ animT: t, onGround: true, attackT: -1, forceAng: -1, form: { armor: true, staff: true, cloud: true } }), t);
   ctx.restore();
+}
 
-  ctx.restore();   // 上移结束
+/* 雷将（小剪影 + 雷锤，云上围困悟空） */
+function drawLeiGeneral(ctx, x, y, sc, t, seed) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(sc, sc);
+  // 云
+  ctx.fillStyle = 'rgba(206,216,244,0.55)';
+  ctx.beginPath();
+  ctx.arc(-20, 6, 9, 0, TAU); ctx.arc(0, 2, 12, 0, TAU); ctx.arc(20, 6, 9, 0, TAU); ctx.fill();
+  ctx.rotate(Math.sin(t * 2 + seed) * 0.05);
+  // 身（深蓝甲，红带）
+  ctx.fillStyle = '#3A4682';
+  ctx.beginPath();
+  ctx.moveTo(-9, -8); ctx.quadraticCurveTo(-11, -30, -6, -36); ctx.lineTo(6, -36);
+  ctx.quadraticCurveTo(11, -30, 9, -8); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(14,16,32,0.9)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.fillStyle = '#C8402A'; ctx.fillRect(-9, -22, 18, 3);
+  // 头 + 尖盔
+  ctx.fillStyle = '#E4C49A';
+  ctx.beginPath(); ctx.arc(0, -44, 7.4, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(40,26,16,0.85)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.fillStyle = '#8E9AD8';
+  ctx.beginPath(); ctx.arc(0, -48, 7.8, Math.PI, TAU); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(0, -55); ctx.lineTo(-2.4, -66); ctx.lineTo(2.4, -66); ctx.closePath(); ctx.fill();
+  // 雷锤
+  ctx.save();
+  ctx.translate(10, -30); ctx.rotate(-0.6 + Math.sin(t * 6 + seed) * 0.3);
+  ctx.strokeStyle = '#6A4A2A'; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -16); ctx.stroke();
+  ctx.fillStyle = '#DCE4F2';
+  ctx.beginPath(); ctx.ellipse(0, -18, 6.4, 4.6, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(40,44,60,0.85)'; ctx.lineWidth = 1.1; ctx.stroke();
+  ctx.restore();
+  ctx.restore();
+}
 
-  // 火星
-  for (let i = 0; i < 26; i++) {
+/* 闪电（折线，从雷将到悟空，被金圈挡住） */
+function bolt(ctx, x0, y0, x1, y1, seed, t, alpha) {
+  const n = 6;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = `rgba(210,232,255,${alpha})`;
+  ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  for (let i = 1; i <= n; i++) {
+    const k = i / n;
+    const px = x0 + (x1 - x0) * k + Math.sin(seed * 7 + i * 2.1 + t * 6) * 9 * (1 - k * 0.3);
+    const py = y0 + (y1 - y0) * k + Math.cos(seed * 3 + i * 1.7 + t * 5) * 8;
+    ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function sceneRampage(ctx, t, prog) {
+  /* ---- 天幕：暮紫 → 焰橙 ---- */
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#1C1E44');
+  g.addColorStop(0.4, '#4A3468');
+  g.addColorStop(0.72, '#B4563A');
+  g.addColorStop(1, '#3A1A14');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  // 星点
+  for (let i = 0; i < 40; i++) {
+    ctx.globalAlpha = 0.3 + 0.5 * Math.abs(Math.sin(t * 0.8 + i));
+    ctx.fillStyle = '#FFF3D0';
+    ctx.fillRect((i * 197) % W, (i * 83) % 210, 2, 2);
+  }
+  ctx.globalAlpha = 1;
+  // 云带
+  for (const [cy2, cw] of [[330, 320], [300, 200], [250, 260]]) {
+    ctx.fillStyle = 'rgba(255,210,190,0.12)';
+    ctx.beginPath(); ctx.ellipse(150 + cy2, cy2 + 40, cw, 12, 0, 0, TAU); ctx.fill();
+  }
+
+  /* ---- 兜率宫余火（左下，悟空打出来的火） ---- */
+  for (let i = 0; i < 8; i++) {
+    const fx = 20 + i * 60;
+    const hh = 30 + Math.sin(t * 5 + i * 1.7) * 14;
+    const fg = ctx.createLinearGradient(fx, 424 - hh, fx, 424);
+    fg.addColorStop(0, 'rgba(255,236,150,0)');
+    fg.addColorStop(0.5, 'rgba(255,180,70,0.7)');
+    fg.addColorStop(1, 'rgba(255,110,40,0.85)');
+    ctx.fillStyle = fg;
+    ctx.beginPath();
+    ctx.moveTo(fx - 22, 424);
+    ctx.quadraticCurveTo(fx - 10, 424 - hh * 0.6, fx + Math.sin(t * 6 + i) * 7, 424 - hh);
+    ctx.quadraticCurveTo(fx + 12, 424 - hh * 0.5, fx + 22, 424);
+    ctx.closePath(); ctx.fill();
+  }
+
+  /* ---- 地面 ---- */
+  ctx.fillStyle = '#221220';
+  ctx.fillRect(0, 424, W, H - 424);
+  ctx.fillStyle = 'rgba(255,180,110,0.35)';
+  ctx.fillRect(0, 424, W, 4);
+
+  /* ---- 灵霄宝殿门楼（右，被悟空打到门外） ---- */
+  ctx.save();
+  const gx = 890;
+  // 台基
+  ctx.fillStyle = '#4A3A5E';
+  ctx.fillRect(gx - 130, 404, 260, 20);
+  ctx.fillStyle = '#C8A050';
+  ctx.fillRect(gx - 130, 404, 260, 4);
+  // 红柱 4
+  for (const dx of [-110, -60, 60, 110]) {
+    const cg = ctx.createLinearGradient(gx + dx - 9, 0, gx + dx + 9, 0);
+    cg.addColorStop(0, '#7A2420'); cg.addColorStop(0.5, '#D8563E'); cg.addColorStop(1, '#7A2420');
+    ctx.fillStyle = cg;
+    ctx.fillRect(gx + dx - 9, 190, 18, 214);
+    ctx.fillStyle = '#C8A050';
+    ctx.fillRect(gx + dx - 12, 190, 24, 8);
+    ctx.fillRect(gx + dx - 12, 388, 24, 8);
+  }
+  // 门扇（朱门金钉）
+  ctx.fillStyle = '#6E1E1C';
+  ctx.fillRect(gx - 46, 240, 92, 164);
+  ctx.strokeStyle = '#C8A050'; ctx.lineWidth = 2;
+  ctx.strokeRect(gx - 46, 240, 92, 164);
+  for (let r = 0; r < 5; r++) for (let c2 = 0; c2 < 4; c2++) {
+    ctx.fillStyle = '#E8C45A';
+    ctx.beginPath(); ctx.arc(gx - 32 + c2 * 21, 254 + r * 30, 3.2, 0, TAU); ctx.fill();
+  }
+  // 横梁 + 翘角金顶
+  ctx.fillStyle = '#8A2E2A';
+  ctx.fillRect(gx - 130, 176, 260, 20);
+  ctx.beginPath();
+  ctx.moveTo(gx - 152, 176);
+  ctx.quadraticCurveTo(gx - 120, 150, gx - 86, 146);
+  ctx.lineTo(gx + 86, 146);
+  ctx.quadraticCurveTo(gx + 120, 150, gx + 152, 176);
+  ctx.closePath();
+  const roofG = ctx.createLinearGradient(0, 146, 0, 176);
+  roofG.addColorStop(0, '#F2D480'); roofG.addColorStop(1, '#B8872A');
+  ctx.fillStyle = roofG; ctx.fill();
+  ctx.strokeStyle = 'rgba(74,46,14,0.8)'; ctx.lineWidth = 1.8; ctx.stroke();
+  // 檐下斗拱
+  for (let i = 0; i < 7; i++) {
+    ctx.fillStyle = '#E8C45A';
+    ctx.fillRect(gx - 96 + i * 30, 168, 14, 8);
+  }
+  // 匾「灵霄宝殿」
+  oRR(ctx, gx - 74, 196, 148, 36, 6, '#1C1630', '#E8C45A', 2.4);
+  ctx.fillStyle = '#FFE9A8';
+  ctx.font = `800 21px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh' ? '灵霄宝殿' : 'JADE PALACE', gx, 215);
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+
+  /* ---- 三十六员雷将（云上围困，闪电被挡） ---- */
+  const LEI = [[452, 268], [540, 232], [636, 222], [732, 234], [816, 268]];
+  for (let i = 0; i < LEI.length; i++) {
+    drawLeiGeneral(ctx, LEI[i][0], LEI[i][1], 2.15, t, i * 1.7);
+    if (i % 2 === 0) bolt(ctx, LEI[i][0] - 26, LEI[i][1] + 2, 404, 306, i + 1, t, 0.6 + Math.sin(t * 9 + i) * 0.25);
+  }
+  namePlate(ctx, 636, 190, '三十六员雷将', '36 THUNDER GENERALS', 14);
+
+  /* ---- 王灵官（挡在门前，金鞭横举） ---- */
+  drawLingguan(ctx, 716, 424, 2.5, t, -1);
+  namePlate(ctx, 716, 252, '王灵官', 'WANG LINGGUAN', 15);
+  namePlate(ctx, 604, 246, '金鞭', 'GOLDEN WHIP', 13);
+
+  /* ---- 悟空（左中，擎棒杀到门前；金圈挡雷） ---- */
+  const wx = 348, GY = 424;
+  // 金星护体弧（把闪电挡在外面）
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = `rgba(255,232,150,${0.5 + Math.sin(t * 5) * 0.18})`;
+  ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.arc(wx + 10, GY - 84, 118, -1.15, 1.15); ctx.stroke();
+  ctx.strokeStyle = `rgba(255,246,210,${0.32 + Math.sin(t * 5 + 1) * 0.12})`;
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(wx + 10, GY - 84, 128, -1.0, 1.0); ctx.stroke();
+  ctx.restore();
+  ctx.save();
+  ctx.translate(wx, GY + 2);
+  ctx.scale(3.1, 3.1);
+  ctx.translate(0, Math.sin(t * 2.2) * 1.3);
+  drawMonkeyBody(ctx, pose({ animT: t, onGround: true, attackT: (t * 1.4) % 1, forceAng: -0.5, form: { armor: true, staff: true, cloud: false } }), t);
+  ctx.restore();
+  namePlate(ctx, wx, 214, '齐天大圣', 'GREAT SAGE', 16);
+
+  /* ---- 被打飞的天将（悟空与王灵官之间） ---- */
+  for (const [fx2, fy2, rot] of [[512, 330, -0.9], [566, 372, 0.7]]) {
+    ctx.save();
+    ctx.translate(fx2, fy2);
+    ctx.rotate(rot + Math.sin(t * 3) * 0.08);
+    ctx.scale(1.4, 1.4);
+    ctx.fillStyle = '#3A4682';
+    ctx.beginPath(); ctx.moveTo(-9, -12); ctx.quadraticCurveTo(-11, -32, -6, -38); ctx.lineTo(6, -38);
+    ctx.quadraticCurveTo(11, -32, 9, -12); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(14,16,32,0.9)'; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.fillStyle = '#E4C49A';
+    ctx.beginPath(); ctx.arc(0, -46, 7.2, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#8E9AD8';
+    ctx.beginPath(); ctx.arc(0, -50, 7.6, Math.PI, TAU); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  /* ---- 玉皇大帝（左上云端）+ 太白金星（奉命西去请如来） ---- */
+  ctx.save();   // 玉帝宝座云
+  ctx.fillStyle = 'rgba(255,250,240,0.94)';
+  ctx.beginPath();
+  ctx.arc(70, 356, 24, 0, TAU); ctx.arc(112, 348, 32, 0, TAU); ctx.arc(156, 356, 24, 0, TAU); ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.translate(114, 342);
+  ctx.scale(1.65, 1.65);
+  // 身（明黄龙袍）
+  ctx.fillStyle = '#E8C24A';
+  ctx.beginPath(); ctx.moveTo(-15, 0); ctx.quadraticCurveTo(-17, -34, -8, -46); ctx.lineTo(8, -46);
+  ctx.quadraticCurveTo(17, -34, 15, 0); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.strokeStyle = '#8A2E2A'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-9, -22); ctx.lineTo(9, -22); ctx.stroke();
+  // 头
+  ctx.fillStyle = '#F0D0A8';
+  ctx.beginPath(); ctx.arc(0, -54, 9, 0, TAU); ctx.fill(); ctx.stroke();
+  // 冕旒（平板 + 垂珠）
+  ctx.fillStyle = '#2A2036';
+  ctx.fillRect(-15, -70, 30, 5);
+  ctx.strokeStyle = '#2A2036'; ctx.lineWidth = 1.2;
+  for (let i = 0; i < 6; i++) {
+    const bx = -13 + i * 5.2;
+    ctx.beginPath(); ctx.moveTo(bx, -65); ctx.lineTo(bx, -58 + Math.sin(t * 3 + i) * 1); ctx.stroke();
+    ctx.fillStyle = '#F2E2A0';
+    ctx.beginPath(); ctx.arc(bx, -57, 1.3, 0, TAU); ctx.fill();
+  }
+  // 白须
+  ctx.fillStyle = '#F2F0EA';
+  ctx.beginPath(); ctx.moveTo(-6, -47); ctx.quadraticCurveTo(0, -34, 6, -47); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  namePlate(ctx, 112, 260, '玉皇大帝', 'JADE EMPEROR', 14);
+
+  // 太白金星（向右？——奉命往西天，走向左上）
+  ctx.save();
+  ctx.fillStyle = 'rgba(255,250,240,0.9)';
+  ctx.beginPath();
+  ctx.arc(196, 322, 14, 0, TAU); ctx.arc(220, 316, 18, 0, TAU); ctx.arc(244, 322, 14, 0, TAU); ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.translate(220, 314 + Math.sin(t * 1.6) * 2);
+  ctx.scale(1.45, 1.45);
+  ctx.scale(-1, 1);
+  drawTaibaiArt(ctx, 0, 0, t, 0.4);
+  ctx.restore();
+  namePlate(ctx, 224, 236, '太白金星', 'VENUS STAR', 13);
+  // 「西天 · 灵山」方向标
+  ctx.save();
+  ctx.translate(82, 204);
+  oRR(ctx, -56, -15, 112, 30, 5, 'rgba(20,18,40,0.8)', '#8ED8E8', 1.6);
+  ctx.fillStyle = '#CFF3FA';
+  ctx.font = `700 14px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh' ? '← 西天 · 灵山' : '← WEST: LINGSHAN', 0, 0);
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+
+  /* ---- 火星乱舞 ---- */
+  for (let i = 0; i < 22; i++) {
     const ph = (t * 0.6 + i * 0.0625) % 1;
     ctx.save();
-    ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.9;
-    sparkle(ctx, 40 + ((i * 151) % (W - 80)) + Math.sin(t * 2 + i) * 14, 20 + ph * 360, 2.4 + (i % 3), i % 2 ? '#FFD890' : '#FFF3C8');
+    ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.85;
+    sparkle(ctx, 40 + ((i * 151) % (W - 80)) + Math.sin(t * 2 + i) * 14, 40 + ph * 330, 2.2 + (i % 3), i % 2 ? '#FFD890' : '#FFF3C8');
     ctx.restore();
   }
 }
 
 /* ---------------- 结局幕：玉帝宣如来 ---------------- */
+/* 气泡（自动换行，两行以内） */
+function bubble2(ctx, x, y, lines, tailX) {
+  ctx.save();
+  ctx.font = `700 15px ${FONT}`;
+  let w = 0;
+  for (const l of lines) w = Math.max(w, ctx.measureText(l).width);
+  w += 34;
+  const h = lines.length * 21 + 22;
+  ctx.translate(x, y);
+  ctx.beginPath();
+  ctx.moveTo(-w / 2 + 12, -h / 2);
+  ctx.lineTo(w / 2 - 12, -h / 2);
+  ctx.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + 12);
+  ctx.lineTo(w / 2, h / 2 - 12);
+  ctx.quadraticCurveTo(w / 2, h / 2, w / 2 - 12, h / 2);
+  ctx.lineTo(-w / 2 + 12, h / 2);
+  ctx.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - 12);
+  ctx.lineTo(-w / 2, -h / 2 + 12);
+  ctx.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + 12, -h / 2);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(255,251,240,0.96)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(130,80,40,0.75)'; ctx.lineWidth = 2; ctx.stroke();
+  // 尾巴
+  const tx = (tailX === undefined ? 0 : tailX) - x;
+  ctx.beginPath();
+  ctx.moveTo(tx - 10, h / 2 - 1); ctx.lineTo(tx + 6, h / 2 + 26); ctx.lineTo(tx + 14, h / 2 - 1);
+  ctx.closePath(); ctx.fillStyle = 'rgba(255,251,240,0.94)'; ctx.fill();
+  ctx.fillStyle = '#5A2E10';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  lines.forEach((l, i) => ctx.fillText(l, 0, -h / 2 + 18 + i * 21));
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+}
+
+/* 菩萨（小，坐云，头光） */
+function drawBodhisattva(ctx, x, y, sc, t, seed) {
+  ctx.save();
+  ctx.translate(x, y + Math.sin(t * 1.4 + seed) * 2);
+  ctx.scale(sc, sc);
+  // 云
+  ctx.fillStyle = 'rgba(255,250,242,0.92)';
+  ctx.beginPath();
+  ctx.arc(-26, 6, 14, 0, TAU); ctx.arc(0, 0, 20, 0, TAU); ctx.arc(28, 6, 14, 0, TAU); ctx.fill();
+  // 头光
+  ctx.fillStyle = 'rgba(255,232,150,0.55)';
+  ctx.beginPath(); ctx.arc(0, -62, 24, 0, TAU); ctx.fill();
+  // 身（袈裟）
+  ctx.fillStyle = '#D8643A';
+  ctx.beginPath(); ctx.moveTo(-16, -4); ctx.quadraticCurveTo(-18, -38, -9, -50); ctx.lineTo(9, -50);
+  ctx.quadraticCurveTo(18, -38, 16, -4); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(40,20,12,0.85)'; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.fillStyle = '#F0C24A';
+  ctx.beginPath(); ctx.moveTo(-16, -6); ctx.lineTo(16, -6); ctx.lineTo(10, -34); ctx.lineTo(-10, -34); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(110,70,14,0.8)'; ctx.stroke();
+  // 头（肉髻）
+  ctx.fillStyle = '#F4D8B4';
+  ctx.beginPath(); ctx.arc(0, -58, 9, 0, TAU); ctx.fill(); ctx.strokeStyle = 'rgba(60,36,20,0.85)'; ctx.stroke();
+  ctx.fillStyle = '#2A3E6A';
+  ctx.beginPath(); ctx.arc(0, -64, 7, Math.PI, TAU); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, -70, 3.4, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(60,36,20,0.6)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.arc(-3.2, -57, 2, 0.2, 2.6); ctx.moveTo(5, -57); ctx.arc(3.2, -57, 2, 0.5, 2.9); ctx.stroke();
+  ctx.restore();
+}
+
 function sceneSummonBuddha(ctx, t, prog) {
-  // 灵霄殿（金碧辉煌）
+  /* ---- 天幕 ---- */
   const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#2A2450');
-  g.addColorStop(0.4, '#4A3A6A');
-  g.addColorStop(0.75, '#8A5A4A');
-  g.addColorStop(1, '#2A1A1E');
+  g.addColorStop(0, '#241E4A');
+  g.addColorStop(0.42, '#3E3268');
+  g.addColorStop(0.75, '#7A4A5E');
+  g.addColorStop(1, '#221428');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
-
-  // 匾额（画在上移之前，始终在顶部可见）
-  oRR(ctx, W / 2 - 130, 22, 260, 52, 6, '#1E1C3A', '#E8C45A', 3);
-  ctx.fillStyle = '#F6E2A0';
-  ctx.font = `800 28px ${FONT}`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('灵 霄 宝 殿', W / 2, 50);
-
-  ctx.save();
-  ctx.translate(0, -82);
-
-  // 灵霄殿柱 + 屋顶
-  for (const px of [60, 964]) {
-    const cg = ctx.createLinearGradient(px - 26, 0, px + 26, 0);
-    cg.addColorStop(0, '#8A2E28'); cg.addColorStop(0.5, '#D8563E'); cg.addColorStop(1, '#8A2E28');
-    ctx.fillStyle = cg;
-    ctx.fillRect(px - 26, 60, 52, 420);
-    ctx.strokeStyle = '#E8C45A'; ctx.lineWidth = 4;
-    for (let i = 0; i < 4; i++) {
-      ctx.beginPath(); ctx.arc(px, 110 + i * 92, 16, 0, Math.PI * 1.3); ctx.stroke();
-    }
+  for (let i = 0; i < 46; i++) {
+    ctx.globalAlpha = 0.3 + 0.5 * Math.abs(Math.sin(t * 0.7 + i));
+    ctx.fillStyle = '#FFF3D0';
+    ctx.fillRect((i * 181) % W, 72 + (i * 71) % 240, 2, 2);
   }
-  // 地面（金砖）
-  ctx.fillStyle = '#3A2A44';
-  ctx.fillRect(0, 420, W, H - 420);
-  ctx.fillStyle = '#C8A050';
-  ctx.fillRect(0, 420, W, 6);
+  ctx.globalAlpha = 1;
+  // 云带
+  for (const [cy2, cxx, cw] of [[300, 200, 260], [262, 520, 200], [330, 820, 240]]) {
+    ctx.fillStyle = 'rgba(210,196,226,0.16)';
+    ctx.beginPath(); ctx.ellipse(cxx, cy2, cw, 14, 0, 0, TAU); ctx.fill();
+  }
 
-  // 云（玉帝的御座云台 + 如来脚下祥云）
-  const cloud = (cx, cy, w) => {
-    ctx.fillStyle = 'rgba(255,252,244,0.95)';
-    ctx.beginPath();
-    ctx.arc(cx - w * 0.5, cy + 8, w * 0.26, 0, TAU);
-    ctx.arc(cx, cy, w * 0.32, 0, TAU);
-    ctx.arc(cx + w * 0.5, cy + 8, w * 0.26, 0, TAU);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(160,140,180,0.5)'; ctx.lineWidth = 1.6; ctx.stroke();
-  };
+  /* ---- 地面 ---- */
+  ctx.fillStyle = '#1E1428';
+  ctx.fillRect(0, 424, W, H - 424);
+  ctx.fillStyle = 'rgba(200,160,80,0.5)';
+  ctx.fillRect(0, 424, W, 4);
 
-  // 太白金星（中右，宣旨）
-  cloud(840, 430, 140);
+  /* ---- 左：灵山雷音寺（远景山 + 寺塔） ---- */
   ctx.save();
-  ctx.translate(840, 426 + Math.sin(t * 1.3) * 3); ctx.scale(2.1, 2.1);
+  ctx.fillStyle = '#2E2848';
+  ctx.beginPath();
+  ctx.moveTo(0, 424); ctx.lineTo(0, 300); ctx.quadraticCurveTo(70, 250, 130, 300);
+  ctx.lineTo(180, 268); ctx.quadraticCurveTo(220, 240, 262, 300);
+  ctx.lineTo(300, 340); ctx.lineTo(320, 424); ctx.closePath(); ctx.fill();
+  // 寺（塔两层）
+  ctx.fillStyle = '#4A3A4E';
+  ctx.fillRect(196, 286, 44, 26);
+  ctx.fillStyle = '#6A2A2A';
+  ctx.fillRect(204, 300, 28, 14);
+  ctx.beginPath(); ctx.moveTo(186, 286); ctx.quadraticCurveTo(218, 268, 250, 286); ctx.closePath();
+  ctx.fillStyle = '#C8A050'; ctx.fill();
+  oRR(ctx, 218 - 34, 310, 68, 22, 4, 'rgba(20,18,40,0.86)', '#E8C45A', 1.4);
+  ctx.fillStyle = '#FFE9A8';
+  ctx.font = `700 12px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh' ? '雷音寺' : 'TEMPLE', 218, 321);
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+
+  /* ---- 菩萨 2 位（法堂稳坐） ---- */
+  drawBodhisattva(ctx, 84, 424, 1.5, t, 0.4);
+  drawBodhisattva(ctx, 150, 430, 1.4, t, 1.9);
+  namePlate(ctx, 116, 366, '众菩萨', 'BODHISATTVAS', 13);
+
+  /* ---- 如来（左主位，乘云飞向灵霄；佛光） ---- */
+  const hg = ctx.createRadialGradient(280, 300, 20, 280, 300, 180);
+  hg.addColorStop(0, `rgba(255,240,180,${0.42 + Math.sin(t * 2) * 0.08})`);
+  hg.addColorStop(1, 'rgba(255,220,130,0)');
+  ctx.fillStyle = hg;
+  ctx.fillRect(90, 120, 380, 380);
+  ctx.save();
+  ctx.translate(286, 428 + Math.sin(t * 1.2) * 3);
+  ctx.scale(2.35, 2.35);
+  drawRulaiArt(ctx, 0, 0, t, 0.2);
+  ctx.restore();
+  namePlate(ctx, 286, 262, '如来佛祖', 'THE TATHAGATA', 15);
+  bubble2(ctx, 226, 196, getLang() === 'zh'
+    ? ['汝等稳坐法堂，', '待我炼魔救驾去来。']
+    : ['Sit steady in the hall —', 'I go to subdue the demon.'], 250);
+
+  /* ---- 中：云路（从雷音寺到灵霄殿） ---- */
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,246,214,0.78)';
+  ctx.lineWidth = 4.5; ctx.setLineDash([12, 12]); ctx.lineDashOffset = -t * 26;
+  ctx.beginPath();
+  ctx.moveTo(360, 404);
+  ctx.quadraticCurveTo(470, 344, 552, 404);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+  // 赌赛牌
+  ctx.save();
+  ctx.translate(462, 352);
+  oRR(ctx, -56, -16, 112, 32, 6, 'rgba(20,18,40,0.86)', '#8ED8E8', 1.8);
+  ctx.fillStyle = '#CFF3FA';
+  ctx.font = `700 15px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh' ? '打个赌赛' : 'A WAGER', 0, 0);
+  ctx.restore();
+  // 云路标签
+  ctx.save();
+  ctx.translate(462, 398);
+  oRR(ctx, -104, -14, 208, 26, 5, 'rgba(20,18,40,0.72)', 'rgba(255,246,214,0.5)', 1.2);
+  ctx.fillStyle = '#FFF6E0';
+  ctx.font = `700 12.5px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh' ? '离雷音寺 · 赴灵霄殿' : 'from Lingshan to the Jade Palace', 0, -1);
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+
+  /* ---- 右：灵霄宝殿门外（柱 + 匾） ---- */
+  for (const px of [604, 1000]) {
+    const cg = ctx.createLinearGradient(px - 9, 0, px + 9, 0);
+    cg.addColorStop(0, '#7A2420'); cg.addColorStop(0.5, '#D8563E'); cg.addColorStop(1, '#7A2420');
+    ctx.fillStyle = cg;
+    ctx.fillRect(px - 9, 196, 18, 228);
+    ctx.fillStyle = '#C8A050';
+    ctx.fillRect(px - 12, 196, 24, 8);
+    ctx.fillRect(px - 12, 392, 24, 8);
+  }
+  ctx.fillStyle = '#8A2E2A';
+  ctx.fillRect(604, 196, 396, 16);
+  oRR(ctx, 726, 199, 152, 30, 6, '#1C1630', '#E8C45A', 2.2);
+  ctx.fillStyle = '#FFE9A8';
+  ctx.font = `800 18px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh' ? '灵霄殿外' : 'OUTSIDE THE PALACE', 802, 214);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+
+  /* ---- 玉帝 + 太白（右下，观战） ---- */
+  ctx.save();
+  ctx.fillStyle = 'rgba(255,250,240,0.9)';
+  ctx.beginPath();
+  ctx.arc(742, 416, 22, 0, TAU); ctx.arc(780, 408, 30, 0, TAU); ctx.arc(820, 416, 22, 0, TAU); ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.translate(780, 404);
+  ctx.scale(1.5, 1.5);
+  ctx.fillStyle = '#E8C24A';
+  ctx.beginPath(); ctx.moveTo(-15, 0); ctx.quadraticCurveTo(-17, -34, -8, -46); ctx.lineTo(8, -46);
+  ctx.quadraticCurveTo(17, -34, 15, 0); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.fillStyle = '#F0D0A8';
+  ctx.beginPath(); ctx.arc(0, -54, 9, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#2A2036';
+  ctx.fillRect(-15, -70, 30, 5);
+  ctx.strokeStyle = '#2A2036'; ctx.lineWidth = 1.2;
+  for (let i = 0; i < 6; i++) {
+    const bx = -13 + i * 5.2;
+    ctx.beginPath(); ctx.moveTo(bx, -65); ctx.lineTo(bx, -58 + Math.sin(t * 3 + i) * 0.8); ctx.stroke();
+  }
+  // 眼（细眯）+ 鼻
+  ctx.strokeStyle = '#3A2A1A'; ctx.lineWidth = 1.4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-5.2, -56); ctx.lineTo(-2, -55.4); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(5.2, -56); ctx.lineTo(2, -55.4); ctx.stroke();
+  ctx.fillStyle = '#F2F0EA';
+  ctx.beginPath(); ctx.moveTo(-6, -47); ctx.quadraticCurveTo(0, -34, 6, -47); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  namePlate(ctx, 780, 318, '玉皇大帝', 'JADE EMPEROR', 13);
+  // 太白（举宣佛旨）
+  ctx.save();
+  ctx.fillStyle = 'rgba(255,250,240,0.86)';
+  ctx.beginPath();
+  ctx.arc(886, 420, 16, 0, TAU); ctx.arc(912, 412, 20, 0, TAU); ctx.arc(938, 420, 16, 0, TAU); ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.translate(912, 410 + Math.sin(t * 1.5) * 2);
+  ctx.scale(1.5, 1.5);
   drawTaibaiArt(ctx, 0, 0, t, 0.4);
   ctx.restore();
-  // 圣旨（卷轴）
+  namePlate(ctx, 912, 318, '太白金星', 'VENUS STAR', 13);
+  // 宣佛旨（卷轴，举在太白手边）
   ctx.save();
-  ctx.translate(742, 320);
-  ctx.rotate(-0.1);
-  oRR(ctx, -34, -16, 68, 32, 4, '#FBF3DA', '#8A6A3A', 2);
-  oRR(ctx, -42, -18, 10, 36, 3, '#C8A050', INK, 1.2);
-  oRR(ctx, 32, -18, 10, 36, 3, '#C8A050', INK, 1.2);
+  ctx.translate(950, 356);
+  ctx.rotate(0.14 + Math.sin(t * 1.6) * 0.03);
+  oRR(ctx, -30, -15, 60, 30, 4, '#FBF3DA', '#8A6A3A', 2);
+  oRR(ctx, -38, -17, 9, 34, 3, '#C8A050', INK, 1.2);
+  oRR(ctx, 29, -17, 9, 34, 3, '#C8A050', INK, 1.2);
   ctx.fillStyle = '#3A2A1A';
-  ctx.font = `700 17px ${FONT}`;
+  ctx.font = `700 16px ${FONT}`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText('宣 佛', 0, 0);
   ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 
-  // 如来（左，乘云而来，佛光普照）
-  cloud(300, 440, 210);
-  // 普照金圈
-  const hg = ctx.createRadialGradient(300, 300, 20, 300, 300, 230);
-  hg.addColorStop(0, `rgba(255,240,180,${0.5 + Math.sin(t * 2) * 0.1})`);
-  hg.addColorStop(1, 'rgba(255,220,130,0)');
-  ctx.fillStyle = hg;
-  ctx.fillRect(60, 60, 480, 480);
+  /* ---- 悟空（右前，面对如来，斜棒） ---- */
   ctx.save();
-  ctx.translate(300, 436 + Math.sin(t * 1.2) * 4); ctx.scale(2.45, 2.45);
-  drawRulaiArt(ctx, 0, 0, t, 0.2);
+  ctx.translate(600, 420);
+  ctx.scale(2.3, 2.3);
+  drawMonkeyBody(ctx, pose({ animT: t, onGround: true, attackT: -1, forceAng: -1, form: { armor: true, staff: true, cloud: false } }), t);
   ctx.restore();
+  namePlate(ctx, 560, 314, '齐天大圣', 'GREAT SAGE', 13);
+  bubble2(ctx, 500, 232, getLang() === 'zh'
+    ? ['强者为尊该让我，', '英雄只此敢争先！']
+    : ['The strongest is master —', 'that seat should be mine!'], 556);
+  // 如来回应气泡（中右）
+  bubble2(ctx, 768, 254, getLang() === 'zh'
+    ? ['你除了长生变化之法，', '再有何能，敢占天宫胜境？']
+    : ['What power beside long life', 'dares to claim Heaven\'s seat?'], 700);
 
-  // 灵霄殿门外被拦的那道光（悟空一路打来的余威）
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  const rg = ctx.createLinearGradient(0, 470, 0, 240);
-  rg.addColorStop(0, `rgba(255,220,140,${0.3 + Math.sin(t * 4) * 0.1})`);
-  rg.addColorStop(1, 'rgba(255,190,90,0)');
-  ctx.fillStyle = rg;
-  ctx.beginPath();
-  ctx.moveTo(600, 476); ctx.lineTo(640, 240); ctx.lineTo(690, 240); ctx.lineTo(720, 476);
-  ctx.closePath(); ctx.fill();
-  ctx.restore();
-
-  ctx.restore();   // 上移结束
-
-  // 天花乱坠（金屑）
-  for (let i = 0; i < 26; i++) {
+  /* ---- 天花乱坠（金屑） ---- */
+  for (let i = 0; i < 22; i++) {
     const ph = (t * 0.34 + i * 0.117) % 1;
     ctx.save();
-    ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.85;
-    sparkle(ctx, 40 + ((i * 149) % (W - 80)) + Math.sin(t + i) * 14, 16 + ph * 340, 2.2 + (i % 3), i % 2 ? '#FFEFB0' : '#FFF7DC');
+    ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.8;
+    sparkle(ctx, 40 + ((i * 149) % (W - 80)) + Math.sin(t + i) * 14, 60 + ph * 300, 2.2 + (i % 3), i % 2 ? '#FFEFB0' : '#FFF7DC');
     ctx.restore();
   }
 }
