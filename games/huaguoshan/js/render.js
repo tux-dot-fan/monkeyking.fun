@@ -8,6 +8,7 @@ import { clamp } from './engine.js';
 import { T as tr, getLang } from './i18n.js';
 import { LEVELS, INTROS, OUTROS, THEMES } from './levels/index.js';
 import { drawBolt, drawCasterOrb } from './art/entities.js';
+import { prologueAtmosphere, moodOf } from './art/atmosphere.js';
 export { drawPopups, drawBolt, drawCasterOrb } from './art/entities.js';
 
 const W = CFG.W;
@@ -170,8 +171,20 @@ export function drawPrologue(ctx, levelIdx, panelIdx, t, prog = 0) {
   const panels = INTROS[levelIdx] || [];
   const panel = panels[Math.min(panelIdx, panels.length - 1)];
   if (!panel) return;
-  const fn = sceneOf(LEVELS[levelIdx] && LEVELS[levelIdx].theme, panel.scene);
-  if (fn) fn(ctx, t, prog, 432);
+  const theme = LEVELS[levelIdx] && LEVELS[levelIdx].theme;
+  const fn = sceneOf(theme, panel.scene);
+  if (fn) {
+    // 缓推镜头（Ken Burns）：整幕从 1.06 缓推到 1.0，画面不是死图
+    const k = clamp(prog, 0, 1);
+    const z = 1.06 - 0.06 * k;
+    ctx.save();
+    ctx.translate(W / 2, H * 0.56);
+    ctx.scale(z, z);
+    ctx.translate(-W / 2, -H * 0.56);
+    fn(ctx, t, prog, 432);
+    ctx.restore();
+    prologueAtmosphere(ctx, moodOf(theme), t);
+  }
   drawStoryBand(ctx, panel, panelIdx, panels.length, prog);
 }
 
@@ -180,7 +193,18 @@ export function drawOutro(ctx, levelIdx, idx, t, prog = 0, stats = null) {
   const panels = OUTROS[levelIdx] || [];
   if (!panels.length) return;
   const panel = panels[Math.min(idx, panels.length - 1)];
-  const fn = sceneOf(LEVELS[levelIdx] && LEVELS[levelIdx].theme, panel.scene);
-  if (fn) fn(ctx, t, prog, 424);
+  const theme = LEVELS[levelIdx] && LEVELS[levelIdx].theme;
+  const fn = sceneOf(theme, panel.scene);
+  if (fn) {
+    const k = clamp(prog, 0, 1);
+    const z = 1.06 - 0.06 * k;
+    ctx.save();
+    ctx.translate(W / 2, H * 0.56);
+    ctx.scale(z, z);
+    ctx.translate(-W / 2, -H * 0.56);
+    fn(ctx, t, prog, 424);
+    ctx.restore();
+    prologueAtmosphere(ctx, moodOf(theme), t);
+  }
   drawStoryBand(ctx, panel, idx, panels.length, prog, { stats });
 }
