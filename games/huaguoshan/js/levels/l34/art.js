@@ -87,7 +87,7 @@ export function drawSilverHorn(ctx, x, y, t, s = 2.8, noGourd = false) {
 }
 
 /* ---------------- 金角大王（l35 复用） ---------------- */
-export function drawGoldHorn(ctx, x, y, t, s = 2.8) {
+export function drawGoldHorn(ctx, x, y, t, s = 2.8, noFan = false) {
   ctx.save();
   ctx.translate(x, y); ctx.scale(s, s);
   ctx.translate(0, Math.sin(t * 1.5) * 1.1);
@@ -131,6 +131,7 @@ export function drawGoldHorn(ctx, x, y, t, s = 2.8) {
   ctx.fillStyle = '#5A3A10';
   ctx.beginPath(); ctx.arc(-4.4, -66, 1.2, 0, TAU); ctx.arc(4.4, -66, 1.2, 0, TAU); ctx.fill();
   // 芭蕉扇（扛在肩上，l36 也会用到）
+  if (!noFan) {
   ctx.save();
   ctx.translate(28, -34);
   ctx.rotate(-0.3 + Math.sin(t * 1.2) * 0.05);
@@ -148,6 +149,7 @@ export function drawGoldHorn(ctx, x, y, t, s = 2.8) {
     ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(i * 9, -54); ctx.stroke();
   }
   ctx.restore();
+  }
   ctx.restore();
 }
 
