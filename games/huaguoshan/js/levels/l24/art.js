@@ -7,6 +7,7 @@ import { art as BJ, drawSkeletonWoman, drawSkull, drawBoneSpirit } from '../l25/
 import { W, H, TAU, FONT, INK, sparkle, oRR } from '../../art/core.js';
 import { drawMonkeyBody, pose } from '../../art/monkey.js';
 import { drawHeroBody } from '../../art/heroes.js';
+import { getLang } from '../../i18n.js';
 
 /* ---------------- 终点：老妇拄杖（goalKind: oldwoman） ---------------- */
 function drawOldWomanGoal(ctx, e, t, cam) {
@@ -54,7 +55,203 @@ function drawEntities(ctx, world, t) {
 }
 
 /* ---------------- 序幕：老妇寻女 ---------------- */
+/* 名牌 / 气泡 */
+function namePlate24(ctx, x, y, zh, en, fs) {
+  const size = fs || 13;
+  const txt = getLang() === 'zh' ? zh : en;
+  ctx.save();
+  ctx.font = `700 ${size}px ${FONT}`;
+  const w = Math.max(52, ctx.measureText(txt).width + 22);
+  ctx.translate(x, y);
+  oRR(ctx, -w / 2, -12.5, w, 25, 5, 'rgba(20,24,22,0.86)', '#E8C45A', 1.5);
+  ctx.fillStyle = '#FFE9A8';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(txt, 0, 0);
+  ctx.restore();
+}
+function bubble24(ctx, x, y, lines2, tailX, fs) {
+  ctx.save();
+  ctx.font = `700 ${fs || 13}px ${FONT}`;
+  let w = 0;
+  for (const l of lines2) w = Math.max(w, ctx.measureText(l).width);
+  w += 26;
+  const h = lines2.length * 18 + 18;
+  ctx.translate(x, y);
+  ctx.beginPath();
+  ctx.moveTo(-w / 2 + 10, -h / 2);
+  ctx.lineTo(w / 2 - 10, -h / 2);
+  ctx.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + 10);
+  ctx.lineTo(w / 2, h / 2 - 10);
+  ctx.quadraticCurveTo(w / 2, h / 2, w / 2 - 10, h / 2);
+  ctx.lineTo(-w / 2 + 10, h / 2);
+  ctx.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - 10);
+  ctx.lineTo(-w / 2, -h / 2 + 10);
+  ctx.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + 10, -h / 2);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(255,251,240,0.96)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(130,90,40,0.78)'; ctx.lineWidth = 2; ctx.stroke();
+  const tx = (tailX === undefined ? 0 : tailX) - x;
+  ctx.beginPath();
+  ctx.moveTo(tx - 9, h / 2 - 1); ctx.lineTo(tx + 5, h / 2 + 22); ctx.lineTo(tx + 13, h / 2 - 1);
+  ctx.closePath(); ctx.fillStyle = 'rgba(255,251,240,0.94)'; ctx.fill();
+  ctx.fillStyle = '#4A2A10';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  lines2.forEach((l, i) => ctx.fillText(l, 0, -h / 2 + 15 + i * 18));
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+}
+
+/* 八旬老妇（白骨精二变）：佝偻 + 头巾 + 满脸皱纹 + 泪 + 竹杖 */
+function drawOldWoman(ctx, x, y, t, s = 2.0) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  const bob = Math.sin(t * 1.8) * 0.9;
+  // 影
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath(); ctx.ellipse(0, 2, 28, 6, 0, 0, TAU); ctx.fill();
+  ctx.translate(0, bob);
+  // 竹杖（右手边，斜撑地面，杖头弯钩）
+  ctx.save();
+  ctx.translate(34, 0);
+  ctx.rotate(0.16 + Math.sin(t * 1.2) * 0.015);
+  ctx.strokeStyle = '#B8A050'; ctx.lineWidth = 5.2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-2, -84); ctx.stroke();
+  ctx.strokeStyle = 'rgba(60,52,20,0.8)'; ctx.lineWidth = 1.3;
+  for (let i = 1; i < 6; i++) {
+    ctx.beginPath(); ctx.moveTo(-3.4, -i * 14); ctx.lineTo(3, -i * 14 - 2); ctx.stroke();
+  }
+  ctx.strokeStyle = '#B8A050'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(-2, -84); ctx.quadraticCurveTo(4, -94, 12, -90); ctx.stroke();
+  ctx.restore();
+  // 长裙（深灰褐，补丁）
+  const rg = ctx.createLinearGradient(0, -46, 0, 0);
+  rg.addColorStop(0, '#7A7160'); rg.addColorStop(1, '#443F34');
+  ctx.fillStyle = rg;
+  ctx.beginPath();
+  ctx.moveTo(-16, -44); ctx.quadraticCurveTo(-25, -20, -27, 0);
+  ctx.lineTo(27, 0); ctx.quadraticCurveTo(25, -20, 16, -44);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(18,16,12,0.9)'; ctx.lineWidth = 1.6; ctx.stroke();
+  // 补丁
+  ctx.fillStyle = '#A08B62';
+  ctx.fillRect(-13, -26, 12, 11);
+  ctx.strokeStyle = 'rgba(40,34,20,0.7)'; ctx.lineWidth = 1;
+  ctx.strokeRect(-13, -26, 12, 11);
+  // 围裙
+  ctx.fillStyle = '#B0A48A';
+  ctx.beginPath();
+  ctx.moveTo(-9, -42); ctx.lineTo(9, -42); ctx.lineTo(12, -4); ctx.lineTo(-12, -4);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(40,36,24,0.6)'; ctx.lineWidth = 1; ctx.stroke();
+
+  /* ---- 佝偻的上身 + 头（整体前倾，以腰为轴旋转 0.42） ---- */
+  ctx.save();
+  ctx.translate(0, -44);
+  ctx.rotate(0.42);
+  ctx.translate(0, 44);
+  // 背（弧形隆起 —— 驼背）
+  ctx.fillStyle = '#8A8069';
+  ctx.beginPath();
+  ctx.moveTo(-14, -44);
+  ctx.quadraticCurveTo(-30, -62, -16, -80);   // 驼起的背
+  ctx.quadraticCurveTo(-2, -90, 10, -78);
+  ctx.quadraticCurveTo(18, -64, 14, -44);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(18,16,12,0.9)'; ctx.lineWidth = 1.5; ctx.stroke();
+  // 左臂（抬起抹泪）
+  ctx.strokeStyle = '#7E7562'; ctx.lineWidth = 7.5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-14, -70); ctx.quadraticCurveTo(-26, -58, -22, -46); ctx.stroke();
+  ctx.fillStyle = '#EBCFB2';
+  ctx.beginPath(); ctx.arc(-22, -44, 4, 0, TAU); ctx.fill();
+  // 右臂（伸向竹杖 —— 未旋转前的握点）
+  ctx.strokeStyle = '#6E6652'; ctx.lineWidth = 7.5;
+  ctx.beginPath(); ctx.moveTo(12, -66); ctx.quadraticCurveTo(24, -58, 30, -50); ctx.stroke();
+  // 头（前探、低垂）
+  ctx.save();
+  ctx.translate(6, -80);
+  ctx.rotate(-0.2);
+  // 头巾（灰蓝布）
+  ctx.fillStyle = '#4E5A66';
+  ctx.beginPath();
+  ctx.arc(0, -1, 16, Math.PI * 0.98, Math.PI * 2.02);
+  ctx.quadraticCurveTo(12, -12, 0, -10);
+  ctx.quadraticCurveTo(-12, -12, -15.6, -3);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(16,22,28,0.9)'; ctx.lineWidth = 1.4; ctx.stroke();
+  // 头巾结
+  ctx.strokeStyle = '#3E4A56'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(-13, -6); ctx.lineTo(-19, -10); ctx.stroke();
+  // 脸
+  ctx.fillStyle = '#E8CDAF';
+  ctx.beginPath(); ctx.ellipse(0, 2, 13.5, 14, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(60,42,26,0.95)'; ctx.lineWidth = 1.6; ctx.stroke();
+  // 白鬓发
+  ctx.strokeStyle = '#F2F2F2'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-13, -3); ctx.quadraticCurveTo(-16.4, 4, -13, 10);
+  ctx.moveTo(13, -3); ctx.quadraticCurveTo(16.4, 4, 13, 10);
+  ctx.stroke();
+  // 额纹（三道）
+  ctx.strokeStyle = 'rgba(126,92,58,0.85)'; ctx.lineWidth = 1.3;
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.moveTo(-7.4, -7.4 + i * 3.2); ctx.quadraticCurveTo(0, -9.4 + i * 3.2, 7.4, -7.4 + i * 3.2);
+    ctx.stroke();
+  }
+  // 眉（下垂愁眉）
+  ctx.strokeStyle = '#6A6A6A'; ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(-9.4, -3.6); ctx.quadraticCurveTo(-6.4, -1.2, -2.6, -2.4);
+  ctx.moveTo(9.4, -3.6); ctx.quadraticCurveTo(6.4, -1.2, 2.6, -2.4);
+  ctx.stroke();
+  // 眼（眯）
+  ctx.strokeStyle = '#3A2A1E'; ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(-8.4, 0.6); ctx.quadraticCurveTo(-5.4, -2.6, -2.4, 0.2);
+  ctx.moveTo(8.4, 0.6); ctx.quadraticCurveTo(5.4, -2.6, 2.4, 0.2);
+  ctx.stroke();
+  // 泪（两行，明显蓝白珠）
+  for (let i = 0; i < 2; i++) {
+    const ph = (t * 0.8 + i * 0.5) % 1;
+    ctx.fillStyle = `rgba(176,224,255,${0.95 * (1 - ph)})`;
+    ctx.beginPath();
+    ctx.ellipse(-5.4 + i * 10.8, 3.4 + ph * 13, 2.8, 4.6, 0, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(90,150,200,0.6)'; ctx.lineWidth = 0.9; ctx.stroke();
+  }
+  // 眼袋 + 鱼尾纹 + 法令纹
+  ctx.strokeStyle = 'rgba(126,92,58,0.85)'; ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(-8.8, 4.6); ctx.quadraticCurveTo(-5.4, 6.8, -2.4, 4.6);
+  ctx.moveTo(8.8, 4.6); ctx.quadraticCurveTo(5.4, 6.8, 2.4, 4.6);
+  ctx.moveTo(-5.6, 6.8); ctx.quadraticCurveTo(-8, 9.6, -6.2, 12);
+  ctx.moveTo(5.6, 6.8); ctx.quadraticCurveTo(8, 9.6, 6.2, 12);
+  ctx.moveTo(-11.6, 0.6); ctx.lineTo(-14, 1.6);
+  ctx.moveTo(-11.6, 2.6); ctx.lineTo(-14, 4);
+  ctx.moveTo(11.6, 0.6); ctx.lineTo(14, 1.6);
+  ctx.moveTo(11.6, 2.6); ctx.lineTo(14, 4);
+  ctx.stroke();
+  // 嘴（哭：张口下弯）
+  ctx.fillStyle = '#7A2A22';
+  ctx.beginPath(); ctx.ellipse(0, 10.4, 4.8, 3.4, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(40,20,16,0.9)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.restore();
+  ctx.restore();
+
+  // 右手（未旋转坐标：握住竹杖）—— 画在杖之上
+  ctx.save();
+  ctx.fillStyle = '#EBCFB2';
+  ctx.beginPath(); ctx.arc(30, -50, 5, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(70,50,28,0.85)'; ctx.lineWidth = 1.3; ctx.stroke();
+  ctx.strokeStyle = 'rgba(70,50,28,0.7)'; ctx.lineWidth = 1.1;
+  ctx.beginPath(); ctx.moveTo(26.4, -52); ctx.lineTo(33.6, -48); ctx.stroke();
+  ctx.restore();
+  ctx.restore();
+}
+
 function sceneOldWoman(ctx, t, prog) {
+  /* ---- 白虎岭 · 山道（黄昏阴冷） ---- */
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, '#1B232C');
   g.addColorStop(0.32, '#4A5660');
@@ -62,90 +259,199 @@ function sceneOldWoman(ctx, t, prog) {
   g.addColorStop(1, '#1C2220');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = 'rgba(44,52,58,0.85)';
+  // 远峰
+  ctx.fillStyle = 'rgba(46,56,64,0.8)';
   ctx.beginPath();
-  ctx.moveTo(0, 360);
-  ctx.quadraticCurveTo(220, 248, 460, 352);
-  ctx.quadraticCurveTo(700, 258, W, 360);
-  ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#232824';
-  ctx.fillRect(0, 470, W, H - 470);
-  ctx.fillStyle = '#3A403A';
-  ctx.fillRect(0, 470, W, 5);
-
-  ctx.save();
-  ctx.translate(0, -92);
-
-  // 老妇（中，拄杖哭问）
-  drawSkeletonWoman(ctx, 470, 470, t, 2.9, 'oldwoman');
-  ctx.strokeStyle = '#6A5A3A'; ctx.lineWidth = 8; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(518, 470); ctx.lineTo(526, 330); ctx.stroke();
-  // 泪（白点）
-  for (let i = 0; i < 2; i++) {
-    const ph = (t * 1.2 + i * 0.4) % 1;
-    ctx.fillStyle = `rgba(200,236,255,${0.8 * (1 - ph)})`;
-    ctx.beginPath(); ctx.arc(462 + i * 14, 384 + ph * 40, 3, 0, TAU); ctx.fill();
+  ctx.moveTo(-30, 420);
+  ctx.lineTo(130, 250); ctx.lineTo(240, 352);
+  ctx.lineTo(390, 228); ctx.lineTo(510, 356);
+  ctx.lineTo(660, 240); ctx.lineTo(790, 352);
+  ctx.lineTo(900, 236); ctx.lineTo(1054, 400);
+  ctx.lineTo(1054, 440); ctx.lineTo(-30, 440);
+  ctx.closePath(); ctx.fill();
+  // 冷雾
+  for (let i = 0; i < 3; i++) {
+    const ph = (t * 0.05 + i * 0.33) % 1;
+    ctx.fillStyle = `rgba(200,214,218,${0.12 - i * 0.02})`;
+    ctx.beginPath();
+    ctx.ellipse(170 + ph * 820, 330 + (i % 2) * 22, 150, 20, 0, 0, TAU);
+    ctx.fill();
   }
-  // 「还我女儿」气话泡
+  // 枯树（左上，山路旁）
   ctx.save();
-  ctx.translate(360, 250);
-  ctx.globalAlpha = 0.85;
-  oRR(ctx, -96, -30, 192, 54, 14, 'rgba(255,255,255,0.92)', INK, 2);
+  ctx.strokeStyle = '#4A443A'; ctx.lineWidth = 12; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(96, 424); ctx.quadraticCurveTo(84, 320, 104, 260); ctx.stroke();
+  ctx.strokeStyle = 'rgba(150,140,120,0.35)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(90, 420); ctx.quadraticCurveTo(80, 320, 100, 262); ctx.stroke();
+  ctx.lineWidth = 6;
   ctx.beginPath();
-  ctx.moveTo(40, 24); ctx.lineTo(58, 46); ctx.lineTo(20, 24);
-  ctx.closePath(); ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.fill();
-  ctx.fillStyle = '#2A2018';
-  ctx.font = `700 18px ${FONT}`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('还我女儿来！', 0, -4);
+  ctx.moveTo(100, 300); ctx.quadraticCurveTo(60, 272, 44, 236);
+  ctx.moveTo(102, 284); ctx.quadraticCurveTo(146, 258, 164, 226);
+  ctx.moveTo(104, 262); ctx.quadraticCurveTo(88, 232, 96, 208);
+  ctx.stroke();
   ctx.restore();
 
-  // 唐僧（右，愧疚合掌）
+  /* ---- 地面 ---- */
+  ctx.fillStyle = '#222A26';
+  ctx.fillRect(0, 424, W, H - 424);
+  ctx.fillStyle = '#333F38';
+  ctx.fillRect(0, 424, W, 5);
+  // 山路（浅灰石径，自左下通向老妇）
   ctx.save();
-  ctx.translate(690, 470); ctx.scale(2.5, 2.5);
+  ctx.beginPath();
+  ctx.moveTo(-20, 424);
+  ctx.quadraticCurveTo(180, 410, 360, 400);
+  ctx.quadraticCurveTo(520, 392, 700, 398);
+  ctx.lineTo(700, 424); ctx.quadraticCurveTo(340, 424, -20, 424);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(168,178,170,0.55)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(210,220,212,0.4)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.restore();
+  // 石阶横纹
+  ctx.strokeStyle = 'rgba(210,220,212,0.5)'; ctx.lineWidth = 2;
+  for (let i = 0; i < 12; i++) {
+    const px = 20 + i * 56;
+    const py = 406 + Math.sin(i * 0.7) * 8;
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + 34, py - 4); ctx.stroke();
+  }
+  // 脚印
+  ctx.fillStyle = 'rgba(20,24,20,0.4)';
+  for (let i = 0; i < 5; i++) {
+    ctx.beginPath();
+    ctx.ellipse(300 + i * 30, 410 - i * 2 + (i % 2) * 3, 6, 3, 0.2, 0, TAU);
+    ctx.fill();
+  }
+  // 枯草
+  ctx.strokeStyle = 'rgba(110,122,102,0.65)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+  for (let i = 0; i < 18; i++) {
+    const gx = 20 + i * 58 + (i % 3) * 10;
+    ctx.beginPath();
+    ctx.moveTo(gx, 426);
+    ctx.quadraticCurveTo(gx + 3, 416, gx + (i % 2 ? 8 : -6), 408 + (i % 3) * 3);
+    ctx.stroke();
+  }
+  // 上一回打翻的竹篮残片（路旁小细节）
+  ctx.save();
+  ctx.translate(150, 410);
+  // 破竹篮（半埋，编织纹 + 断提梁）
+  ctx.save();
+  ctx.rotate(-0.5);
+  ctx.scale(1.35, 1.35);
+  const bkg = ctx.createLinearGradient(0, -18, 0, 6);
+  bkg.addColorStop(0, '#C8A468'); bkg.addColorStop(1, '#8A6E40');
+  ctx.fillStyle = bkg;
+  ctx.beginPath();
+  ctx.moveTo(-20, -16); ctx.lineTo(20, -16); ctx.lineTo(15, 6); ctx.lineTo(-15, 6);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(44,30,12,0.9)'; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.strokeStyle = 'rgba(70,50,24,0.7)'; ctx.lineWidth = 1.1;
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath(); ctx.moveTo(-18 + i, -11 + i * 6); ctx.lineTo(18 - i, -11 + i * 6); ctx.stroke();
+  }
+  for (let i = 0; i < 4; i++) {
+    ctx.beginPath(); ctx.moveTo(-13 + i * 9, -16); ctx.lineTo(-11 + i * 9, 6); ctx.stroke();
+  }
+  // 断提梁
+  ctx.strokeStyle = '#8A6A3A'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(0, -16, 18, Math.PI * 1.02, Math.PI * 1.42); ctx.stroke();
+  ctx.restore();
+  // 撒出的米粒
+  ctx.fillStyle = '#F6EBC4';
+  for (let i = 0; i < 7; i++) {
+    ctx.beginPath();
+    ctx.ellipse(20 + (i % 4) * 8, -2 + (i % 3) * 4, 2.6, 1.5, i, 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+  namePlate24(ctx, 152, 356, '打翻的竹篮', 'SPILLED BASKET', 12);
+
+  /* ---- 妖气（老妇脚下青绿，淡） ---- */
+  for (let i = 0; i < 4; i++) {
+    const ph = (t * 0.42 + i * 0.22) % 1;
+    ctx.strokeStyle = `rgba(140,235,170,${0.26 * (1 - ph)})`;
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(398 + i * 9, 420 - ph * 66);
+    ctx.quadraticCurveTo(370 - ph * 26, 386 - ph * 84, 366 - ph * 46, 340 - ph * 92);
+    ctx.stroke();
+  }
+  // 身后白骨虚影（伏笔）
+  ctx.save();
+  ctx.globalAlpha = 0.2 + Math.sin(t * 1.6) * 0.05;
+  drawBoneSpirit(ctx, 432, 424, t, 1.3, 1);
+  ctx.restore();
+
+  /* ---- 老妇（中，拄竹杖哭上山） ---- */
+  drawOldWoman(ctx, 430, 424, t, 2.0);
+  namePlate24(ctx, 430, 206, '老妇 · 白骨精二变', 'OLD WOMAN (2ND GUISE)', 12);
+  bubble24(ctx, 566, 234, getLang() === 'zh'
+    ? ['我的女儿啊——', '你说去送斋，', '怎么不见回来？']
+    : ['O my daughter —', 'you went to offer rice,', 'why have you not come home?'], 448);
+
+  /* ---- 悟空（左，火眼金睛看破） ---- */
+  ctx.save();
+  ctx.translate(232, 424);
+  ctx.scale(1.95, 1.95);
+  const pm = pose({ animT: t, onGround: true, attackT: 0.4, forceAng: -1 });
+  pm.form = { armor: true, staff: true, cloud: false };
+  drawMonkeyBody(ctx, pm, t);
+  ctx.restore();
+  for (const [ex, ey] of [[250, 348], [268, 348]]) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const eg = ctx.createRadialGradient(ex, ey, 1, ex, ey, 12);
+    eg.addColorStop(0, 'rgba(255,252,214,0.95)');
+    eg.addColorStop(0.45, 'rgba(255,220,110,0.75)');
+    eg.addColorStop(1, 'rgba(255,190,60,0)');
+    ctx.fillStyle = eg;
+    ctx.beginPath(); ctx.arc(ex, ey, 12, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+  namePlate24(ctx, 232, 302, '孙悟空', 'SUN WUKONG', 13);
+  bubble24(ctx, 176, 218, getLang() === 'zh'
+    ? ['师父，这也是那妖精', '变的！莫要信她！']
+    : ['Master, this too is the', 'demon in disguise!'], 224);
+
+  /* ---- 唐僧（右，满心愧悔） ---- */
+  ctx.save();
+  ctx.translate(660, 424);
+  ctx.scale(1.85, 1.85);
   const pt = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
-  pt.hero = { body: 'tangseng' };
+  pt.hero = { body: 'tangseng' }; pt.blink = 0;
   ctx.scale(-1, 1);
   drawHeroBody(ctx, pt, t);
   ctx.restore();
-  // 唐僧身上的愧色光（冷）
-  ctx.save();
-  ctx.globalAlpha = 0.4;
-  ctx.fillStyle = '#8AB4E8';
-  ctx.beginPath(); ctx.ellipse(690, 470, 40, 8, 0, 0, TAU); ctx.fill();
-  ctx.restore();
+  namePlate24(ctx, 660, 302, '唐僧', 'TANG MONK', 13);
 
-  // 悟空（左，举棒戒备，眼金光）
+  /* ---- 沙僧 ---- */
   ctx.save();
-  ctx.translate(240, 470); ctx.scale(2.4, 2.4);
-  const pm = pose({ animT: t, onGround: true, attackT: 0.4, forceAng: -1 });
-  pm.form = { armor: true, staff: true, cloud: true };
-  drawMonkeyBody(ctx, pm, t);
+  ctx.translate(748, 424);
+  ctx.scale(1.72, 1.72);
+  const ps = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
+  ps.hero = { body: 'sha' }; ps.blink = 0;
+  drawHeroBody(ctx, ps, t);
   ctx.restore();
-  ctx.save();
-  ctx.globalAlpha = 0.7 + Math.sin(t * 3.1) * 0.2;
-  const eg = ctx.createRadialGradient(266, 386, 2, 266, 386, 42);
-  eg.addColorStop(0, 'rgba(255,236,140,0.9)');
-  eg.addColorStop(1, 'rgba(255,200,80,0)');
-  ctx.fillStyle = eg;
-  ctx.beginPath(); ctx.arc(266, 386, 42, 0, TAU); ctx.fill();
-  ctx.restore();
+  namePlate24(ctx, 748, 308, '沙僧', 'SHA MONK', 13);
 
-  // 八戒（最右，假意安慰，心口不一）
+  /* ---- 八戒（最右，埋怨） ---- */
   ctx.save();
-  ctx.translate(880, 470); ctx.scale(2.2, 2.2);
+  ctx.translate(858, 424);
+  ctx.scale(1.75, 1.75);
   const pb = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
-  pb.hero = { body: 'bajie' };
-  pb.noSword = true;
+  pb.hero = { body: 'bajie' }; pb.noSword = true; pb.blink = 0;
   drawHeroBody(ctx, pb, t);
   ctx.restore();
+  namePlate24(ctx, 858, 308, '猪八戒', 'BAJIE', 13);
+  bubble24(ctx, 916, 232, getLang() === 'zh'
+    ? ['师父你看，', '师兄又打杀了', '人家的娘！']
+    : ['Master! Our brother has', 'killed the poor woman\'s', 'mother too!'], 862);
 
-  ctx.restore();
-
+  /* ---- 浮尘 ---- */
   for (let i = 0; i < 14; i++) {
-    const px = ((i * 157 + t * (38 + (i % 4) * 16)) % (W + 60)) - 30;
-    const py = 140 + ((i * 79 + t * 20) % 250);
-    ctx.fillStyle = `rgba(232,236,224,${0.14 + (i % 3) * 0.05})`;
+    const px = ((i * 163 + t * (32 + (i % 4) * 12)) % (W + 60)) - 30;
+    const py = 190 + ((i * 83 + t * 16) % 200);
+    ctx.fillStyle = `rgba(236,240,228,${0.12 + (i % 3) * 0.05})`;
     ctx.beginPath(); ctx.arc(px, py, 1.8 + (i % 3), 0, TAU); ctx.fill();
   }
 }
