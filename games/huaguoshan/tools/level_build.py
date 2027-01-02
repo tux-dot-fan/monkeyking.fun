@@ -4868,6 +4868,35 @@ def build_l68():
 # ---------------------------------------------------------------------------
 #  可变大关地形生成器（第62回以后：每关地形由 seed 决定，避免"所有大关一张图"）
 # ---------------------------------------------------------------------------
+def _swarm_caster_spot(L, seg, h, k=2):
+    """给术士型小妖找站得住的格子：草地顶、头顶空、别跟别的怪重叠。返回最多 k 个。"""
+    x0, x1 = seg
+    out = []
+    step = 13
+    xs = list(range(x0 + 10, x1 - 10))
+    # 从段中间往两边找，尽量别贴着涧口
+    mid = (x0 + x1) // 2
+    xs.sort(key=lambda v: abs(v - mid))
+    for x in xs:
+        if len(out) >= k:
+            break
+        if L.grid[h][x] != 'G' or L.grid[h - 1][x] != ' ':
+            continue
+        busy = False
+        for e in L.ents:
+            if e['type'] in ('walker', 'crate', 'mover', 'checkpoint', 'npc', 'sign', 'goal', 'player') and abs(e['x'] - x) < 2:
+                busy = True
+                break
+        for ox, _ in out:
+            if abs(ox - x) < step:
+                busy = True
+                break
+        if busy:
+            continue
+        out.append((x, h - 1))
+    return out
+
+
 def _big_varied(L, width, seed, goal_x, sign_zh, sign_en, npc_zh, npc_en, tsign_zh, tsign_en):
     """按 seed 生成一条与其它关卡不同的地形（六种母题随机组合）：
        · 三段高低不同的地面 + 两道 2~3 格涧
@@ -4994,6 +5023,13 @@ def _big_varied(L, width, seed, goal_x, sign_zh, sign_en, npc_zh, npc_en, tsign_
     _swarm(s1, h0, 1)
     _swarm(s2, h1, 1)
     _swarm(s3, h3, 1)
+
+    # 术士小妖（会放光波的原地怪）：只在中后期大关出现，每关 2~3 个
+    if seed >= 69:
+        cands = _swarm_caster_spot(L, s1, h0, 1) + _swarm_caster_spot(L, s2, h1, 2) + _swarm_caster_spot(L, s3, h3, 2)
+        want = 2 + (seed % 2)
+        for sp in cands[:want]:
+            L.ent('walker', sp[0], sp[1], ranged=True)
 
     # 涧上方的落脚平台（涧 3 格时才放）
     if w1 == 3:

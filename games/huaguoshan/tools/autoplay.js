@@ -44,7 +44,14 @@
     }
     let enemy = null, edx = 1e9;
     for (const e of w.entities) {
-      if (e.dead || (e.kind !== 'walker' && e.kind !== 'flyer')) continue;
+      if (e.dead) continue;
+      if (e.kind === 'bolt') {
+        // 飞来的妖术光波：进入挥棒距离就打掉（打不掉就跳过去/硬吃）
+        const bdx = (e.x + e.w / 2) - cx;
+        if (Math.abs(bdx) < 76 && Math.abs((e.y + e.h / 2) - (pl.y + pl.h / 2)) < 46) { enemy = e; edx = Math.abs(bdx); }
+        continue;
+      }
+      if (e.kind !== 'walker' && e.kind !== 'flyer') continue;
       const dx = (e.x + e.w / 2) - cx, dy = (e.y + e.h / 2) - (pl.y + pl.h / 2);
       if (dx > 0 && dx < 84 && Math.abs(dy) < 36 && dx < edx) { enemy = e; edx = dx; }
     }

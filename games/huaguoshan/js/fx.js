@@ -142,6 +142,17 @@ export function fxKill(w, x, y, color = '#FFF3B0') {
   fxStar(w, x, y, { color, n: 10, speed: 200, size: 4, gravity: 420, life: 0.5 });
 }
 
+/* ---------- 唐僧/观音：佛光气波（向前推进的月牙光波） ---------- */
+export function fxWave(w, x, y, o = {}) {
+  const f = ensureFx(w);
+  f.list.push({
+    type: 'wave', x, y, t: 0, life: o.life || 0.34,
+    facing: o.facing || 1, color: o.color || '#FFF3C0',
+    hgt: o.h || 52, sp: o.speed || 300, w: o.w || 26,
+  });
+  if (f.list.length > 160) f.list.shift();
+}
+
 /* ---------- 筋斗云：起跳大特效 ---------- */
 export function fxCloudJump(w, x, y, kind = 'cloud') {
   const C = kind === 'cloud' ? '#FFFFFF' : kind === 'kasaya' ? '#FFE066' : kind === 'water' ? '#9BE7FF' : '#CFE9FF';
@@ -191,6 +202,7 @@ export function updateFx(w, dt) {
     const p = f.list[i];
     if (p.delay > 0) { p.delay -= dt; continue; }
     p.t += dt;
+    if (p.type === 'wave') p.x += p.facing * p.sp * dt;
     if (p.type === 'spark') {
       p.vy += (p.gravity || 0) * dt;
       const d = Math.exp(-(p.drag || 0) * dt);
@@ -210,8 +222,11 @@ export function drawFx(ctx, w, t) {
   const cam = w.cam.x;
   ctx.save();
   // 两趟：光柱/光爆画在底层，冲击环与星屑画在它们之上（否则环会被闪光糊成白团）
-  const order = f.list.filter((q) => q.delay <= 0 && (q.type === 'pillar' || q.type === 'flash'))
-    .concat(f.list.filter((q) => q.delay <= 0 && q.type !== 'pillar' && q.type !== 'flash'));
+  // 注意：delay 只有部分特效有字段（spark/slash/wave 没有），必须按「!(delay > 0)」过滤，
+  // 否则 undefined <= 0 === false 会让星屑 / 弧光 / 光波永远画不出来。
+  const ready = f.list.filter((q) => !(q.delay > 0));
+  const order = ready.filter((q) => q.type === 'pillar' || q.type === 'flash')
+    .concat(ready.filter((q) => q.type !== 'pillar' && q.type !== 'flash'));
   for (const p of order) {
     const k = Math.min(1, p.t / p.life);
     if (p.type === 'ring') {
@@ -291,6 +306,33 @@ export function drawFx(ctx, w, t) {
         ctx.closePath();
         ctx.fill();
       }
+    } else if (p.type === 'wave') {
+      const e = 1 - Math.pow(1 - k, 2);
+      const cx = p.x - cam, cy = p.y;
+      const ww = p.w * (0.55 + e * 1.0);
+      const hh = p.hgt * (0.72 + e * 0.55);
+      const a = Math.pow(1 - k, 0.8);
+      ctx.globalCompositeOperation = 'lighter';
+      // 外晕
+      ctx.globalAlpha = a * 0.35;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, ww * 1.5, hh * 1.25, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // 月牙主体
+      ctx.globalAlpha = a * 0.92;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, ww, hh, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx - p.facing * ww * 0.95, cy, ww * 0.78, hh * 0.84, 0, 0, Math.PI * 2);
+      ctx.fill('evenodd');
+      // 白芯
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.globalAlpha = a;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, ww * 0.92, hh * 0.9, 0, p.facing > 0 ? -1.15 : Math.PI - 1.15, p.facing > 0 ? 1.15 : Math.PI + 1.15);
+      ctx.stroke();
+      ctx.globalCompositeOperation = 'source-over';
     } else if (p.type === 'slash') {
       // 挥棒弧光：外发光 + 主弧 + 白芯，弧线随进度拉长并变淡
       const cx0 = (p.hero ? p.hero.x + p.hero.w / 2 : p.x) - cam;

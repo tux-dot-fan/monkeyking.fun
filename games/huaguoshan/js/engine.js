@@ -257,6 +257,35 @@ export class AudioEngine {
         A.noise({ type: 'bandpass', f0: 1800, f1: 420, dur: 0.16, vol: 0.16, q: 0.8 });
         A.tone({ type: 'square', f0: 180, f1: 90, dur: 0.1, vol: 0.06, lp: 900 });
         break;
+      case 'swing_bell':
+        A.tone({ type: 'sine', f0: 1180, dur: 0.42, vol: 0.15 });
+        A.tone({ type: 'sine', f0: 1760, dur: 0.22, vol: 0.09, at: 0.02 });
+        A.noise({ type: 'bandpass', f0: 620, f1: 320, dur: 0.1, vol: 0.09, q: 0.7 });
+        break;
+      case 'swing_rake':
+        A.noise({ type: 'bandpass', f0: 700, f1: 180, dur: 0.2, vol: 0.22, q: 0.9 });
+        A.tone({ type: 'sawtooth', f0: 120, f1: 58, dur: 0.16, vol: 0.1, lp: 700 });
+        break;
+      case 'swing_spade':
+        A.noise({ type: 'bandpass', f0: 1300, f1: 320, dur: 0.16, vol: 0.15, q: 0.6 });
+        A.tone({ type: 'sine', f0: 330, f1: 170, dur: 0.2, vol: 0.12 });
+        break;
+      case 'swing_sword':
+        A.noise({ type: 'highpass', f0: 2400, f1: 5200, dur: 0.09, vol: 0.17 });
+        A.tone({ type: 'triangle', f0: 900, f1: 1800, dur: 0.12, vol: 0.1 });
+        break;
+      case 'cast':
+        A.tone({ type: 'sine', f0: 420, f1: 900, dur: 0.22, vol: 0.13 });
+        A.noise({ type: 'bandpass', f0: 1800, f1: 600, dur: 0.2, vol: 0.08, q: 1.2 });
+        break;
+      case 'wave':
+        A.noise({ type: 'bandpass', f0: 520, f1: 1500, dur: 0.18, vol: 0.14, q: 1.1 });
+        A.tone({ type: 'triangle', f0: 300, f1: 520, dur: 0.16, vol: 0.1 });
+        break;
+      case 'parry':
+        A.tone({ type: 'sine', f0: 1320, dur: 0.16, vol: 0.16 });
+        A.noise({ type: 'highpass', f0: 3600, f1: 6000, dur: 0.08, vol: 0.12 });
+        break;
       case 'hit':
         A.noise({ type: 'bandpass', f0: 900, f1: 200, dur: 0.14, vol: 0.24, q: 0.7 });
         A.tone({ type: 'square', f0: 420, f1: 130, dur: 0.12, vol: 0.12, lp: 1400 });

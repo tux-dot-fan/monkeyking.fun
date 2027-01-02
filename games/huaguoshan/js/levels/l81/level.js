@@ -415,6 +415,24 @@ export const LEVEL = {
    "y": 8
   },
   {
+   "type": "walker",
+   "x": 61,
+   "y": 12,
+   "ranged": true
+  },
+  {
+   "type": "walker",
+   "x": 117,
+   "y": 12,
+   "ranged": true
+  },
+  {
+   "type": "walker",
+   "x": 134,
+   "y": 12,
+   "ranged": true
+  },
+  {
    "type": "checkpoint",
    "x": 36,
    "y": 13

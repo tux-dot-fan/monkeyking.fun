@@ -4,7 +4,7 @@
 import { CFG } from './config.js';
 import { clamp, approach, rand, aabb, hash, lerp } from './engine.js';
 import { getHero, heroParams } from './heroes.js';
-import { fxRing, fxStar, fxCloudJump, fxComboHit, fxSlash } from './fx.js';
+import { fxRing, fxStar, fxCloudJump, fxComboHit, fxSlash, fxWave } from './fx.js';
 
 const T = CFG.TILE;
 
@@ -238,7 +238,7 @@ export class Player {
         if (this.airKind === 'cloud') {
           this.cloudT = 0.46;
           this.flipT = 0.44;
-          if (w.game.bark) w.game.bark('hero_cloud', 0.9);
+          if (w.game.bark) w.game.bark(this.hero.id === 'wukong' ? 'hero_cloud' : ('hk_' + this.hero.id + '_cloud'), 0.9);
           w.particles.burst(this.x + this.w / 2, this.y + this.h - 2, 11, {
             color: ['#FFFFFF', '#E8F6FF', '#CFE9F7'], spMax: 130, life: 0.5, size: 6, gravity: 40,
           });
@@ -314,7 +314,14 @@ export class Player {
       this.attackCd = this.hasStaff ? P.ATTACK_CD : P.PUNCH_CD;
       this.attackHit.clear();
       a.sfx(this.hero.id === 'wukong' && !this.hasStaff ? 'punch' : P.ATTACK_SFX);
-      if (w.game.bark) w.game.bark(this.hasStaff ? 'hero_attack' : 'hero_punch', 0.75);
+      if (w.game.bark) w.game.bark(this.hero.id === 'wukong' ? (this.hasStaff ? 'hero_attack' : 'hero_punch') : ('hk_' + this.hero.id + '_atk'), 0.75);
+      if (P.SPELL) {
+        // 唐僧（九环锡杖）/观音（净瓶）：近身之外再推出一道佛光气波
+        fxWave(w, this.x + this.w / 2 + this.facing * 18, this.y + this.h * 0.52, {
+          facing: this.facing, color: P.ATTACK_FX || '#FFF3C0', h: this.h + 22, speed: 320, w: 26,
+        });
+        a.sfx('wave');
+      }
       fxSlash(w, this.x + this.w / 2, this.y + this.h, {
         hero: this, facing: this.facing, big: this.combo >= 2,
         color: (P.ATTACK_FX) || '#FFE58A', r: this.hasStaff ? 58 : 40, width: this.hasStaff ? 11 : 7,
@@ -340,6 +347,13 @@ export class Player {
               fxStar(w, e.x + e.w / 2, e.y + e.h / 2, { color: '#FFE066', n: 12, speed: 190, size: 4.2, gravity: -60, life: 0.6 });
               w.score += 50;
             }
+          } else if (e.kind === 'bolt' && !this.attackHit.has(e) && aabb(box, e)) {
+            this.attackHit.add(e);
+            e.parry(w);
+            this.hitFlash = 0.12;
+            a.sfx('parry');
+            fxRing(w, e.x + e.w / 2, e.y + e.h / 2, { color: '#E6D4FF', r0: 6, r1: 70, life: 0.34, width: 5 });
+            fxStar(w, e.x + e.w / 2, e.y + e.h / 2, { color: '#D9C2FF', n: 8, speed: 150, size: 3.6, gravity: 120, life: 0.42 });
           } else if (e.kind === 'crate' && !this.attackHit.has(e) && aabb(box, e)) {
             this.attackHit.add(e);
             e.break(w);
@@ -353,6 +367,10 @@ export class Player {
     if (this.invuln <= 0) {
       for (const e of w.entities) {
         if (e.dead) continue;
+        if (e.kind === 'bolt') {
+          if (aabb(this, e)) { e.dead = true; w.damagePlayer(1, e.x + e.w / 2, 'bolt'); }
+          continue;
+        }
         if (e.kind !== 'walker' && e.kind !== 'flyer') continue;
         if (!aabb(this, e)) continue;
         const feet = this.y + this.h;
@@ -384,9 +402,12 @@ export class Player {
    小妖（地面巡逻）
    ============================================================ */
 export class Walker {
-  constructor(world, tx, ty) {
+  constructor(world, tx, ty, opts) {
     const B = CFG.ENEMY_BOX;
     this.kind = 'walker';
+    // 术士型小妖（def.ranged）：原地施法、不巡逻，隔几秒发一道光波
+    this.ranged = !!(opts && opts.ranged);
+    this.castT = this.ranged ? rand(0.8, 2.0) : 0;
     this.w = B.W;
     this.h = B.H;
     this.x = (tx + 0.5) * T - this.w / 2;
@@ -405,6 +426,27 @@ export class Walker {
   update(dt, w) {
     this.animT += dt;
     this.vy = Math.min(this.vy + CFG.GRAVITY * dt, CFG.MAX_FALL);
+    if (this.ranged) {
+      // 原地施法：面向主角，攒够时间就放光波（只在同一层、视线内、且不贴脸时）
+      const p = w.player;
+      const dxp = p ? (p.x - this.x) : 0;
+      if (Math.abs(dxp) > 50) this.dir = dxp > 0 ? 1 : -1;
+      this.vx = 0;
+      w.moveX(this, 0);
+      w.moveY(this, this.vy * dt);
+      if (this.onGround) this.vy = 0;
+      this.castT -= dt;
+      if (this.castT <= 0) {
+        this.castT = rand(2.3, 3.2);
+        if (p && Math.abs(dxp) < 430 && Math.abs((p.y + p.h) - (this.y + this.h)) < 110) {
+          this.castFx = 0.35;
+          w.entities.push(new Bolt(w, this.x + this.w / 2 + this.dir * 10, this.y + this.h * 0.42, this.dir));
+          w.game.audio.sfx('cast');
+        }
+      }
+      if (this.castFx > 0) this.castFx -= dt;
+      return;
+    }
     this.vx = this.dir * CFG.ENEMY_PATROL;
 
     w.moveX(this, this.vx * dt);
@@ -681,5 +723,49 @@ export class Mover {
     this.dy = ny - this.y;
     this.x = nx;
     this.y = ny;
+  }
+}
+
+/* ============================================================
+   妖术光波（术士型小妖放出；可跳过、可被主角的棒子打散）
+   ============================================================ */
+export class Bolt {
+  constructor(world, cx, cy, dir) {
+    this.kind = 'bolt';
+    this.w = 26; this.h = 18;
+    this.x = cx - this.w / 2;
+    this.y = cy - this.h / 2;
+    this.vx = dir * 165;
+    this.vy = 0;
+    this.dir = dir;
+    this.t = 0;
+    this.life = 5.2;
+    this.dead = false;
+    this.deathT = 0;
+    this.parried = false;
+  }
+
+  update(dt, w) {
+    this.t += dt;
+    if (this.dead) { this.deathT += dt; return; }
+    this.x += this.vx * dt;
+    if (this.t > this.life) this.dead = true;
+    // 撞墙 / 撞地消散
+    const cx = this.x + this.w / 2, cy = this.y + this.h / 2;
+    if (w.isSolid(Math.floor(cx / T), Math.floor(cy / T))) this.dead = true;
+    if (w.particles && Math.random() < 0.35) {
+      w.particles.add({
+        x: cx - this.dir * 6, y: cy + rand(-4, 4), vx: -this.dir * rand(20, 70), vy: rand(-26, 26),
+        life: 0.24, size: rand(1.6, 3), color: '#C9A6FF', gravity: 0, drag: 2.2,
+      });
+    }
+  }
+
+  parry(w) {
+    if (this.dead) return;
+    this.dead = true;
+    this.parried = true;
+    w.score += 30;
+    w.popup(this.x + this.w / 2, this.y - 6, '+30', '#E6D4FF');
   }
 }

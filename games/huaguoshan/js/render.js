@@ -7,7 +7,8 @@ import { CFG } from './config.js';
 import { clamp } from './engine.js';
 import { T as tr, getLang } from './i18n.js';
 import { LEVELS, INTROS, OUTROS, THEMES } from './levels/index.js';
-export { drawPopups } from './art/entities.js';
+import { drawBolt, drawCasterOrb } from './art/entities.js';
+export { drawPopups, drawBolt, drawCasterOrb } from './art/entities.js';
 
 const W = CFG.W;
 const H = CFG.H;
@@ -52,6 +53,12 @@ export function drawDecos(ctx, world, t) {
 }
 export function drawEntities(ctx, world, t) {
   themeOf(world.theme).drawEntities(ctx, world, t);
+  // 题材无关的通用实体：妖术光波弹 / 术士法珠（各关美术的 switch 里不认识这两个）
+  const cam = world.cam.x;
+  for (const e of world.entities) {
+    if (e.kind === 'bolt') { if (e.x + e.w > cam - 80 && e.x < cam + CFG.W + 80) drawBolt(ctx, e, t, cam); }
+    else if (e.kind === 'walker' && e.ranged) drawCasterOrb(ctx, e, t, cam);
+  }
 }
 export function drawUnderwaterFx(ctx, world, t) {
   const th = themeOf(world.theme);

@@ -839,3 +839,68 @@ function drawPopups(ctx, world) {
 
 
 export { drawPlayer, drawWalker, drawFlyer, drawPeach, drawJade, drawHeartPickup, drawCrate, drawCheckpoint, drawSign, drawGoal, drawMover, drawNpc, drawPopups };
+
+/* ---------- 妖术光波（术士型小妖放出的弹）与术士法珠 ---------- */
+export function drawBolt(ctx, e, t, cam) {
+  const cx = e.x + e.w / 2 - cam, cy = e.y + e.h / 2;
+  const pulse = 0.8 + Math.sin(t * 14 + e.x * 0.05) * 0.2;
+  const k = e.dead ? Math.max(0, 1 - e.deathT / 0.22) : 1;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  // 外晕（更大更亮，保证一眼看出是法术弹）
+  const rr0 = 34 * pulse * k;
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rr0);
+  g.addColorStop(0, 'rgba(255,255,255,0.98)');
+  g.addColorStop(0.28, 'rgba(214,170,255,0.92)');
+  g.addColorStop(0.62, 'rgba(148,96,236,0.55)');
+  g.addColorStop(1, 'rgba(96,54,190,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(cx, cy, rr0, 0, Math.PI * 2); ctx.fill();
+  // 拖尾（往运动方向的反侧拉长，两层）
+  ctx.globalAlpha = 0.62 * k;
+  ctx.fillStyle = '#B69BFF';
+  ctx.beginPath(); ctx.ellipse(cx - e.dir * 22, cy, 26, 8, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 0.35 * k;
+  ctx.beginPath(); ctx.ellipse(cx - e.dir * 38, cy, 24, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+  // 白芯 + 描边
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = k;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath(); ctx.arc(cx, cy, 8.4 * pulse, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(64,28,120,0.85)';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.arc(cx, cy, 8.4 * pulse, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+}
+
+export function drawCasterOrb(ctx, e, t, cam) {
+  if (!e.ranged) return;
+  const bx = e.x + e.w / 2 - cam;
+  const by = e.y + e.h * 0.42;
+  const pulse = 0.75 + Math.sin(t * 6 + e.x) * 0.25;
+  ctx.save();
+  // 身上的紫气光环：一眼看出「这只是会施法的」
+  ctx.globalCompositeOperation = 'lighter';
+  const g0 = ctx.createRadialGradient(bx, by, 2, bx, by, 34);
+  g0.addColorStop(0, 'rgba(214,168,255,0.55)');
+  g0.addColorStop(0.55, 'rgba(158,102,240,0.32)');
+  g0.addColorStop(1, 'rgba(120,70,210,0)');
+  ctx.fillStyle = g0;
+  ctx.beginPath(); ctx.arc(bx, by, 34, 0, Math.PI * 2); ctx.fill();
+  // 头顶法珠
+  const ox = bx + e.dir * 8, oy = e.y - 13 + Math.sin(t * 3.2 + e.x) * 2.5;
+  const g = ctx.createRadialGradient(ox, oy, 0, ox, oy, 16 * pulse);
+  g.addColorStop(0, 'rgba(255,255,255,0.95)');
+  g.addColorStop(0.42, 'rgba(198,150,255,0.85)');
+  g.addColorStop(1, 'rgba(140,90,220,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(ox, oy, 16 * pulse, 0, Math.PI * 2); ctx.fill();
+  // 环绕的小火星
+  ctx.fillStyle = 'rgba(240,225,255,0.9)';
+  for (let i = 0; i < 3; i++) {
+    const a = t * 2.2 + i * 2.09;
+    ctx.globalAlpha = 0.55 + 0.35 * Math.sin(a * 2);
+    ctx.beginPath(); ctx.arc(ox + Math.cos(a) * 11, oy + Math.sin(a) * 5, 1.7, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}

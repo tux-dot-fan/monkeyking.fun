@@ -78,7 +78,7 @@ export class World {
 
   spawn(def) {
     switch (def.type) {
-      case 'walker': return new E.Walker(this, def.x, def.y);
+      case 'walker': return new E.Walker(this, def.x, def.y, def);
       case 'flyer': return new E.Flyer(this, def.x, def.y);
       case 'peach': return new E.Pickup(this, def.x, def.y, 'peach');
       case 'jade': return new E.Pickup(this, def.x, def.y, 'jade');
