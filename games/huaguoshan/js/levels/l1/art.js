@@ -978,193 +978,306 @@ function drawFourLandsScene(ctx, t, prog) {
 }
 
 function drawHuaguoScene(ctx, t, prog) {
-  // 天
-  const sky = ctx.createLinearGradient(0, 0, 0, 300);
-  sky.addColorStop(0, '#3E86C4');
-  sky.addColorStop(0.5, '#8FC6E6');
-  sky.addColorStop(1, '#FCE2B8');
+  /* ---- 天 ---- */
+  const sky = ctx.createLinearGradient(0, 0, 0, 360);
+  sky.addColorStop(0, '#2E6FBE');
+  sky.addColorStop(0.42, '#7FC0E6');
+  sky.addColorStop(0.78, '#F7DDB4');
+  sky.addColorStop(1, '#FFE9C0');
   ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, W, 340);
+  ctx.fillRect(0, 0, W, 360);
+
   // 朝阳
-  const sx = 806, sy = 108;
-  const sg = ctx.createRadialGradient(sx, sy, 6, sx, sy, 190);
-  sg.addColorStop(0, 'rgba(255,250,220,0.98)');
-  sg.addColorStop(0.3, 'rgba(255,228,150,0.5)');
-  sg.addColorStop(1, 'rgba(255,228,150,0)');
+  const sx = 806, sy = 112;
+  const sg = ctx.createRadialGradient(sx, sy, 6, sx, sy, 210);
+  sg.addColorStop(0, 'rgba(255,252,232,1)');
+  sg.addColorStop(0.22, 'rgba(255,232,168,0.55)');
+  sg.addColorStop(1, 'rgba(255,226,150,0)');
   ctx.fillStyle = sg;
-  ctx.beginPath();
-  ctx.arc(sx, sy, 190, 0, TAU);
-  ctx.fill();
-  oCircle(ctx, sx, sy, 28, '#FFF8E0', null);
-  // 云
-  for (let i = 0; i < 7; i++) {
-    const cx = ((i * 190 + t * 8) % (W + 320)) - 160;
-    drawCloud(ctx, cx, 70 + (i % 3) * 52, 0.7 + (i % 2) * 0.35, 0.66);
+  ctx.beginPath(); ctx.arc(sx, sy, 210, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(sx, sy, 30, 0, TAU);
+  ctx.fillStyle = '#FFF9E4'; ctx.fill();
+
+  // 云（分层，远小近大）
+  for (let i = 0; i < 8; i++) {
+    const cx = ((i * 197 + t * 7) % (W + 340)) - 170;
+    drawCloud(ctx, cx, 62 + (i % 4) * 44, i % 2 ? 0.62 : 0.92, i % 3 === 0 ? 0.78 : 0.6);
   }
-  // 远山（十洲之祖脉）
-  ridge(ctx, 30, 348, 150, '#6E9CB6', 1.1, 0.0048, 0.55);
-  ridge(ctx, -40, 356, 110, '#5D8E86', 3.3, 0.0066, 0.6);
-  // 海
-  const wg = ctx.createLinearGradient(0, 336, 0, H);
-  wg.addColorStop(0, '#4BACC8');
-  wg.addColorStop(0.45, '#1E6E92');
-  wg.addColorStop(1, '#0A3350');
-  ctx.fillStyle = wg;
-  ctx.fillRect(0, 336, W, H - 336);
-  for (let k = 0; k < 5; k++) {
-    ctx.strokeStyle = `rgba(214,246,255,${0.18 - k * 0.025})`;
-    ctx.lineWidth = 2;
+  // 飞鸟
+  ctx.strokeStyle = 'rgba(40,60,90,0.42)'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+  for (let i = 0; i < 6; i++) {
+    const bx2 = ((i * 168 + t * 24) % (W + 200)) - 100;
+    const by2 = 120 + (i % 3) * 34 + Math.sin(t * 0.9 + i) * 6;
+    const flap = Math.sin(t * 6 + i * 1.3) * 3.4;
     ctx.beginPath();
-    for (let x = 0; x <= W; x += 18) {
-      const y = 352 + k * 26 + Math.sin((x + t * 46) * 0.02 + k) * 4;
+    ctx.moveTo(bx2 - 7, by2 + flap);
+    ctx.quadraticCurveTo(bx2 - 2.4, by2 - 3.4, bx2, by2);
+    ctx.quadraticCurveTo(bx2 + 2.4, by2 - 3.4, bx2 + 7, by2 + flap);
+    ctx.stroke();
+  }
+
+  // 远岛与远山（空气透视）
+  ridge(ctx, 20, 350, 132, '#7FA9C6', 1.1, 0.0046, 0.52);
+  ridge(ctx, -30, 358, 96, '#5E8E8C', 3.3, 0.0066, 0.62);
+  // 远处小岛剪影
+  ctx.fillStyle = 'rgba(58,96,104,0.55)';
+  ctx.beginPath(); ctx.ellipse(190, 356, 70, 16, 0, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(940, 358, 90, 18, 0, 0, TAU); ctx.fill();
+
+  /* ---- 海 ---- */
+  const wg = ctx.createLinearGradient(0, 344, 0, H);
+  wg.addColorStop(0, '#57B6D2');
+  wg.addColorStop(0.36, '#1E7AA0');
+  wg.addColorStop(1, '#082B46');
+  ctx.fillStyle = wg;
+  ctx.fillRect(0, 344, W, H - 344);
+  // 海面波光（横向波纹，越远越细）
+  for (let k = 0; k < 7; k++) {
+    const y0 = 350 + k * 16 + k * k * 2.4;
+    ctx.strokeStyle = `rgba(216,248,255,${(0.26 - k * 0.028).toFixed(3)})`;
+    ctx.lineWidth = 2.2 - k * 0.18;
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 16) {
+      const y = y0 + Math.sin((x + t * 52) * 0.017 + k * 0.8) * (3.4 + k * 0.9);
       if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
     ctx.stroke();
   }
-  // 花果山主峰
-  ctx.beginPath();
-  ctx.moveTo(132, 356);
-  ctx.quadraticCurveTo(250, 318, 356, 268);
-  ctx.quadraticCurveTo(436, 220, 512, 150);
-  ctx.quadraticCurveTo(584, 220, 668, 268);
-  ctx.quadraticCurveTo(776, 318, 892, 356);
-  ctx.closePath();
-  const mg = ctx.createLinearGradient(0, 140, 0, 356);
-  mg.addColorStop(0, '#5C9C5E');
-  mg.addColorStop(0.5, '#3F7B4C');
-  mg.addColorStop(1, '#2C5B3E');
-  ctx.fillStyle = mg;
-  ctx.fill();
-  // 山体阴面
-  ctx.fillStyle = 'rgba(20,52,40,0.35)';
-  ctx.beginPath();
-  ctx.moveTo(512, 150);
-  ctx.quadraticCurveTo(584, 220, 668, 268);
-  ctx.quadraticCurveTo(776, 318, 892, 356);
-  ctx.lineTo(596, 356);
-  ctx.quadraticCurveTo(576, 252, 512, 150);
-  ctx.closePath();
-  ctx.fill();
-  // 瀑布（帘）
-  ctx.strokeStyle = 'rgba(228,250,255,0.85)';
-  ctx.lineWidth = 9;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(468, 232);
-  ctx.quadraticCurveTo(450, 296, 458, 352);
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(180,232,250,0.5)';
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.moveTo(486, 236);
-  ctx.quadraticCurveTo(476, 298, 480, 352);
-  ctx.stroke();
-  // 入海的水花
-  for (let i = 0; i < 3; i++) {
-    const ph = (t * 0.8 + i * 0.33) % 1;
-    ctx.strokeStyle = `rgba(228,250,255,${0.5 * (1 - ph)})`;
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.ellipse(470, 352, 14 + ph * 26, 4 + ph * 8, 0, Math.PI, 0);
-    ctx.stroke();
-  }
-  // 桃林点缀
-  for (let i = 0; i < 18; i++) {
-    const px = 170 + i * 46 + ((i * 37) % 26);
-    const py = 338 - Math.abs(px - 512) * 0.34;
-    if (i % 3 === 0 && px > 180 && px < 850) {
-      // 一棵小桃树
-      ctx.fillStyle = '#4A3320';
-      ctx.fillRect(px - 1.6, py - 10, 3.2, 12);
-      ctx.fillStyle = '#3E8450';
-      ctx.beginPath();
-      ctx.arc(px, py - 14, 8.4, 0, TAU);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(255,150,170,0.95)';
-      ctx.beginPath();
-      ctx.arc(px - 3, py - 16 + Math.sin(t * 1.6 + i) * 1.2, 2.4, 0, TAU);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(px + 3.4, py - 12 + Math.sin(t * 1.6 + i + 1) * 1.2, 2.2, 0, TAU);
-      ctx.fill();
-    } else {
-      ctx.fillStyle = i % 3 ? 'rgba(255,150,170,0.8)' : 'rgba(255,196,120,0.8)';
-      ctx.beginPath();
-      ctx.arc(px, py + Math.sin(t * 1.4 + i) * 1.5, 2.6, 0, TAU);
-      ctx.fill();
-    }
-  }
-  // 山腰间的小猴剪影
-  ctx.fillStyle = 'rgba(22,44,32,0.8)';
-  for (const [mx, my, ms] of [[210, 314, 1], [246, 310, 0.85], [700, 296, 0.9], [736, 302, 0.8]]) {
-    const hop = Math.abs(Math.sin(t * 3 + mx)) * 4;
-    ctx.beginPath();
-    ctx.ellipse(mx, my - hop, 6 * ms, 7 * ms, 0, 0, TAU);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(mx + 4 * ms, my - 8 * ms - hop, 3.6 * ms, 0, TAU);
-    ctx.fill();
-  }
-  // 山顶仙石 + 光
-  const rx = 512, ry = 152;
+  // 夕阳在海面的光柱（碎光）
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  const halo = 0.55 + Math.sin(t * 1.9) * 0.15;
-  // 向上的光柱
-  const lg = ctx.createLinearGradient(0, ry - 240, 0, ry + 10);
-  lg.addColorStop(0, 'rgba(255,236,170,0)');
-  lg.addColorStop(1, `rgba(255,236,170,${0.4 * halo})`);
-  ctx.fillStyle = lg;
-  ctx.beginPath();
-  ctx.moveTo(rx - 16, ry);
-  ctx.lineTo(rx - 74, ry - 250);
-  ctx.lineTo(rx + 74, ry - 250);
-  ctx.lineTo(rx + 16, ry);
-  ctx.closePath();
-  ctx.fill();
-  const rg = ctx.createRadialGradient(rx, ry, 4, rx, ry, 120);
-  rg.addColorStop(0, `rgba(255,244,196,${0.85 * halo})`);
-  rg.addColorStop(0.45, `rgba(255,208,120,${0.3 * halo})`);
-  rg.addColorStop(1, 'rgba(255,208,120,0)');
-  ctx.fillStyle = rg;
-  ctx.beginPath();
-  ctx.arc(rx, ry, 120, 0, TAU);
-  ctx.fill();
-  ctx.restore();
-  // 石头本体
-  ctx.beginPath();
-  ctx.moveTo(rx - 18, ry + 6);
-  ctx.quadraticCurveTo(rx - 22, ry - 22, rx - 6, ry - 34);
-  ctx.quadraticCurveTo(rx + 12, ry - 40, rx + 20, ry - 16);
-  ctx.quadraticCurveTo(rx + 24, ry, rx + 18, ry + 8);
-  ctx.closePath();
-  const stg = ctx.createLinearGradient(rx - 20, ry - 36, rx + 20, ry + 8);
-  stg.addColorStop(0, '#D9C7A4');
-  stg.addColorStop(1, '#8B7A5C');
-  ctx.fillStyle = stg;
-  ctx.fill();
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  // 石上九窍八孔
-  ctx.fillStyle = 'rgba(40,32,20,0.55)';
-  for (const [ox, oy, or] of [[-8, -18, 2], [2, -22, 1.6], [8, -10, 2.2], [-4, -6, 1.6], [12, -24, 1.4]]) {
-    ctx.beginPath();
-    ctx.arc(rx + ox, ry + oy, or, 0, TAU);
-    ctx.fill();
+  for (let i = 0; i < 16; i++) {
+    const px = 806 + Math.sin(t * 1.2 + i * 1.7) * (18 + i * 3.4);
+    const py = 352 + i * 9.6;
+    const w2 = 30 - i * 1.4;
+    ctx.fillStyle = `rgba(255,238,186,${(0.30 - i * 0.014).toFixed(3)})`;
+    ctx.beginPath(); ctx.ellipse(px, py, Math.max(4, w2), 2.6, 0, 0, TAU); ctx.fill();
   }
-  // 飞鸟
-  ctx.strokeStyle = 'rgba(40,60,80,0.6)';
-  ctx.lineWidth = 2;
-  for (let i = 0; i < 4; i++) {
-    const bx = 150 + i * 88 + Math.sin(t * 0.6 + i) * 18;
-    const by = 96 + (i % 2) * 26 + Math.sin(t * 2 + i) * 5;
+  ctx.restore();
+
+  /* ---- 花果山主峰（多峰剪影 + 分面受光 + 岩层） ---- */
+  const peakPath = () => {
     ctx.beginPath();
-    ctx.moveTo(bx - 9, by);
-    ctx.quadraticCurveTo(bx - 4, by - 7, bx, by);
-    ctx.quadraticCurveTo(bx + 4, by - 7, bx + 9, by);
+    ctx.moveTo(96, 366);
+    ctx.quadraticCurveTo(180, 344, 250, 322);
+    ctx.quadraticCurveTo(300, 306, 336, 268);
+    ctx.quadraticCurveTo(378, 226, 430, 200);
+    ctx.quadraticCurveTo(462, 178, 490, 156);
+    ctx.quadraticCurveTo(512, 140, 528, 150);
+    ctx.quadraticCurveTo(566, 186, 606, 226);
+    ctx.quadraticCurveTo(650, 268, 700, 300);
+    ctx.quadraticCurveTo(770, 342, 884, 366);
+    ctx.closePath();
+  };
+  peakPath();
+  const mg = ctx.createLinearGradient(0, 140, 0, 366);
+  mg.addColorStop(0, '#6FB267');
+  mg.addColorStop(0.42, '#4A8C54');
+  mg.addColorStop(1, '#26553C');
+  ctx.fillStyle = mg; ctx.fill();
+  ctx.strokeStyle = 'rgba(24,58,38,0.6)'; ctx.lineWidth = 2; ctx.stroke();
+  // 阴面（右半边）
+  ctx.save();
+  peakPath(); ctx.clip();
+  ctx.fillStyle = 'rgba(18,50,36,0.38)';
+  ctx.beginPath();
+  ctx.moveTo(512, 140);
+  ctx.quadraticCurveTo(590, 200, 660, 280);
+  ctx.quadraticCurveTo(760, 340, 900, 372);
+  ctx.lineTo(900, 380); ctx.lineTo(512, 380);
+  ctx.closePath(); ctx.fill();
+  // 受光坡面
+  ctx.fillStyle = 'rgba(190,240,170,0.22)';
+  ctx.beginPath();
+  ctx.moveTo(336, 268);
+  ctx.quadraticCurveTo(380, 226, 436, 196);
+  ctx.quadraticCurveTo(420, 250, 360, 300);
+  ctx.closePath(); ctx.fill();
+  // 岩层线
+  ctx.strokeStyle = 'rgba(16,44,30,0.28)'; ctx.lineWidth = 1.6;
+  for (let i = 0; i < 7; i++) {
+    ctx.beginPath();
+    ctx.moveTo(120, 340 - i * 12);
+    ctx.quadraticCurveTo(420, 300 - i * 26, 860, 350 - i * 8);
     ctx.stroke();
   }
+  ctx.restore();
+
+  // 山腰薄雾
+  ctx.save();
+  ctx.globalAlpha = 0.5;
+  const mst = ctx.createLinearGradient(0, 296, 0, 348);
+  mst.addColorStop(0, 'rgba(255,255,255,0)');
+  mst.addColorStop(0.5, 'rgba(255,255,255,0.5)');
+  mst.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = mst;
+  ctx.beginPath(); ctx.ellipse(480, 322, 340, 26, 0, 0, TAU); ctx.fill();
+  ctx.restore();
+
+  /* ---- 水帘洞瀑布（两条，带水雾与水花） ---- */
+  for (const [wx, ww] of [[476, 26], [540, 15]]) {
+    const wf = ctx.createLinearGradient(0, 196, 0, 356);
+    wf.addColorStop(0, 'rgba(226,248,255,0.85)');
+    wf.addColorStop(0.6, 'rgba(206,240,255,0.55)');
+    wf.addColorStop(1, 'rgba(230,250,255,0.20)');
+    ctx.fillStyle = wf;
+    ctx.beginPath();
+    ctx.moveTo(wx - ww * 0.4, 198);
+    ctx.quadraticCurveTo(wx - ww * 0.7, 280, wx - ww, 352);
+    ctx.lineTo(wx + ww, 352);
+    ctx.quadraticCurveTo(wx + ww * 0.7, 280, wx + ww * 0.4, 198);
+    ctx.closePath(); ctx.fill();
+    // 水帘竖条
+    ctx.strokeStyle = 'rgba(255,255,255,0.62)'; ctx.lineWidth = 1.6;
+    for (let i = 0; i < 5; i++) {
+      const ph = (t * 0.9 + i * 0.22) % 1;
+      const lx = wx - ww + (i + 0.5) * (ww * 2 / 5);
+      ctx.beginPath();
+      ctx.moveTo(lx, 206 + ph * 120);
+      ctx.lineTo(lx, 232 + ph * 120);
+      ctx.stroke();
+    }
+  }
+  // 落水水花与水雾
+  for (let i = 0; i < 5; i++) {
+    const ph = (t * 0.8 + i * 0.22) % 1;
+    ctx.globalAlpha = (1 - ph) * 0.55;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.ellipse(500 + Math.sin(i * 2.1) * 42, 356 - ph * 26, 16 + ph * 22, 7 + ph * 8, 0, 0, TAU); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  /* ---- 山上树木（大小错落 + 高光 + 桃点） ---- */
+  const tree = (tx, ty, sc, seed) => {
+    ctx.save();
+    ctx.translate(tx, ty);
+    ctx.scale(sc, sc);
+    ctx.fillStyle = '#5A3E26';
+    ctx.beginPath();
+    ctx.moveTo(-3.4, 0); ctx.quadraticCurveTo(-2, -16, -2.6, -28);
+    ctx.lineTo(2.6, -28); ctx.quadraticCurveTo(2.4, -16, 3.4, 0);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(40,26,14,0.7)'; ctx.lineWidth = 1.2; ctx.stroke();
+    for (const [ox, oy, r, c] of [[0, -40, 17, '#3E9A5F'], [-14, -30, 11, '#4BAA66'], [15, -31, 12, '#359055']]) {
+      ctx.beginPath(); ctx.arc(ox, oy, r, 0, TAU);
+      ctx.fillStyle = c; ctx.fill();
+      ctx.strokeStyle = 'rgba(20,64,36,0.5)'; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(ox - r * 0.3, oy - r * 0.34, r * 0.42, 0, TAU);
+      ctx.fillStyle = 'rgba(190,244,180,0.32)'; ctx.fill();
+    }
+    // 桃
+    ctx.fillStyle = '#FF93A8';
+    for (const [ox, oy] of [[-6, -42], [8, -36], [2, -50]]) {
+      ctx.beginPath(); ctx.arc(ox + Math.sin(t * 2 + seed + ox) * 0.8, oy, 3.0, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+  };
+  const trees = [[300, 316, 1.0, 1], [346, 292, 0.86, 2], [392, 268, 0.95, 3], [438, 236, 0.8, 4],
+    [610, 262, 0.9, 5], [664, 292, 1.0, 6], [736, 318, 0.88, 7], [268, 336, 0.78, 8], [790, 338, 0.72, 9]];
+  for (const [tx, ty, sc, sd] of trees) tree(tx, ty, sc, sd);
+
+  // 山坡上的小猴剪影（呼应"花果山有猴"）
+  ctx.fillStyle = 'rgba(40,32,24,0.82)';
+  for (const [mx, my] of [[352, 300], [372, 296], [676, 296], [700, 304], [318, 322]]) {
+    const hop = Math.abs(Math.sin(t * 3.4 + mx * 0.1)) * 3.0;
+    ctx.beginPath(); ctx.ellipse(mx, my - hop, 4.4, 6.0, 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(mx + 0.6, my - 7.4 - hop, 3.4, 0, TAU); ctx.fill();
+  }
+
+  /* ---- 山顶仙石（分面 + 灵纹 + 天光） ---- */
+  const stoneX = 512, stoneY = 148;
+  // 天光柱
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const beam = ctx.createLinearGradient(stoneX, -20, stoneX, stoneY + 30);
+  beam.addColorStop(0, 'rgba(226,244,255,0.55)');
+  beam.addColorStop(0.6, 'rgba(255,246,200,0.30)');
+  beam.addColorStop(1, 'rgba(255,240,180,0.10)');
+  ctx.fillStyle = beam;
+  ctx.beginPath();
+  ctx.moveTo(stoneX - 46, -20); ctx.lineTo(stoneX + 46, -20);
+  ctx.lineTo(stoneX + 70, stoneY + 24); ctx.lineTo(stoneX - 70, stoneY + 24);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(stoneX, stoneY);
+  // 石身（三丈六尺五寸：高而有棱）
+  ctx.beginPath();
+  ctx.moveTo(-26, 20);
+  ctx.lineTo(-30, -18);
+  ctx.quadraticCurveTo(-18, -52, 0, -62);
+  ctx.quadraticCurveTo(18, -52, 30, -18);
+  ctx.lineTo(26, 20);
+  ctx.closePath();
+  const stg = ctx.createLinearGradient(-30, -60, 30, 22);
+  stg.addColorStop(0, '#D8C49A'); stg.addColorStop(0.45, '#A98F62'); stg.addColorStop(1, '#6E5734');
+  ctx.fillStyle = stg; ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 2.6; ctx.stroke();
+  // 分面（棱线）
+  ctx.strokeStyle = 'rgba(70,50,26,0.45)'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(0, -62); ctx.lineTo(-4, 20); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-18, -40); ctx.lineTo(-22, 12); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(16, -44); ctx.lineTo(22, 14); ctx.stroke();
+  // 九窍八孔 + 灵纹
+  ctx.fillStyle = 'rgba(58,40,20,0.7)';
+  for (const [ox, oy, r] of [[-10, -34, 2.2], [6, -40, 2.4], [-2, -18, 2.6], [14, -14, 2.2], [-16, -6, 2.0], [8, 4, 2.4]]) {
+    ctx.beginPath(); ctx.arc(ox, oy, r, 0, TAU); ctx.fill();
+  }
+  ctx.strokeStyle = `rgba(255,238,168,${(0.55 + Math.sin(t * 1.6) * 0.25).toFixed(3)})`;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(-14, -44); ctx.quadraticCurveTo(0, -56, 14, -42); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-20, -10); ctx.quadraticCurveTo(0, -2, 20, -12); ctx.stroke();
+  // 石周光晕
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const stGlow = ctx.createRadialGradient(0, -22, 4, 0, -22, 74);
+  stGlow.addColorStop(0, `rgba(255,246,200,${(0.44 + Math.sin(t * 1.5) * 0.1).toFixed(3)})`);
+  stGlow.addColorStop(1, 'rgba(255,240,180,0)');
+  ctx.fillStyle = stGlow;
+  ctx.beginPath(); ctx.arc(0, -22, 74, 0, TAU); ctx.fill();
+  ctx.restore();
+  ctx.restore();
+
+  // 石座草丛
+  ctx.fillStyle = '#2E6B44';
+  for (let i = 0; i < 6; i++) {
+    const gx = stoneX - 26 + i * 10;
+    ctx.beginPath();
+    ctx.moveTo(gx, stoneY + 22);
+    ctx.quadraticCurveTo(gx + 2, stoneY + 8, gx + 4, stoneY + 2 + Math.sin(t * 2 + i) * 2);
+    ctx.quadraticCurveTo(gx + 6, stoneY + 12, gx + 8, stoneY + 22);
+    ctx.closePath(); ctx.fill();
+  }
+
+  /* ---- 前景：礁石 + 浪花（构图框架） ---- */
+  for (const [fx, fs] of [[70, 1.0], [W - 80, 0.86]]) {
+    ctx.save();
+    ctx.translate(fx, H);
+    ctx.scale(fs, fs);
+    ctx.beginPath();
+    ctx.moveTo(-70, 0);
+    ctx.quadraticCurveTo(-54, -60, -18, -78);
+    ctx.quadraticCurveTo(10, -86, 34, -56);
+    ctx.quadraticCurveTo(62, -34, 74, 0);
+    ctx.closePath();
+    const rg = ctx.createLinearGradient(-60, -80, 60, 0);
+    rg.addColorStop(0, '#2E4152'); rg.addColorStop(1, '#101A24');
+    ctx.fillStyle = rg; ctx.fill();
+    ctx.strokeStyle = 'rgba(10,16,22,0.9)'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.restore();
+  }
+  // 浪花
+  for (let i = 0; i < 6; i++) {
+    const ph = (t * 0.6 + i * 0.17) % 1;
+    ctx.globalAlpha = (1 - ph) * 0.5;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.ellipse(90 + i * 150, H - 26 - ph * 24, 26 - ph * 8, 6, 0, 0, TAU); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // 飘落花瓣 + 飞鸟光点
+  scenePetals(ctx, t, 16, '#FFE0EC');
 }
 
 /* ------------------------------------------------------------
