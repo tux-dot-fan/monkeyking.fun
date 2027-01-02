@@ -7,6 +7,7 @@
 import { art as LH, drawSilverHorn, drawGoldHorn } from '../l34/art.js';
 import { W, H, TAU, FONT, INK, sparkle, sph, oRR } from '../../art/core.js';
 import { drawMonkeyBody, pose } from '../../art/monkey.js';
+import { getLang } from '../../i18n.js';
 
 /* ---------------- 九尾狐老妖婆（压龙洞老母） ---------------- */
 export function drawOldFox(ctx, x, y, t, s = 2.8) {
@@ -139,164 +140,291 @@ function drawEntities(ctx, world, t) {
 }
 
 /* ---------------- 序幕：老妖婆出洞 ---------------- */
-function sceneHag(ctx, t, prog) {
+/* 名牌 / 气泡 */
+function namePlate36(ctx, x, y, zh, en, fs) {
+  const size = fs || 13;
+  const txt = getLang() === 'zh' ? zh : en;
+  ctx.save();
+  ctx.font = `700 ${size}px ${FONT}`;
+  const w = Math.max(52, ctx.measureText(txt).width + 22);
+  ctx.translate(x, y);
+  oRR(ctx, -w / 2, -12.5, w, 25, 5, 'rgba(14,20,20,0.86)', '#E8C45A', 1.5);
+  ctx.fillStyle = '#FFE9A8';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(txt, 0, 0);
+  ctx.restore();
+}
+function bubble36(ctx, x, y, lines2, tailX, fs) {
+  ctx.save();
+  ctx.font = `700 ${fs || 13}px ${FONT}`;
+  let w = 0;
+  for (const l of lines2) w = Math.max(w, ctx.measureText(l).width);
+  w += 26;
+  const h = lines2.length * 18 + 18;
+  ctx.translate(x, y);
+  ctx.beginPath();
+  ctx.moveTo(-w / 2 + 10, -h / 2);
+  ctx.lineTo(w / 2 - 10, -h / 2);
+  ctx.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + 10);
+  ctx.lineTo(w / 2, h / 2 - 10);
+  ctx.quadraticCurveTo(w / 2, h / 2, w / 2 - 10, h / 2);
+  ctx.lineTo(-w / 2 + 10, h / 2);
+  ctx.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - 10);
+  ctx.lineTo(-w / 2, -h / 2 + 10);
+  ctx.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + 10, -h / 2);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(252,250,238,0.96)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(120,100,70,0.75)'; ctx.lineWidth = 2; ctx.stroke();
+  const tx = (tailX === undefined ? 0 : tailX) - x;
+  ctx.beginPath();
+  ctx.moveTo(tx - 9, h / 2 - 1); ctx.lineTo(tx + 5, h / 2 + 22); ctx.lineTo(tx + 13, h / 2 - 1);
+  ctx.closePath(); ctx.fillStyle = 'rgba(252,250,238,0.94)'; ctx.fill();
+  ctx.fillStyle = '#2A2418';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  lines2.forEach((l, i) => ctx.fillText(l, 0, -h / 2 + 15 + i * 18));
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+}
+
+/* 压龙洞山道底景 */
+function yalongBg36(ctx, t, dark) {
   const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#141E20');
-  g.addColorStop(0.36, '#2E4042');
-  g.addColorStop(0.68, '#5A6660');
-  g.addColorStop(1, '#0E1412');
+  g.addColorStop(0, dark ? '#121C1E' : '#141E20');
+  g.addColorStop(0.36, dark ? '#2A3C3E' : '#2E4042');
+  g.addColorStop(0.68, dark ? '#566660' : '#5A6660');
+  g.addColorStop(1, dark ? '#0C1210' : '#0E1412');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
+  // 山影
   ctx.fillStyle = 'rgba(20,30,32,0.9)';
   ctx.beginPath();
   ctx.moveTo(0, 340);
   ctx.quadraticCurveTo(240, 244, 480, 332);
   ctx.quadraticCurveTo(720, 248, W, 336);
   ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+  // 压龙洞洞口（左后）
+  ctx.fillStyle = '#0A1010';
+  ctx.beginPath();
+  ctx.moveTo(56, 424); ctx.quadraticCurveTo(66, 320, 128, 300);
+  ctx.quadraticCurveTo(192, 320, 200, 424);
+  ctx.closePath(); ctx.fill();
+  // 地面（山道）
   ctx.fillStyle = '#161E1C';
-  ctx.fillRect(0, 470, W, H - 470);
+  ctx.fillRect(0, 424, W, H - 424);
   ctx.fillStyle = '#2A3834';
-  ctx.fillRect(0, 470, W, 5);
-
-  ctx.save();
-  ctx.translate(0, -92);
-
-  // 老妖婆（左，拄杖出洞）
-  drawOldFox(ctx, 340, 470, t, 3.0);
-
-  // 银角（右，躬身来请）
-  drawSilverHorn(ctx, 700, 470, t, 2.7);
-
-  // 银角的话泡
-  ctx.save();
-  ctx.translate(660, 196);
-  oRR(ctx, -132, -34, 264, 66, 14, 'rgba(248,254,255,0.95)', INK, 2);
-  ctx.beginPath();
-  ctx.moveTo(-40, 30); ctx.lineTo(-64, 52); ctx.lineTo(-18, 30);
-  ctx.closePath(); ctx.fillStyle = 'rgba(248,254,255,0.95)'; ctx.fill();
-  ctx.fillStyle = '#1A4A5A';
-  ctx.font = `700 16px ${FONT}`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('母亲，孩儿拿住唐僧了！', 0, -12);
-  ctx.fillText('请您老人家同吃唐僧肉', 0, 12);
-  ctx.restore();
-
-  // 老妖婆的话泡
-  ctx.save();
-  ctx.translate(300, 176);
-  oRR(ctx, -104, -26, 208, 52, 13, 'rgba(255,250,232,0.95)', INK, 2);
-  ctx.beginPath();
-  ctx.moveTo(44, 22); ctx.lineTo(68, 44); ctx.lineTo(20, 22);
-  ctx.closePath(); ctx.fillStyle = 'rgba(255,250,232,0.95)'; ctx.fill();
-  ctx.fillStyle = '#4A3A20';
-  ctx.font = `700 16px ${FONT}`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('为娘这就去！', 0, -1);
-  ctx.restore();
-
-  // 拐杖顶的灯笼光
-  const lg = ctx.createRadialGradient(390, 330, 4, 390, 330, 120);
-  lg.addColorStop(0, `rgba(255,226,150,${0.46 + Math.sin(t * 3) * 0.12})`);
-  lg.addColorStop(1, 'rgba(255,200,90,0)');
-  ctx.fillStyle = lg;
-  ctx.beginPath(); ctx.arc(390, 330, 120, 0, TAU); ctx.fill();
-
-  ctx.restore();
-
-  for (let i = 0; i < 16; i++) {
-    const ph = (t * 0.3 + i * 0.0625) % 1;
-    sparkle(ctx, 40 + (i * 143) % (W - 80), 40 + ph * 340, 2.4 + (i % 3), i % 2 ? '#FFF2C0' : '#FFFFFF');
+  ctx.fillRect(0, 424, W, 5);
+  ctx.strokeStyle = 'rgba(96,112,100,0.45)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+  for (let i = 0; i < 18; i++) {
+    const gx = 20 + i * 56 + (i % 3) * 8;
+    ctx.beginPath();
+    ctx.moveTo(gx, 428);
+    ctx.quadraticCurveTo(gx + 3, 418, gx + (i % 2 ? 8 : -6), 410 + (i % 3) * 3);
+    ctx.stroke();
   }
 }
 
-/* ---------------- 结局幕：悟空夺绳 · 变作老母 ---------------- */
-function sceneSeize(ctx, t, prog) {
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#121C1E');
-  g.addColorStop(0.36, '#2C3C3E');
-  g.addColorStop(0.68, '#586660');
-  g.addColorStop(1, '#0C1210');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#141C1A';
-  ctx.fillRect(0, 330, W, H - 330);
-  ctx.fillStyle = '#28342E';
-  ctx.fillRect(0, 330, W, 6);
-
+/* 小轿（两人抬的竹轿 + 轿帘） */
+function drawSedanChair36(ctx, x, y, t, s, occupied) {
   ctx.save();
-  ctx.translate(0, -74);
-
-  // 被打倒的老妖婆（右，倒地）
-  ctx.save();
-  ctx.translate(760, 330);
-  ctx.rotate(-1.32);
-  ctx.scale(2.2, 2.2);
-  ctx.globalAlpha = 0.9;
-  // 直接复用 drawOldFox 的局部（只画身体：用 translate/scale 再画）
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  // 轿杆（前后两根，出轿身）
+  ctx.strokeStyle = '#6A5232'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-78, -44); ctx.lineTo(78, -44); ctx.stroke();
+  ctx.strokeStyle = 'rgba(180,150,96,0.6)'; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(-76, -46); ctx.lineTo(76, -46); ctx.stroke();
+  // 轿厢
+  const bg = ctx.createLinearGradient(0, -96, 0, 0);
+  bg.addColorStop(0, '#7A5E3A'); bg.addColorStop(1, '#4A3822');
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.moveTo(-52, -88); ctx.lineTo(52, -88); ctx.lineTo(52, -6); ctx.lineTo(-52, -6);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.stroke();
+  // 轿顶（歇山小顶 + 檐角）
+  ctx.fillStyle = '#8E3A2E';
+  ctx.beginPath();
+  ctx.moveTo(-62, -86); ctx.quadraticCurveTo(0, -112, 62, -86);
+  ctx.lineTo(52, -82); ctx.lineTo(-52, -82); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+  // 轿窗（帘半卷）
+  if (occupied) {
+    ctx.fillStyle = '#231A12';
+    ctx.fillRect(-42, -80, 84, 62);
+    // 老母坐在里面（放大、可辨）
+    ctx.save();
+    ctx.translate(-2, 8);
+    ctx.beginPath();
+    ctx.rect(-44, -92, 88, 76); ctx.clip();
+    drawOldFox(ctx, 0, 0, t, 0.92);
+    ctx.restore();
+  }
+  // 轿帘（卷起的一角）
+  ctx.fillStyle = '#A8703A';
+  ctx.beginPath();
+  ctx.moveTo(-40, -78); ctx.quadraticCurveTo(-30, -66, -40, -54);
+  ctx.lineTo(-46, -56); ctx.lineTo(-46, -76); ctx.closePath(); ctx.fill();
+  // 前帘穗子
+  ctx.strokeStyle = '#E8C45A'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(-36, -78); ctx.lineTo(-36, -52); ctx.stroke();
+  // 踏板
+  ctx.fillStyle = '#5A4630';
+  ctx.fillRect(-46, -6, 92, 8);
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.8; ctx.strokeRect(-46, -6, 92, 8);
   ctx.restore();
-  ctx.save();
-  ctx.translate(770, 340);
-  ctx.rotate(-1.3);
-  drawOldFox(ctx, 0, 0, t, 2.0);
-  ctx.restore();
-  // 掉地的拐杖
-  ctx.strokeStyle = '#5A4630'; ctx.lineWidth = 8; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(820, 322); ctx.lineTo(920, 316); ctx.stroke();
-  ctx.fillStyle = '#C8A96A';
-  ctx.beginPath(); ctx.arc(924, 316, 9, 0, TAU); ctx.fill();
+}
 
-  // 悟空（中，举着夺来的幌金绳）
+/* ---------------- 序幕：压龙洞请母 ---------------- */
+function sceneHag(ctx, t, prog) {
+  yalongBg36(ctx, t, false);
+  namePlate36(ctx, 128, 268, '压龙洞', 'DRAGON-PRESS CAVE', 11);
+
+  /* ---- 老妖婆（左，拄杖出洞） ---- */
+  drawOldFox(ctx, 250, 424, t, 1.86);
+  namePlate36(ctx, 250, 236, '压龙洞老母 · 九尾狐', 'THE OLD MOTHER, A NINE-TAILED FOX', 11);
+  bubble36(ctx, 178, 226, getLang() === 'zh'
+    ? ['为娘这就去！']
+    : ['Mother will come at once!'], 250, 12);
+  // 龙头杖顶的灯光
+  const lg = ctx.createRadialGradient(250 + 18 * 1.86, 424 - 50 * 1.86, 4, 250 + 18 * 1.86, 424 - 50 * 1.86, 110);
+  lg.addColorStop(0, `rgba(255,226,150,${0.46 + Math.sin(t * 3) * 0.12})`);
+  lg.addColorStop(1, 'rgba(255,200,90,0)');
+  ctx.fillStyle = lg;
+  ctx.beginPath(); ctx.arc(250 + 18 * 1.86, 424 - 50 * 1.86, 110, 0, TAU); ctx.fill();
+
+  /* ---- 银角（中，躬身来请） ---- */
+  drawSilverHorn(ctx, 520, 424, t, 1.86, true);
+  namePlate36(ctx, 520, 240, '银角大王 · 躬身来请', 'SILVER-HORN, BOWING', 12);
+  bubble36(ctx, 560, 300, getLang() === 'zh'
+    ? ['母亲，孩儿拿住唐僧了！', '请您老人家同吃唐僧肉！']
+    : ['Mother — I have caught the Tang monk!', 'Come and share the feast!'], 520, 11);
+
+  /* ---- 小轿（右后，等着抬人） ---- */
+  drawSedanChair36(ctx, 792, 424, t, 1.0, false);
+  namePlate36(ctx, 792, 300, '小轿 · 抬母出洞', 'HER SEDAN CHAIR', 11);
+
+  /* ---- 悟空（最右，悄悄跟在后头） ---- */
   ctx.save();
-  ctx.translate(440, 470);
-  ctx.scale(2.7, 2.7);
-  const pm = pose({ animT: t, onGround: true, attackT: 0.4, forceAng: -1 });
-  pm.form = { armor: true, staff: true, cloud: true };
+  ctx.translate(926, 424);
+  ctx.scale(1.24, 1.24);
+  const pm = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
+  pm.form = { armor: true, staff: true, cloud: false };
+  ctx.scale(-1, 1);
   drawMonkeyBody(ctx, pm, t);
   ctx.restore();
-  // 手里的幌金绳（金光圈）
-  for (let i = 0; i < 4; i++) {
-    ctx.strokeStyle = '#F2CE6E';
-    ctx.lineWidth = 9;
-    ctx.beginPath();
-    ctx.ellipse(540, 366 + i * 16 + Math.sin(t * 2 + i * 0.5) * 3, 44 - i * 5, 15, 0.06, 0, TAU);
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(120,90,30,0.5)'; ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.ellipse(540, 370 + i * 16 + Math.sin(t * 2 + i * 0.5) * 3, 44 - i * 5, 15, 0.06, 0, TAU);
-    ctx.stroke();
+  namePlate36(ctx, 926, 258, '孙悟空 · 悄悄跟在后头', 'WUKONG, FOLLOWING QUIETLY', 11);
+
+  /* ---- 题板 ---- */
+  ctx.save();
+  ctx.translate(440, 188);
+  oRR(ctx, -180, -15, 360, 30, 5, 'rgba(12,18,18,0.86)', '#E8C45A', 1.6);
+  ctx.fillStyle = '#FFE9A8';
+  ctx.font = `700 13px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh'
+    ? '银角遣小妖去请老母 — 同吃唐僧肉'
+    : 'Silver-Horn sends for his mother to share the monk', 0, 0);
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+
+  for (let i = 0; i < 16; i++) {
+    const ph = (t * 0.3 + i * 0.0625) % 1;
+    sparkle(ctx, 40 + (i * 143) % (W - 80), 190 + ph * 220, 2.4 + (i % 3), i % 2 ? '#FFF2C0' : '#FFFFFF');
   }
-  // 金光
-  const kg = ctx.createRadialGradient(540, 390, 8, 540, 390, 170);
+}
+
+/* ---------------- 结局幕：半路夺绳 · 变作老母 ---------------- */
+function sceneSeize(ctx, t, prog) {
+  yalongBg36(ctx, t, true);
+  ctx.fillStyle = '#141C1A';
+  ctx.fillRect(0, 400, W, H - 400);
+  ctx.fillStyle = '#28342E';
+  ctx.fillRect(0, 400, W, 6);
+
+  /* ---- 倒地的九尾狐（左，现了原形） ---- */
+  ctx.save();
+  ctx.translate(112, 388);
+  ctx.rotate(-0.52);
+  ctx.globalAlpha = 0.96;
+  drawOldFox(ctx, 0, 0, t, 1.42);
+  ctx.restore();
+  // 倒地尘 + 闷棍星
+  ctx.fillStyle = 'rgba(120,124,110,0.5)';
+  ctx.beginPath(); ctx.ellipse(150, 408, 96, 12, 0, 0, TAU); ctx.fill();
+  ctx.save();
+  ctx.translate(96, 300);
+  ctx.fillStyle = '#FFD86A';
+  ctx.font = `800 18px ${FONT}`;
+  ctx.fillText('✳', 0, 0);
+  ctx.restore();
+  namePlate36(ctx, 168, 250, '九尾狐 · 一棒打死现原形', 'THE FOX, STRUCK DOWN', 11);
+  // 掉地的龙头拐杖
+  ctx.save();
+  ctx.translate(238, 404);
+  ctx.rotate(0.06);
+  ctx.strokeStyle = '#5A4630'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-44, 0); ctx.lineTo(44, 0); ctx.stroke();
+  ctx.fillStyle = '#C8A96A';
+  ctx.beginPath(); ctx.arc(48, 0, 8, 0, TAU); ctx.fill();
+  ctx.restore();
+
+  /* ---- 悟空（中，举着夺来的幌金绳） ---- */
+  ctx.save();
+  ctx.translate(410, 400);
+  ctx.scale(1.8, 1.8);
+  const pm = pose({ animT: t, onGround: true, attackT: 0.35, forceAng: -1 });
+  pm.form = { armor: true, staff: true, cloud: true };
+  ctx.scale(-1, 1);
+  drawMonkeyBody(ctx, pm, t);
+  ctx.restore();
+  // 夺来的幌金绳（金光圈缠在手上）
+  for (let i = 0; i < 4; i++) {
+    const yy = 268 + i * 13 + Math.sin(t * 2 + i * 0.5) * 3;
+    ctx.strokeStyle = '#F2CE6E'; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.ellipse(548, yy, 34 - i * 4, 11, 0.06, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = 'rgba(120,90,30,0.5)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(548, yy + 3, 34 - i * 4, 11, 0.06, 0, TAU); ctx.stroke();
+  }
+  const kg = ctx.createRadialGradient(548, 290, 8, 548, 290, 130);
   kg.addColorStop(0, `rgba(255,236,160,${0.42 + Math.sin(t * 3.4) * 0.12})`);
   kg.addColorStop(1, 'rgba(255,214,110,0)');
   ctx.fillStyle = kg;
-  ctx.beginPath(); ctx.arc(540, 390, 170, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(548, 290, 130, 0, TAU); ctx.fill();
+  namePlate36(ctx, 410, 232, '孙悟空 · 半路夺绳', 'WUKONG SEIZES THE CORD', 12);
+  bubble36(ctx, 404, 192, getLang() === 'zh'
+    ? ['宝贝到手！我变作老母去会他！']
+    : ['The treasure is mine — I will go as his mother!'], 410, 12);
 
-  // 悟空的话泡
+  /* ---- 变化术 swirl（悟空 → 轿中老母） ---- */
+  for (let i = 0; i < 3; i++) {
+    const ph = (t * 1.1 + i * 0.33) % 1;
+    ctx.strokeStyle = `rgba(255,236,170,${0.5 * (1 - ph)})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(626, 336, 14 + ph * 44, 0.2, Math.PI * 1.4);
+    ctx.stroke();
+  }
+
+  /* ---- 轿中老母（悟空变的） ---- */
+  drawSedanChair36(ctx, 800, 400, t, 1.22, true);
+  namePlate36(ctx, 800, 214, '悟空 · 变作老母坐轿', 'WUKONG AS THE OLD MOTHER', 11);
+
+  /* ---- 落款 ---- */
   ctx.save();
-  ctx.translate(420, 186);
-  oRR(ctx, -128, -32, 256, 62, 13, 'rgba(255,252,238,0.95)', INK, 2);
-  ctx.beginPath();
-  ctx.moveTo(-30, 28); ctx.lineTo(-54, 50); ctx.lineTo(-8, 28);
-  ctx.closePath(); ctx.fillStyle = 'rgba(255,252,238,0.95)'; ctx.fill();
-  ctx.fillStyle = '#2A2018';
-  ctx.font = `700 16px ${FONT}`;
+  ctx.translate(470, 380);
+  oRR(ctx, -178, -14, 356, 28, 5, 'rgba(10,14,12,0.84)', 'rgba(232,196,90,0.7)', 1.4);
+  ctx.fillStyle = '#F6E6B8';
+  ctx.font = `600 13px ${FONT}`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('宝贝到手！我变作老母去会他！', 0, -2);
+  ctx.fillText(getLang() === 'zh'
+    ? '解下幌金绳 · 变作老母 · 坐轿往莲花洞去'
+    : 'Cord taken — now he rides to the cave as the mother', 0, 0);
   ctx.restore();
-
-  // 空轿（倒在右边，说明抬轿小妖跑了）
-  ctx.fillStyle = '#5A4A32';
-  ctx.beginPath();
-  ctx.moveTo(120, 330); ctx.lineTo(126, 268); ctx.lineTo(250, 262); ctx.lineTo(256, 330);
-  ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.stroke();
-
-  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 
   for (let i = 0; i < 18; i++) {
     const ph = (t * 0.4 + i * 0.056) % 1;
-    sparkle(ctx, 40 + (i * 149) % (W - 80), 30 + ph * 320, 2.4 + (i % 3), i % 2 ? '#FFF2C0' : '#FFFFFF');
+    sparkle(ctx, 40 + (i * 149) % (W - 80), 190 + ph * 200, 2.4 + (i % 3), i % 2 ? '#FFF2C0' : '#FFFFFF');
   }
 }
 
