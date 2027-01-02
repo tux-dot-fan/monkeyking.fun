@@ -8,6 +8,7 @@ import * as E from '../../art/entities.js';
 import { W, H, TAU, FONT, INK, rr, sparkle, sph, oCircle, oRR } from '../../art/core.js';
 import { drawMonkeyBody, pose } from '../../art/monkey.js';
 import { drawHeroBody } from '../../art/heroes.js';
+import { getLang } from '../../i18n.js';
 
 /* ---------------- 背景：道观山门 + 瑞云 + 人参果香 ---------------- */
 function drawWuzhuangBg(ctx, t, camX) {
@@ -287,113 +288,268 @@ function drawGuanyinCloud2(ctx, x, y, t, s = 2.6) {
 }
 
 /* ---------------- 序幕：偷吃人参果 · 推倒宝树 ---------------- */
-function sceneSteal(ctx, t, prog) {
-  // 五庄观后院（青绿夜色）
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#16283A');
-  g.addColorStop(0.36, '#2E4A56');
-  g.addColorStop(0.68, '#6A8C7A');
-  g.addColorStop(1, '#1C2A24');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, W, H);
-
-  // 月 + 云
-  const mg = ctx.createRadialGradient(840, 120, 8, 840, 120, 130);
-  mg.addColorStop(0, 'rgba(226,244,255,0.85)');
-  mg.addColorStop(0.3, 'rgba(200,230,250,0.3)');
-  mg.addColorStop(1, 'rgba(180,220,250,0)');
-  ctx.fillStyle = mg;
-  ctx.fillRect(700, -20, 300, 300);
-  ctx.fillStyle = '#F2FAFF';
-  ctx.beginPath(); ctx.arc(840, 120, 34, 0, TAU); ctx.fill();
-
-  // 院墙
-  ctx.fillStyle = 'rgba(40,58,56,0.85)';
-  ctx.fillRect(0, 300, W, 170);
-
-  // 地面
-  ctx.fillStyle = '#22302A';
-  ctx.fillRect(0, 470, W, H - 470);
-  ctx.fillStyle = '#33463C';
-  ctx.fillRect(0, 470, W, 5);
-
+/* 名牌 / 气泡 */
+function namePlate22(ctx, x, y, zh, en, fs) {
+  const size = fs || 13;
+  const txt = getLang() === 'zh' ? zh : en;
   ctx.save();
-  ctx.translate(0, -92);
-
-  // 人参果树（中，枝繁果垂 —— 尚完好）
-  const cx = 520;
-  ctx.strokeStyle = '#5A4026'; ctx.lineWidth = 34; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(cx, 470); ctx.quadraticCurveTo(cx - 18, 380, cx + 4, 300); ctx.stroke();
-  for (const [dx, dy] of [[-110, -300], [118, -306], [-54, -350], [64, -356], [0, -388]]) {
-    ctx.strokeStyle = '#5A4026'; ctx.lineWidth = 13; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(cx, 300); ctx.quadraticCurveTo(cx + dx * 0.5, 276, cx + dx, 470 + dy); ctx.stroke();
-  }
-  for (const [dx, dy, r, col] of [[-124, -320, 60, '#2E6A48'], [128, -326, 62, '#2E6A48'], [-46, -386, 66, '#36764F'], [62, -392, 62, '#36764F'], [0, -336, 76, '#3A8256']]) {
-    ctx.fillStyle = col;
-    ctx.beginPath(); ctx.arc(cx + dx, 470 + dy, r, 0, TAU); ctx.fill();
-  }
-  // 挂着的人参果
-  for (const [dx, dy, ph] of [[-104, -280, 0], [40, -306, 1.1], [110, -288, 2.2], [-30, -262, 0.6]]) {
-    const fy = 470 + dy + Math.sin(t * 1.6 + ph) * 4;
-    ctx.fillStyle = '#FBEFC0';
-    ctx.beginPath(); ctx.arc(cx + dx, fy, 13, 0, TAU); ctx.fill();
-    ctx.strokeStyle = 'rgba(150,116,50,0.7)'; ctx.lineWidth = 1.4; ctx.stroke();
-    ctx.beginPath(); ctx.arc(cx + dx, fy - 16, 8.4, 0, TAU); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#3A2A1A';
-    ctx.beginPath();
-    ctx.arc(cx + dx - 2.8, fy - 18, 1.4, 0, TAU); ctx.arc(cx + dx + 2.8, fy - 18, 1.4, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#4AA35E';
-    ctx.beginPath(); ctx.ellipse(cx + dx, fy - 26, 7, 3.4, 0.3, 0, TAU); ctx.fill();
-  }
-
-  // 两个道童（清风明月，指着骂）
-  drawDaoTong(ctx, 250, 470, t, 2.2, true);
-  drawDaoTong(ctx, 316, 470, t + 0.4, 2.1, true);
-
-  // 悟空（左前，笑嘻嘻；推树）
-  ctx.save();
-  ctx.translate(120, 470); ctx.scale(2.5, 2.5);
-  const pm = pose({ animT: t, onGround: true, attackT: 0.16, forceAng: -1 });
-  pm.form = { armor: true, staff: true, cloud: true };
-  drawMonkeyBody(ctx, pm, t);
+  ctx.font = `700 ${size}px ${FONT}`;
+  const w = Math.max(52, ctx.measureText(txt).width + 22);
+  ctx.translate(x, y);
+  oRR(ctx, -w / 2, -12.5, w, 25, 5, 'rgba(16,26,22,0.86)', '#E8C45A', 1.5);
+  ctx.fillStyle = '#FFE9A8';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(txt, 0, 0);
   ctx.restore();
-
-  // 八戒（右，抱果偷吃）
+}
+function bubble22(ctx, x, y, lines2, tailX) {
   ctx.save();
-  ctx.translate(400, 470); ctx.scale(2.4, 2.4);
-  const pb = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
-  pb.hero = { body: 'bajie' };
-  pb.noSword = true;
-  drawHeroBody(ctx, pb, t);
+  ctx.font = `700 13px ${FONT}`;
+  let w = 0;
+  for (const l of lines2) w = Math.max(w, ctx.measureText(l).width);
+  w += 26;
+  const h = lines2.length * 18 + 18;
+  ctx.translate(x, y);
+  ctx.beginPath();
+  ctx.moveTo(-w / 2 + 10, -h / 2);
+  ctx.lineTo(w / 2 - 10, -h / 2);
+  ctx.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + 10);
+  ctx.lineTo(w / 2, h / 2 - 10);
+  ctx.quadraticCurveTo(w / 2, h / 2, w / 2 - 10, h / 2);
+  ctx.lineTo(-w / 2 + 10, h / 2);
+  ctx.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - 10);
+  ctx.lineTo(-w / 2, -h / 2 + 10);
+  ctx.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + 10, -h / 2);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(255,251,240,0.96)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(130,90,40,0.78)'; ctx.lineWidth = 2; ctx.stroke();
+  const tx = (tailX === undefined ? 0 : tailX) - x;
+  ctx.beginPath();
+  ctx.moveTo(tx - 9, h / 2 - 1); ctx.lineTo(tx + 5, h / 2 + 22); ctx.lineTo(tx + 13, h / 2 - 1);
+  ctx.closePath(); ctx.fillStyle = 'rgba(255,251,240,0.94)'; ctx.fill();
+  ctx.fillStyle = '#4A2A10';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  lines2.forEach((l, i) => ctx.fillText(l, 0, -h / 2 + 15 + i * 18));
   ctx.restore();
-  // 八戒手里的人参果 + 咬痕
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+}
+
+/* 人参果（形如三朝未满的孩儿） */
+function drawGinseng(ctx, x, y, r, t, seed) {
   ctx.save();
-  ctx.translate(424, 404);
+  ctx.translate(x, y + Math.sin(t * 1.6 + (seed || 0)) * 3);
+  // 果身（浅黄，带小四肢）
   ctx.fillStyle = '#FBEFC0';
-  ctx.beginPath(); ctx.arc(0, 0, 15, 0, TAU); ctx.fill();
-  ctx.strokeStyle = 'rgba(150,116,50,0.8)'; ctx.lineWidth = 1.6; ctx.stroke();
-  ctx.beginPath(); ctx.arc(0, -19, 10, 0, TAU); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#4AA35E';
-  ctx.beginPath(); ctx.ellipse(0, -30, 8, 4, 0.3, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0, 0, r, r * 1.08, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(150,116,50,0.8)'; ctx.lineWidth = Math.max(1.2, r * 0.11); ctx.stroke();
+  // 小手小脚
+  ctx.fillStyle = '#FBEFC0';
+  ctx.beginPath();
+  ctx.ellipse(-r * 0.86, r * 0.22, r * 0.34, r * 0.22, -0.5, 0, TAU);
+  ctx.ellipse(r * 0.86, r * 0.22, r * 0.34, r * 0.2, 0.5, 0, TAU);
+  ctx.ellipse(-r * 0.4, r * 1.02, r * 0.3, r * 0.2, 0.4, 0, TAU);
+  ctx.ellipse(r * 0.4, r * 1.02, r * 0.3, r * 0.2, -0.4, 0, TAU);
+  ctx.fill();
+  // 头（果顶的「孩儿头」）
+  ctx.beginPath(); ctx.arc(0, -r * 1.12, r * 0.62, 0, TAU); ctx.fill(); ctx.stroke();
+  // 眼
   ctx.fillStyle = '#3A2A1A';
   ctx.beginPath();
-  ctx.arc(-3.4, -21, 1.6, 0, TAU); ctx.arc(3.4, -21, 1.6, 0, TAU); ctx.fill();
-  ctx.fillStyle = 'rgba(0,0,0,0.25)';
-  ctx.beginPath(); ctx.arc(10, 4, 6, 0, TAU); ctx.fill();   // 咬痕
+  ctx.arc(-r * 0.24, -r * 1.16, r * 0.1, 0, TAU);
+  ctx.arc(r * 0.24, -r * 1.16, r * 0.1, 0, TAU);
+  ctx.fill();
+  // 绿叶蒂
+  ctx.fillStyle = '#4AA35E';
+  ctx.beginPath(); ctx.ellipse(0, -r * 1.76, r * 0.5, r * 0.24, 0.3, 0, TAU); ctx.fill();
   ctx.restore();
+}
 
-  // 树下的土坑（推倒痕迹）
-  ctx.fillStyle = 'rgba(40,28,16,0.55)';
-  ctx.beginPath(); ctx.ellipse(cx + 6, 468, 60, 12, 0, 0, TAU); ctx.fill();
+function sceneSteal(ctx, t, prog) {
+  /* ---- 夜色 · 五庄观后院 ---- */
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#152638');
+  g.addColorStop(0.36, '#2C4854');
+  g.addColorStop(0.68, '#5E8474');
+  g.addColorStop(1, '#1A2822');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  // 月 + 星
+  const mg = ctx.createRadialGradient(830, 200, 8, 830, 200, 120);
+  mg.addColorStop(0, 'rgba(226,244,255,0.85)');
+  mg.addColorStop(0.35, 'rgba(200,230,250,0.28)');
+  mg.addColorStop(1, 'rgba(180,220,250,0)');
+  ctx.fillStyle = mg;
+  ctx.fillRect(700, 80, 260, 260);
+  ctx.fillStyle = '#F2FAFF';
+  ctx.beginPath(); ctx.arc(830, 200, 30, 0, TAU); ctx.fill();
+  for (let i = 0; i < 28; i++) {
+    ctx.globalAlpha = 0.3 + 0.5 * Math.abs(Math.sin(t * 0.8 + i));
+    ctx.fillStyle = '#EAF6FF';
+    ctx.fillRect((i * 167) % W, 70 + (i * 61) % 180, 2, 2);
+  }
+  ctx.globalAlpha = 1;
 
+  /* ---- 五庄观（左侧殿宇 + 院墙 + 匾） ---- */
+  ctx.save();
+  // 院墙
+  ctx.fillStyle = '#3E4E4A';
+  ctx.fillRect(0, 330, 300, 94);
+  ctx.fillStyle = '#4E625C';
+  for (let i = 0; i < 12; i++) ctx.fillRect(4 + i * 26, 320, 14, 12);
+  // 殿身
+  ctx.fillStyle = '#7A3A32';
+  ctx.fillRect(60, 250, 180, 80);
+  ctx.fillStyle = '#5A2A24';
+  ctx.beginPath();
+  ctx.moveTo(84, 330); ctx.lineTo(84, 288); ctx.quadraticCurveTo(150, 264, 216, 288); ctx.lineTo(216, 330);
+  ctx.closePath(); ctx.fill();
+  // 屋顶（翘角）
+  ctx.beginPath();
+  ctx.moveTo(40, 250); ctx.quadraticCurveTo(90, 222, 128, 216);
+  ctx.lineTo(172, 216); ctx.quadraticCurveTo(210, 222, 260, 250);
+  ctx.closePath();
+  const rg2 = ctx.createLinearGradient(0, 216, 0, 250);
+  rg2.addColorStop(0, '#4A6272'); rg2.addColorStop(1, '#2A3A46');
+  ctx.fillStyle = rg2; ctx.fill();
+  ctx.strokeStyle = 'rgba(10,18,24,0.85)'; ctx.lineWidth = 2; ctx.stroke();
+  // 匾
+  oRR(ctx, 104, 232, 92, 24, 4, '#12202A', '#E8C45A', 1.6);
+  ctx.fillStyle = '#FFE9A8';
+  ctx.font = `700 14px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh' ? '五庄观' : 'WUZHUANG', 150, 244);
   ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 
-  // 夜虫/萤火
-  for (let i = 0; i < 18; i++) {
-    const px = (i * 149 + t * 26 + Math.sin(t * 0.9 + i) * 30) % W;
-    const py = 200 + ((i * 83 + t * 18) % 240);
+  /* ---- 地面 ---- */
+  ctx.fillStyle = '#1E2A24';
+  ctx.fillRect(0, 424, W, H - 424);
+  ctx.fillStyle = 'rgba(140,180,150,0.3)';
+  ctx.fillRect(0, 424, W, 4);
+
+  /* ---- 人参果树（中，完整：干 + 冠 + 挂着 4 果） ---- */
+  const cx = 566;
+  ctx.save();
+  ctx.translate(cx - 74, 424);
+  ctx.rotate(0.3 + Math.sin(t * 2.4) * 0.02);
+  ctx.translate(-cx, -424);
+  // 树干
+  ctx.strokeStyle = '#5A4026'; ctx.lineWidth = 30; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(cx, 424); ctx.quadraticCurveTo(cx - 14, 380, cx + 2, 330); ctx.stroke();
+  ctx.strokeStyle = 'rgba(30,20,10,0.5)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(cx - 10, 418); ctx.quadraticCurveTo(cx - 18, 380, cx - 6, 342); ctx.stroke();
+  // 枝
+  for (const [dx, dy] of [[-96, 268], [100, 262], [-52, 232], [56, 226], [0, 208]]) {
+    ctx.strokeStyle = '#5A4026'; ctx.lineWidth = 11;
+    ctx.beginPath(); ctx.moveTo(cx, 330); ctx.quadraticCurveTo(cx + dx * 0.5, 316, cx + dx, dy); ctx.stroke();
+  }
+  // 树冠（叶团，全部在可见区）
+  for (const [dx, dy, r, col] of [[-104, 268, 54, '#2E6A48'], [104, 262, 56, '#2E6A48'], [-46, 224, 58, '#36764F'], [52, 218, 60, '#3E8458'], [0, 196, 54, '#48945E']]) {
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.arc(cx + dx, dy, r, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(12,24,16,0.35)'; ctx.lineWidth = 1.6; ctx.stroke();
+  }
+  // 挂着的人参果 4 个
+  for (const [dx, dy, sd] of [[-64, 300, 0], [26, 312, 1.2], [84, 296, 2.3], [-16, 268, 0.7]]) {
+    // 果梗
+    ctx.strokeStyle = '#3A5E38'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(cx + dx, dy - 26); ctx.lineTo(cx + dx, dy - 12); ctx.stroke();
+    drawGinseng(ctx, cx + dx, dy, 13, t, sd);
+  }
+  ctx.restore();
+  namePlate22(ctx, 470, 196, '人参果树 · 三千年一熟', 'GINSENG TREE', 13);
+  // 题板（三千年）
+  ctx.save();
+  ctx.translate(cx + 2, 412);
+  oRR(ctx, -108, -14, 216, 28, 5, 'rgba(14,22,18,0.8)', 'rgba(232,196,90,0.6)', 1.4);
+  ctx.fillStyle = '#F6E6B8';
+  ctx.font = `600 12.5px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh' ? '三千年开花 · 三千年结果 · 三千年才熟' : '3,000 yrs to bloom, fruit, and ripen', 0, 0);
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+
+  /* ---- 唐僧（左，见果似婴孩，不敢吃） ---- */
+  ctx.save();
+  ctx.translate(74, 434);
+  ctx.scale(1.85, 1.85);
+  const pt = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
+  pt.hero = { body: 'tangseng' }; pt.blink = 0;
+  drawHeroBody(ctx, pt, t);
+  ctx.restore();
+  namePlate22(ctx, 74, 322, '唐僧', 'TANG MONK', 13);
+  bubble22(ctx, 176, 268, getLang() === 'zh' ? ['这果子形如婴孩，', '我不敢吃！'] : ['It looks like a baby —', 'I dare not eat it!'], 96);
+
+  /* ---- 八戒（中左，抱果馋吃 + 怂恿悟空） ---- */
+  ctx.save();
+  ctx.translate(300, 434);
+  ctx.scale(1.95, 1.95);
+  const pb = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
+  pb.hero = { body: 'bajie' }; pb.noSword = true; pb.blink = 0;
+  drawHeroBody(ctx, pb, t);
+  ctx.restore();
+  drawGinseng(ctx, 352, 372, 16, t, 0.4);
+  namePlate22(ctx, 300, 314, '猪八戒', 'BAJIE', 13);
+  bubble22(ctx, 396, 268, getLang() === 'zh' ? ['哥哥，偷几个尝尝！'] : 'Brother — let us steal a few!', 330);
+
+  /* ---- 悟空（中右，掣棒推树） ---- */
+  ctx.save();
+  ctx.translate(430, 438);
+  ctx.scale(2.0, 2.0);
+  ctx.rotate(0.22);
+  const pm = pose({ animT: t, onGround: true, attackT: (t * 0.7) % 1, forceAng: -0.5 });
+  pm.form = { armor: true, staff: true, cloud: false };
+  drawMonkeyBody(ctx, pm, t);
+  ctx.restore();
+  namePlate22(ctx, 430, 322, '孙悟空', 'SUN WUKONG', 13);
+  // 推树的一棒（棒风弧 + 「推倒宝树」牌）
+  // 推击烟尘（树根处）+ 地面裂痕
+  for (let i = 0; i < 5; i++) {
+    const ph = (t * 0.8 + i * 0.2) % 1;
     ctx.save();
-    ctx.globalAlpha = 0.5 + Math.sin(t * 3 + i) * 0.3;
+    ctx.globalAlpha = (1 - ph) * 0.55;
+    ctx.fillStyle = '#C8D6C0';
+    ctx.beginPath();
+    ctx.arc(520 + i * 20 + Math.sin(ph * 5 + i) * 10, 424 - ph * 30, 10 + ph * 16, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.strokeStyle = 'rgba(18,26,20,0.85)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(470, 430); ctx.lineTo(504, 420); ctx.lineTo(524, 432); ctx.lineTo(556, 420); ctx.lineTo(588, 432);
+  ctx.stroke();
+  // 震落的果与叶
+  for (let i = 0; i < 3; i++) {
+    const ph = (t * 0.5 + i * 0.33) % 1;
+    ctx.save();
+    ctx.globalAlpha = 1 - ph * 0.7;
+    drawGinseng(ctx, 600 + i * 26 + ph * 16, 300 + ph * 110, 10, t, i);
+    ctx.restore();
+  }
+  for (let i = 0; i < 8; i++) {
+    const ph = (t * 0.6 + i * 0.125) % 1;
+    ctx.save();
+    ctx.globalAlpha = (1 - ph) * 0.8;
+    ctx.translate(510 + i * 22 + Math.sin(ph * 6 + i) * 18, 250 + ph * 160);
+    ctx.rotate(ph * 7 + i);
+    ctx.fillStyle = i % 2 ? '#3E8458' : '#2E6A48';
+    ctx.beginPath(); ctx.ellipse(0, 0, 9, 4.4, 0, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+  namePlate22(ctx, 690, 356, '一怒推倒宝树', 'TREE PUSHED DOWN', 12);
+
+  /* ---- 清风、明月（右，指着骂） ---- */
+  drawDaoTong(ctx, 800, 428, t, 2.0, true);
+  drawDaoTong(ctx, 862, 424, t + 0.4, 1.9, true);
+  namePlate22(ctx, 848, 282, '清风 · 明月', 'QINGFENG & MINGYUE', 13);
+  bubble22(ctx, 930, 250, getLang() === 'zh' ? ['偷果子！', '还骂我们！'] : ['Thieves!', 'And they curse us!'], 856);
+
+  /* ---- 夜虫/萤火 ---- */
+  for (let i = 0; i < 18; i++) {
+    const px = (i * 149 + t * 26 + Math.sin(t * 0.9 + i) * 30) % (W + 20) - 10;
+    const py = 200 + ((i * 83 + t * 18) % 220);
+    ctx.save();
+    ctx.globalAlpha = 0.45 + Math.sin(t * 3 + i) * 0.3;
     ctx.fillStyle = '#FFF29A';
     ctx.beginPath(); ctx.arc(px, py, 2.6, 0, TAU); ctx.fill();
     ctx.restore();
