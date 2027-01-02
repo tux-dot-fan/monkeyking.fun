@@ -8,6 +8,7 @@ import { drawBackdrop } from '../../art/atmosphere.js';
 import { drawGhostArt, drawOxHeadArt, drawHorseFaceArt, drawYamaArt } from '../../art/people.js';
 import * as E from '../../art/entities.js';
 import { hash } from '../../engine.js';
+import { getLang } from '../../i18n.js';
 
 /* ---------------- 背景：幽冥界 · 鬼门关 ---------------- */
 function drawUnderworldBg(ctx, t, camX) {
@@ -722,16 +723,41 @@ function sceneLedger(ctx, t, prog) {
 
   // 阎罗王（坐于案后，微微后仰）
   ctx.save();
-  ctx.translate(tx + 6, deskTop + 4);
-  ctx.rotate(0.04 + Math.sin(t * 1.2) * 0.01);
+  ctx.translate(tx + 6 + Math.sin(t * 22) * 0.8, deskTop + 4);
+  ctx.rotate(0.10 + Math.sin(t * 14) * 0.020);
   ctx.scale(2.1, 2.1);
   drawYamaArt(ctx, 0, 0, t, 0.6);
   ctx.restore();
+  // 阎罗冷汗
+  for (let i = 0; i < 4; i++) {
+    const ph = (t * 0.9 + i * 0.25) % 1;
+    const sx2 = tx - 40 + i * 26 + Math.sin(t * 3 + i) * 6;
+    const sy2 = deskTop - 96 + ph * 80;
+    ctx.globalAlpha = (1 - ph) * 0.9;
+    ctx.fillStyle = 'rgba(178,232,255,0.95)';
+    ctx.beginPath();
+    ctx.moveTo(sx2, sy2);
+    ctx.quadraticCurveTo(sx2 + 5, sy2 + 9, sx2, sy2 + 13);
+    ctx.quadraticCurveTo(sx2 - 5, sy2 + 9, sx2, sy2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  // 其余几位阎罗在案后弯腰赔罪（小只）
+  for (const [kx2, ksc, kph] of [[556, 0.92, 0.2], [604, 0.86, 1.1], [836, 0.9, 2.0], [884, 0.84, 2.9]]) {
+    ctx.save();
+    ctx.globalAlpha = 0.9;
+    ctx.translate(kx2, GY - 2 + Math.sin(t * 9 + kph) * 1.4);
+    ctx.rotate(0.16 + Math.sin(t * 6 + kph) * 0.02);
+    ctx.scale(ksc, ksc);
+    drawYamaArt(ctx, 0, 0, t, kph);
+    ctx.restore();
+  }
 
   // 生死簿（摊在案上，朱笔正一行行勾掉）
-  const bx = tx - 40, bTop = deskTop - 4;
+  const bx = tx - 46, bTop = deskTop - 6;
   ctx.save();
   ctx.translate(bx, bTop);
+  ctx.scale(1.75, 1.75);                            // 生死簿放大，成为焦点
   ctx.fillStyle = '#EFE7CE';
   ctx.beginPath();
   ctx.moveTo(-56, 2); ctx.quadraticCurveTo(-24, -12, 0, -4);
@@ -755,7 +781,7 @@ function sceneLedger(ctx, t, prog) {
   // 被朱笔勾掉的红线（逐行出现）
   const prog2 = (t * 1.6) % 9;
   const done = Math.floor(prog2);
-  ctx.strokeStyle = 'rgba(200,50,40,0.9)'; ctx.lineWidth = 2.6;
+  ctx.strokeStyle = 'rgba(214,56,42,0.95)'; ctx.lineWidth = 3.2;
   ctx.lineCap = 'round';
   for (let k = 0; k <= Math.min(9, done); k++) {
     const side = k < 5 ? -1 : 1;
@@ -781,12 +807,43 @@ function sceneLedger(ctx, t, prog) {
   ctx.fillStyle = gl;
   ctx.fillRect(wx - 150, GY - 220, 300, 230);
   ctx.restore();
+  // 怒气爆芒（背后橙红放射）
   ctx.save();
-  ctx.translate(wx, GY + 6);
+  ctx.globalCompositeOperation = 'lighter';
+  const rage = 0.5 + 0.5 * Math.sin(t * 5.5);
+  for (let i = 0; i < 12; i++) {
+    const ang2 = -Math.PI + i * (Math.PI / 11);
+    const len = 74 + (i % 3) * 26 + rage * 22;
+    const x1 = wx + Math.cos(ang2) * 58, y1 = GY - 96 + Math.sin(ang2) * 62;
+    const x2 = wx + Math.cos(ang2) * len, y2 = GY - 96 + Math.sin(ang2) * (len * 0.9);
+    ctx.strokeStyle = `rgba(255,${120 + (i % 3) * 30},60,${(0.22 + rage * 0.2).toFixed(3)})`;
+    ctx.lineWidth = 7 - (i % 3);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  }
+  ctx.restore();
+  // 悟空（大怒：举棒抖动）
+  ctx.save();
+  ctx.translate(wx + Math.sin(t * 26) * 1.4, GY + 6);
+  ctx.rotate(-0.06 + Math.sin(t * 9) * 0.02);
   ctx.scale(3.0, 3.0);
   ctx.translate(0, Math.sin(t * 1.7) * 1.2);
-  drawMonkeyBody(ctx, pose({ animT: t, onGround: true, attackT: -1, forceAng: -1, form: { armor: true, staff: false, cloud: true } }), t);
+  drawMonkeyBody(ctx, pose({ animT: t, onGround: true, attackT: -1, forceAng: -1.55, form: { armor: true, staff: true, cloud: true } }), t);
   ctx.restore();
+  // 咆哮气泡「了帐！了帐！」
+  ctx.save();
+  ctx.translate(wx - 150, GY - 176 + Math.sin(t * 2.4) * 5);
+  ctx.beginPath(); ctx.ellipse(0, 0, 84, 26, 0, 0, TAU);
+  ctx.fillStyle = 'rgba(255,250,236,0.95)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(120,40,30,0.75)'; ctx.lineWidth = 2.6; ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(52, 20); ctx.lineTo(74, 34); ctx.lineTo(40, 22); ctx.closePath();
+  ctx.fillStyle = 'rgba(255,250,236,0.94)'; ctx.fill();
+  ctx.fillStyle = '#8A2418';
+  ctx.font = `800 20px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh' ? '了帐！了帐！' : 'SETTLED! SETTLED!', 0, 1);
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   // 朱笔（举在手里，白杆金箍红毫）+ 从笔尖甩向簿子的朱红笔迹
   const handX = wx + 40, handY = GY - 62 + Math.sin(t * 3.2) * 5;
   const ang = -0.5 + Math.sin(t * 3.2) * 0.08;
@@ -810,8 +867,8 @@ function sceneLedger(ctx, t, prog) {
   ctx.beginPath(); ctx.moveTo(handX - 6, handY - 2); ctx.lineTo(handX + 5, handY - 4); ctx.stroke();
   // 笔迹（从笔尖甩向簿子的红弧）
   ctx.save();
-  ctx.strokeStyle = 'rgba(214,60,44,0.88)';
-  ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(214,60,44,0.92)';
+  ctx.lineWidth = 4.4;
   ctx.lineCap = 'round';
   const bx0 = handX + Math.cos(ang) * 108, by0 = handY + Math.sin(ang) * 108;
   ctx.beginPath();
@@ -829,6 +886,55 @@ function sceneLedger(ctx, t, prog) {
   ctx.translate(896, GY + 4); ctx.scale(1.95, 1.95);
   drawHorseFaceArt(ctx, 0, 0, t, 1.4);
   ctx.restore();
+
+  // 两个鬼差丢下兵刃逃跑（左右边缘，带速度线）
+  for (const [ex, ed, esc, eph] of [[64, 1, 1.0, 0.3], [966, -1, 0.94, 1.9]]) {
+    const run = (t * 2.2 + eph) % 1;
+    const ey = GY + 6 - Math.abs(Math.sin(t * 9 + eph)) * 5;
+    ctx.save();
+    ctx.globalAlpha = 0.92;
+    ctx.translate(ex + Math.sin(t * 6 + eph) * 4 * ed, ey);
+    ctx.scale(ed * esc, esc);
+    ctx.fillStyle = '#4E5A86';
+    ctx.beginPath();
+    ctx.moveTo(-12, 0); ctx.quadraticCurveTo(-14, -34, 0, -42);
+    ctx.quadraticCurveTo(14, -34, 12, 0); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, -50, 11, 0, TAU);
+    ctx.fillStyle = '#7EA890'; ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.strokeStyle = '#2E3654'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    const leg = Math.sin(t * 11 + eph) * 10;
+    ctx.beginPath(); ctx.moveTo(-4, -2); ctx.lineTo(-4 - leg, 16); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(4, -2); ctx.lineTo(4 + leg, 16); ctx.stroke();
+    ctx.strokeStyle = 'rgba(200,232,255,0.6)'; ctx.lineWidth = 2.4;
+    for (let i = 0; i < 3; i++) {
+      const ly = -44 + i * 16;
+      ctx.beginPath();
+      ctx.moveTo(18 + i * 4, ly); ctx.lineTo(40 + i * 4 + run * 8, ly);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // 残页飞散（掷簿后散页打旋）
+  for (let i = 0; i < 14; i++) {
+    const ph = (t * 0.24 + i * 0.071) % 1;
+    const px2 = 640 + Math.sin(ph * 7 + i * 1.3) * 150 + ph * 90;
+    const py2 = GY - 96 - ph * 190 + Math.cos(ph * 5 + i) * 20;
+    ctx.save();
+    ctx.globalAlpha = (1 - ph) * 0.9;
+    ctx.translate(px2, py2);
+    ctx.rotate(t * 2.6 + i * 1.1);
+    ctx.fillStyle = '#EFE7CE';
+    ctx.beginPath();
+    ctx.moveTo(-9, -6); ctx.lineTo(9, -7); ctx.lineTo(8, 6); ctx.lineTo(-8, 5);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(140,110,70,0.7)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.strokeStyle = 'rgba(190,50,40,0.8)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(6, -1); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
 
   // 幽绿鬼火点
   for (let i = 0; i < 22; i++) {
