@@ -393,7 +393,7 @@ export const THEMES = {
   niumo: ART68,
   jinjing: ART69,
   bibo: ART70,
-  erlang: ART71,
+  erlang63: ART71,
   muxian: ART72,
   xiaoleiyin: ART73,
   mile: ART74,

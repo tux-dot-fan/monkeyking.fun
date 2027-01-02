@@ -8,7 +8,7 @@ export const LEVEL = {
   "zh": "63-1 · 二郎助战",
   "en": "63-1 · Erlang Joins the Fight"
  },
- "theme": "erlang",
+ "theme": "erlang63",
  "rank": [
   61400,
   38600,

@@ -1,5 +1,5 @@
 // ============================================================
-//  levels/l71/art.js —— 63-1 · 二郎助战（theme: erlang，基于 l70 bibo 派生）
+//  levels/l71/art.js —— 63-1 · 二郎助战（theme: erlang63，基于 l70 bibo 派生）
 //  第63回：二郎神与梅山六兄弟助战，哮天犬咬掉九头虫一头；取回舍利归塔
 //  终点「舍利归塔」（goalKind: shari）
 //  两幕：二郎神至 / 舍利归塔
@@ -330,7 +330,7 @@ function sceneShariBack(ctx, t, prog) {
 
 export const art = {
   ...BB,
-  name: 'erlang',
+  name: 'erlang63',   // 不能叫 erlang：会覆盖 l14 的 THEMES.erlang，导致 l14 序幕/结局幕被本关场景顶替
   staticTiles: true,
   drawEntities,
   scenes: {

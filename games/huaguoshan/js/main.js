@@ -163,6 +163,47 @@ class Game {
     return { vw, vh, s, ox, oy };
   }
 
+  /* 宽屏/竖屏时，主画面之外的空余不再填黑条：
+     取「同一幅画的小缩略图」再放大铺满整窗（放大自带柔化，观感像背景延展）。
+     drawFn 传 null 时改用当前 canvas 的上一帧（关卡画面用）。 */
+  paintSideBackdrop(drawFn, fit) {
+    const SW = 160, SH = 90;
+    let cv = this._sideCv;
+    if (!cv) cv = this._sideCv = document.createElement('canvas');
+    if (cv.width !== SW || cv.height !== SH) { cv.width = SW; cv.height = SH; }
+    const sx = cv.getContext('2d');
+    sx.setTransform(1, 0, 0, 1, 0, 0);
+    sx.clearRect(0, 0, SW, SH);
+    if (drawFn) {
+      // 逻辑 1024x576 → 160x90（等比 cover，贴底对齐，与主画面的贴底一致）
+      const k = Math.max(SW / CFG.W, SH / CFG.H);
+      sx.setTransform(k, 0, 0, k, (SW - CFG.W * k) / 2, SH - CFG.H * k);
+      drawFn(sx);
+    } else {
+      // 关卡：只取上一帧的「主画面区域」（16:9），不要把两侧延展带再抓一次
+      // 否则会自我引用，边缘永远是上一帧的边缘（第一帧是黑 → 一直是黑）
+      const c2 = this.canvas;
+      if (!c2 || !c2.width) return;
+      const dpr = this.dpr || 1;
+      const f = fit || { ox: 0, oy: 0, s: this.vw / CFG.W };
+      const rx = Math.max(0, f.ox * dpr), ry = Math.max(0, f.oy * dpr);
+      const rw = Math.min(c2.width - rx, CFG.W * f.s * dpr);
+      const rh = Math.min(c2.height - ry, CFG.H * f.s * dpr);
+      if (rw < 8 || rh < 8) return;
+      try { sx.drawImage(c2, rx, ry, rw, rh, 0, 0, SW, SH); } catch (e) { return; }
+    }
+    const ctx = this.ctx;
+    const d = this.deviceTransform();
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    const k2 = Math.max(d.vw / SW, d.vh / SH);
+    ctx.drawImage(cv, (d.vw - SW * k2) / 2, (d.vh - SH * k2) / 2, SW * k2, SH * k2);
+    // 只做很轻的压暗，让主舞台略突出（不再是黑幕）
+    ctx.fillStyle = 'rgba(8,10,16,0.20)';
+    ctx.fillRect(0, 0, d.vw, d.vh);
+    ctx.restore();
+  }
+
   /* 复位到「设备像素」坐标系（用于铺满全窗口的底色 / 淡入淡出） */
   deviceTransform() {
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
@@ -798,61 +839,54 @@ class Game {
     // 暂停时画面完全静止：不再重绘，Canvas 会保留上一帧；只有 resize 等需要时才强制画一次
     if (this.state === 'pause' && !this._forceDraw) return;
 
-    // 序幕 / 结局幕是整幅插画：铺满窗口（cover），任何窗口比例都不留黑边
+    // 序幕 / 结局幕：16:9 构图完整画（contain），两侧/上下的空余用「同一幅画的
+    // 缩略模糊版」铺满整窗——不再压暗成一层黑幕，也不裁切构图
     if (this.state === 'outro' || this.state === 'intro') {
       const prog = clamp((this.state === 'outro' ? this.outroT : this.introT) / Math.max(0.1, this.introDur), 0, 1);
-      // 1) 插画：先按 cover 铺满整窗（裁切版）作底，再压暗，最后按 contain 完整画一遍
-      //    → 任意窗口比例都铺满无黑边，且 16:9 构图完整（不裁山顶/不裁字幕）
-      const drawScene = () => {
+      const drawScene = (c) => {
         if (this.state === 'outro') {
-          drawOutro(ctx, this.levelIndex, this.outroIdx, t, prog, this.outroStats(), { noBand: true });
+          drawOutro(c, this.levelIndex, this.outroIdx, t, prog, this.outroStats(), { noBand: true });
         } else {
-          drawPrologue(ctx, this.introLevel, this.introIdx, t, prog, { noBand: true });
+          drawPrologue(c, this.introLevel, this.introIdx, t, prog, { noBand: true });
         }
       };
-      this.fitTransform(true);
-      drawScene();
-      {
-        const d = this.deviceTransform();
-        ctx.fillStyle = 'rgba(6,8,12,0.62)';
-        ctx.fillRect(0, 0, d.vw, d.vh);
-      }
+      // 1) 延展带：把同一幅画缩到小画布再放大铺满（放大自带柔化），不再压暗
+      this.paintSideBackdrop(drawScene);
+      // 2) 主画面：完整 16:9 叠在上面
       const fit2 = this.fitTransform(false);
-      drawScene();
-      // 主舞台与两侧（或上下）延展带之间做柔和过渡，避免硬接缝
+      drawScene(ctx);
+      // 3) 主舞台与延展带之间只做很轻的柔化过渡（避免硬接缝）
       {
         const d = this.deviceTransform();
         const x0 = fit2.ox, x1 = fit2.ox + CFG.W * fit2.s;
         const y0 = fit2.oy, y1 = fit2.oy + CFG.H * fit2.s;
-        const soft = 70;
+        const soft = 56;
         if (x0 > 1) {
           const gl = ctx.createLinearGradient(0, 0, x0, 0);
-          gl.addColorStop(0, 'rgba(6,8,12,0.55)');
-          gl.addColorStop(Math.max(0, (x0 - soft) / x0), 'rgba(6,8,12,0)');
+          gl.addColorStop(0, 'rgba(6,8,12,0.26)');
           gl.addColorStop(1, 'rgba(6,8,12,0)');
-          ctx.fillStyle = gl; ctx.fillRect(0, 0, x0 + soft, d.vh);
+          ctx.fillStyle = gl; ctx.fillRect(0, 0, x0, d.vh);
           const gr = ctx.createLinearGradient(d.vw, 0, x1, 0);
-          gr.addColorStop(0, 'rgba(6,8,12,0.55)');
-          gr.addColorStop(Math.max(0, (d.vw - x1 - soft) / Math.max(1, d.vw - x1)), 'rgba(6,8,12,0)');
+          gr.addColorStop(0, 'rgba(6,8,12,0.26)');
           gr.addColorStop(1, 'rgba(6,8,12,0)');
-          ctx.fillStyle = gr; ctx.fillRect(x1 - soft, 0, d.vw - x1 + soft, d.vh);
+          ctx.fillStyle = gr; ctx.fillRect(x1, 0, d.vw - x1, d.vh);
         }
         if (y0 > 1) {
           const gt = ctx.createLinearGradient(0, 0, 0, y0);
-          gt.addColorStop(0, 'rgba(6,8,12,0.5)');
+          gt.addColorStop(0, 'rgba(6,8,12,0.26)');
           gt.addColorStop(1, 'rgba(6,8,12,0)');
-          ctx.fillStyle = gt; ctx.fillRect(0, 0, d.vw, y0 + soft * 0.5);
+          ctx.fillStyle = gt; ctx.fillRect(0, 0, d.vw, y0);
           const gb2 = ctx.createLinearGradient(0, d.vh, 0, y1);
-          gb2.addColorStop(0, 'rgba(6,8,12,0.5)');
+          gb2.addColorStop(0, 'rgba(6,8,12,0.26)');
           gb2.addColorStop(1, 'rgba(6,8,12,0)');
-          ctx.fillStyle = gb2; ctx.fillRect(0, y1 - soft * 0.5, d.vw, d.vh - y1 + soft * 0.5);
+          ctx.fillStyle = gb2; ctx.fillRect(0, y1, d.vw, d.vh - y1);
         }
       }
-      // 2) 字幕带 + 进度条：跟着 16:9 画面走（contain），永不裁字
+      // 4) 字幕带 + 进度条：跟着 16:9 画面走（contain），永不裁字
       this.fitTransform(false);
       if (this.state === 'outro') drawOutroBand(ctx, this.levelIndex, this.outroIdx, prog, this.outroStats());
       else drawIntroBand(ctx, this.introLevel, this.introIdx, prog);
-      // 4) 转场黑幕铺满整窗
+      // 5) 转场黑幕铺满整窗
       if (this.fadeT > 0) {
         const d = this.deviceTransform();
         ctx.fillStyle = `rgba(6,8,12,${Math.min(1, this.fadeT / 0.45)})`;
@@ -861,15 +895,10 @@ class Game {
       return;
     }
 
-    // 关卡画面：完整显示（contain），多出来的边填暗底
+    // 关卡画面：完整显示（contain），多出来的边用「上一帧的柔化放大」铺满，不再留黑边
     const fit = this.fitTransform(false);
     if (fit.ox > 0.5 || fit.oy > 0.5) {
-      const d = this.deviceTransform();
-      const g2 = ctx.createLinearGradient(0, 0, 0, d.vh);
-      g2.addColorStop(0, '#0a1220');
-      g2.addColorStop(1, '#04070c');
-      ctx.fillStyle = g2;
-      ctx.fillRect(0, 0, d.vw, d.vh);
+      this.paintSideBackdrop(null, fit);
       this.fitTransform(false);
     }
 
