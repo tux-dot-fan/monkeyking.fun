@@ -10,7 +10,7 @@ import { drawHeroBody } from '../../art/heroes.js';
 import { getLang } from '../../i18n.js';
 
 /* ---------------- 银角大王 ---------------- */
-export function drawSilverHorn(ctx, x, y, t, s = 2.8) {
+export function drawSilverHorn(ctx, x, y, t, s = 2.8, noGourd = false) {
   ctx.save();
   ctx.translate(x, y); ctx.scale(s, s);
   ctx.translate(0, Math.sin(t * 1.5) * 1.1);
@@ -61,6 +61,7 @@ export function drawSilverHorn(ctx, x, y, t, s = 2.8) {
   ctx.fillStyle = '#18404A';
   ctx.beginPath(); ctx.arc(-4.4, -64, 1.2, 0, TAU); ctx.arc(4.4, -64, 1.2, 0, TAU); ctx.fill();
   // 紫金红葫芦（标志宝贝）
+  if (!noGourd) {
   ctx.save();
   ctx.translate(24, -32);
   ctx.rotate(0.2 + Math.sin(t * 1.4) * 0.06);
@@ -81,6 +82,7 @@ export function drawSilverHorn(ctx, x, y, t, s = 2.8) {
   ctx.fillStyle = 'rgba(255,220,190,0.5)';
   ctx.beginPath(); ctx.ellipse(-5, 8, 3.4, 6, -0.4, 0, TAU); ctx.fill();
   ctx.restore();
+  }
   ctx.restore();
 }
 

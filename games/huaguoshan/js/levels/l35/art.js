@@ -6,6 +6,7 @@
 import { art as LH, drawSilverHorn, drawGoldHorn } from '../l34/art.js';
 import { W, H, TAU, FONT, INK, sparkle, sph, oRR } from '../../art/core.js';
 import { drawMonkeyBody, pose } from '../../art/monkey.js';
+import { getLang } from '../../i18n.js';
 
 /* ---------------- 终点：羊脂玉瓶（goalKind: vase） ---------------- */
 function drawVaseGoal(ctx, e, t, cam) {
@@ -140,7 +141,92 @@ function drawRopeRings(ctx, cx, cy, t, alpha = 1, scale = 1) {
   ctx.restore();
 }
 
-/* ---------------- 序幕：玉瓶叫名 ---------------- */
+/* 名牌 / 气泡 */
+function namePlate35(ctx, x, y, zh, en, fs) {
+  const size = fs || 13;
+  const txt = getLang() === 'zh' ? zh : en;
+  ctx.save();
+  ctx.font = `700 ${size}px ${FONT}`;
+  const w = Math.max(52, ctx.measureText(txt).width + 22);
+  ctx.translate(x, y);
+  oRR(ctx, -w / 2, -12.5, w, 25, 5, 'rgba(14,20,24,0.86)', '#E8C45A', 1.5);
+  ctx.fillStyle = '#FFE9A8';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(txt, 0, 0);
+  ctx.restore();
+}
+function bubble35(ctx, x, y, lines2, tailX, fs) {
+  ctx.save();
+  ctx.font = `700 ${fs || 13}px ${FONT}`;
+  let w = 0;
+  for (const l of lines2) w = Math.max(w, ctx.measureText(l).width);
+  w += 26;
+  const h = lines2.length * 18 + 18;
+  ctx.translate(x, y);
+  ctx.beginPath();
+  ctx.moveTo(-w / 2 + 10, -h / 2);
+  ctx.lineTo(w / 2 - 10, -h / 2);
+  ctx.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + 10);
+  ctx.lineTo(w / 2, h / 2 - 10);
+  ctx.quadraticCurveTo(w / 2, h / 2, w / 2 - 10, h / 2);
+  ctx.lineTo(-w / 2 + 10, h / 2);
+  ctx.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - 10);
+  ctx.lineTo(-w / 2, -h / 2 + 10);
+  ctx.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + 10, -h / 2);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(250,254,255,0.96)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(110,140,150,0.75)'; ctx.lineWidth = 2; ctx.stroke();
+  const tx = (tailX === undefined ? 0 : tailX) - x;
+  ctx.beginPath();
+  ctx.moveTo(tx - 9, h / 2 - 1); ctx.lineTo(tx + 5, h / 2 + 22); ctx.lineTo(tx + 13, h / 2 - 1);
+  ctx.closePath(); ctx.fillStyle = 'rgba(250,254,255,0.94)'; ctx.fill();
+  ctx.fillStyle = '#22323A';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  lines2.forEach((l, i) => ctx.fillText(l, 0, -h / 2 + 15 + i * 18));
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+}
+
+/* 羊脂玉瓶（白玉如脂 · 口朝天） */
+function drawJadeVase35(ctx, x, y, t, s) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  ctx.rotate(Math.sin(t * 1.2) * 0.05);
+  // 瓶身（脂白玉）
+  const vg = ctx.createLinearGradient(-30, -46, 30, 50);
+  vg.addColorStop(0, '#FFFFFF'); vg.addColorStop(0.55, '#E2F4F0'); vg.addColorStop(1, '#9CC0BC');
+  ctx.fillStyle = vg;
+  ctx.beginPath();
+  ctx.moveTo(-13, -46);
+  ctx.quadraticCurveTo(-17, -26, -30, -8);
+  ctx.quadraticCurveTo(-40, 22, -20, 40);
+  ctx.quadraticCurveTo(0, 56, 20, 40);
+  ctx.quadraticCurveTo(40, 22, 30, -8);
+  ctx.quadraticCurveTo(17, -26, 13, -46);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+  // 金箍两道
+  ctx.strokeStyle = '#E8C45A'; ctx.lineWidth = 4.4;
+  ctx.beginPath(); ctx.moveTo(-16, -26); ctx.quadraticCurveTo(0, -20, 16, -26); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-28, 14); ctx.quadraticCurveTo(0, 22, 28, 14); ctx.stroke();
+  // 口沿（朝天）
+  ctx.fillStyle = '#F6FFFC';
+  ctx.beginPath(); ctx.ellipse(0, -48, 15, 6, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.8; ctx.stroke();
+  // 瓶内吸光
+  const ig = ctx.createRadialGradient(0, -44, 2, 0, -44, 46);
+  ig.addColorStop(0, `rgba(226,250,255,${0.65 + Math.sin(t * 4) * 0.2})`);
+  ig.addColorStop(1, 'rgba(190,236,255,0)');
+  ctx.fillStyle = ig;
+  ctx.beginPath(); ctx.arc(0, -44, 46, 0, TAU); ctx.fill();
+  // 高光
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.beginPath(); ctx.ellipse(-14, 4, 4.4, 12, -0.35, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+
+/* ---------------- 序幕：羊脂玉瓶叫名 ---------------- */
 function sceneVase(ctx, t, prog) {
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, '#0E1826');
@@ -149,91 +235,106 @@ function sceneVase(ctx, t, prog) {
   g.addColorStop(1, '#0C1216');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
+  // 山洞内景（妖婆的洞厅）
   ctx.fillStyle = 'rgba(18,26,36,0.9)';
   ctx.beginPath();
   ctx.moveTo(0, 340);
   ctx.quadraticCurveTo(240, 240, 480, 332);
   ctx.quadraticCurveTo(720, 246, W, 336);
   ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+  // 洞内石柱 / 火盆
+  for (const [px, ph] of [[92, 250], [900, 250]]) {
+    ctx.fillStyle = '#101920';
+    ctx.fillRect(px - 14, ph, 28, 424 - ph);
+    ctx.fillStyle = `rgba(255,170,90,${0.5 + Math.sin(t * 5 + px) * 0.2})`;
+    ctx.beginPath(); ctx.arc(px, ph - 10, 16, 0, TAU); ctx.fill();
+  }
   ctx.fillStyle = '#141C20';
-  ctx.fillRect(0, 470, W, H - 470);
+  ctx.fillRect(0, 424, W, H - 424);
   ctx.fillStyle = '#2A343A';
-  ctx.fillRect(0, 470, W, 5);
+  ctx.fillRect(0, 424, W, 5);
 
-  ctx.save();
-  ctx.translate(0, -92);
-
-  // 银角（右）+ 玉瓶
-  drawSilverHorn(ctx, 720, 470, t, 2.8);
-  // 手中大玉瓶（白亮）
-  ctx.save();
-  ctx.translate(608, 380);
-  ctx.rotate(0.16 + Math.sin(t * 1.5) * 0.05);
-  const vg = ctx.createLinearGradient(-26, -50, 26, 46);
-  vg.addColorStop(0, '#FFFFFF'); vg.addColorStop(0.6, '#DCF0EC'); vg.addColorStop(1, '#9CBEBA');
-  ctx.fillStyle = vg;
-  ctx.beginPath();
-  ctx.moveTo(-14, -52);
-  ctx.quadraticCurveTo(-18, -30, -30, -12);
-  ctx.quadraticCurveTo(-40, 18, -20, 36);
-  ctx.quadraticCurveTo(0, 52, 20, 36);
-  ctx.quadraticCurveTo(40, 18, 30, -12);
-  ctx.quadraticCurveTo(18, -30, 14, -52);
-  ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.stroke();
-  ctx.strokeStyle = '#E8C45A'; ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.moveTo(-16, -34); ctx.quadraticCurveTo(0, -28, 16, -34); ctx.stroke();
-  ctx.restore();
-  // 玉瓶放光
-  const bg = ctx.createRadialGradient(608, 366, 8, 608, 366, 150);
-  bg.addColorStop(0, `rgba(215,246,255,${0.5 + Math.sin(t * 4) * 0.18})`);
+  /* ---- 银角（右，捧玉瓶） ---- */
+  drawSilverHorn(ctx, 600, 424, t, 1.94, true);
+  namePlate35(ctx, 600, 240, '银角大王 · 失了葫芦，取出玉瓶', 'SILVER-HORN BRINGS OUT THE VASE', 12);
+  // 玉瓶（举高、口朝悟空）
+  drawJadeVase35(ctx, 760, 330, t, 1.5);
+  namePlate35(ctx, 762, 196, '羊脂玉瓶 · 口朝天', 'THE MUTTON-FAT JADE VASE', 11);
+  // 瓶光
+  const bg = ctx.createRadialGradient(760, 258, 8, 760, 258, 130);
+  bg.addColorStop(0, `rgba(215,246,255,${0.5 + Math.sin(t * 4) * 0.16})`);
   bg.addColorStop(1, 'rgba(190,236,255,0)');
   ctx.fillStyle = bg;
-  ctx.beginPath(); ctx.arc(608, 366, 150, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(760, 258, 130, 0, TAU); ctx.fill();
 
-  // 悟空（左，被吸）
-  ctx.save();
-  ctx.translate(330 + Math.sin(t * 3) * 12, 452);
-  ctx.rotate(0.16);
-  ctx.scale(2.5, 2.5);
-  const pm = pose({ animT: t, onGround: false, attackT: -1, forceAng: -1 });
-  pm.form = { armor: true, staff: true, cloud: false };
-  ctx.scale(-1, 1);
-  drawMonkeyBody(ctx, pm, t);
-  ctx.restore();
-  // 吸力线
-  for (let i = 0; i < 5; i++) {
-    const ph = (t * 1.2 + i * 0.2) % 1;
-    ctx.strokeStyle = `rgba(210,246,255,${0.55 * (1 - ph)})`;
-    ctx.lineWidth = 5;
+  /* ---- 吸力线（瓶口 → 悟空） ---- */
+  for (let i = 0; i < 6; i++) {
+    const ph = (t * 1.15 + i * 0.17) % 1;
+    ctx.strokeStyle = `rgba(215,246,255,${0.6 * (1 - ph)})`;
+    ctx.lineWidth = 5; ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(400 + ph * 170, 392 - i * 12 + Math.sin(t * 4 + i) * 8);
-    ctx.quadraticCurveTo(490 + ph * 110, 378, 574, 372);
+    ctx.moveTo(742 - ph * 60, 248 + i * 8);
+    ctx.quadraticCurveTo(560, 300 - i * 10, 430, 366 - i * 8 + Math.sin(t * 4 + i) * 6);
     ctx.stroke();
   }
 
-  // 叫名话泡
+  /* ---- 悟空（左，被吸得前倾离地） ---- */
   ctx.save();
-  ctx.translate(700, 200);
-  oRR(ctx, -116, -32, 232, 62, 14, 'rgba(248,254,255,0.95)', INK, 2);
-  ctx.beginPath();
-  ctx.moveTo(-40, 28); ctx.lineTo(-64, 50); ctx.lineTo(-18, 28);
-  ctx.closePath(); ctx.fillStyle = 'rgba(248,254,255,0.95)'; ctx.fill();
-  ctx.fillStyle = '#1A4A5A';
-  ctx.font = `800 25px ${FONT}`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('孙行者！', 0, -2);
+  ctx.translate(300 + Math.sin(t * 3) * 10, 404 - Math.abs(Math.sin(t * 2.2)) * 10);
+  ctx.rotate(0.22);
+  ctx.scale(1.74, 1.74);
+  const pm = pose({ animT: t, onGround: false, attackT: -1, forceAng: -1 });
+  pm.form = { armor: true, staff: false, cloud: false };
+  pm.blink = 0;
+  ctx.scale(-1, 1);
+  drawMonkeyBody(ctx, pm, t);
+  ctx.restore();
+  namePlate35(ctx, 282, 250, '孙悟空 · 被吸得脚不点地', 'WUKONG, PULLED OFF THE GROUND', 12);
+  // 脱手金箍棒
+  ctx.save();
+  ctx.translate(176, 412);
+  ctx.rotate(-0.5);
+  ctx.strokeStyle = INK; ctx.lineWidth = 8; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-56, 0); ctx.lineTo(56, 0); ctx.stroke();
+  ctx.strokeStyle = '#C8362E'; ctx.lineWidth = 4.8;
+  ctx.beginPath(); ctx.moveTo(-54, 0); ctx.lineTo(54, 0); ctx.stroke();
+  ctx.fillStyle = '#E8C45A';
+  ctx.fillRect(-62, -7, 12, 14); ctx.fillRect(50, -7, 12, 14);
   ctx.restore();
 
+  /* ---- 呼名大字 ---- */
+  ctx.save();
+  ctx.translate(600, 330);
+  ctx.rotate(-0.03);
+  ctx.font = `800 30px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.strokeStyle = 'rgba(20,60,74,0.92)'; ctx.lineWidth = 5;
+  ctx.strokeText(getLang() === 'zh' ? '孙行者！' : 'SUN XINGZHE!', 0, 0);
+  ctx.fillStyle = 'rgba(240,254,255,0.97)';
+  ctx.fillText(getLang() === 'zh' ? '孙行者！' : 'SUN XINGZHE!', 0, 0);
   ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+
+  /* ---- 题板 ---- */
+  ctx.save();
+  ctx.translate(520, 188);
+  oRR(ctx, -212, -15, 424, 30, 5, 'rgba(12,18,22,0.86)', '#E8C45A', 1.6);
+  ctx.fillStyle = '#FFE9A8';
+  ctx.font = `700 13px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh'
+    ? '玉瓶口朝了他：「孙行者！」— 吸力比葫芦更猛'
+    : 'The vase’s mouth turns on him — stronger than the gourd', 0, 0);
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 
   for (let i = 0; i < 16; i++) {
     const ph = (t * 0.3 + i * 0.0625) % 1;
-    sparkle(ctx, 40 + (i * 143) % (W - 80), 40 + ph * 340, 2.4 + (i % 3), i % 2 ? '#E4F8FF' : '#FFFFFF');
+    sparkle(ctx, 40 + (i * 143) % (W - 80), 190 + ph * 220, 2.4 + (i % 3), i % 2 ? '#E4F8FF' : '#FFFFFF');
   }
 }
 
-/* ---------------- 结局幕：幌金绳捆住 ---------------- */
+/* ---------------- 结局幕：幌金绳捆住 · 押往莲花洞 ---------------- */
 function sceneRope(ctx, t, prog) {
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, '#121C22');
@@ -242,88 +343,91 @@ function sceneRope(ctx, t, prog) {
   g.addColorStop(1, '#0E1412');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
+  // 远处莲花洞口（押着往洞里走）
+  ctx.fillStyle = '#0A1210';
+  ctx.beginPath();
+  ctx.moveTo(800, 400); ctx.quadraticCurveTo(812, 300, 880, 282);
+  ctx.quadraticCurveTo(948, 300, 958, 400);
+  ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#141C18';
-  ctx.fillRect(0, 330, W, H - 330);
+  ctx.fillRect(0, 400, W, H - 400);
   ctx.fillStyle = '#28322C';
-  ctx.fillRect(0, 330, W, 6);
+  ctx.fillRect(0, 400, W, 6);
 
+  /* ---- 悟空（中，被金绳缠住） ---- */
   ctx.save();
-  ctx.translate(0, -74);
-
-  // 悟空（中，被金绳缠住，立着挣不开）
-  ctx.save();
-  ctx.translate(360, 470);
-  ctx.scale(2.6, 2.6);
+  ctx.translate(430, 400);
+  ctx.scale(1.78, 1.78);
   const pm = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
-  pm.form = { armor: true, staff: false, cloud: true };
+  pm.form = { armor: true, staff: false, cloud: false };
+  pm.blink = 0;
+  ctx.scale(-1, 1);
   drawMonkeyBody(ctx, pm, t);
   ctx.restore();
-  // 金绳圈（一圈圈）
-  drawRopeRings(ctx, 356, 404, t, 1, 1.1);
-  // 金箍棒掉在脚边
+  // 金绳七八道（多两组圈）
+  drawRopeRings(ctx, 430, 372, t, 1, 1.0);
+  drawRopeRings(ctx, 430, 344, t + 0.8, 1, 0.86);
+  namePlate35(ctx, 430, 236, '孙悟空 · 幌金绳缠了七八道', 'WUKONG BOUND BY THE GOLDEN CORD', 11);
+  bubble35(ctx, 470, 300, getLang() === 'zh'
+    ? ['这绳子越发紧得慌了！']
+    : ['This cord keeps getting tighter!'], 430, 12);
+  // 掉地的金箍棒
   ctx.save();
-  ctx.translate(266, 462);
+  ctx.translate(250, 400);
   ctx.rotate(0.04);
   ctx.strokeStyle = INK; ctx.lineWidth = 8; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(-52, 0); ctx.lineTo(52, 0); ctx.stroke();
-  ctx.strokeStyle = '#C8362E'; ctx.lineWidth = 5;
   ctx.beginPath(); ctx.moveTo(-50, 0); ctx.lineTo(50, 0); ctx.stroke();
+  ctx.strokeStyle = '#C8362E'; ctx.lineWidth = 4.8;
+  ctx.beginPath(); ctx.moveTo(-48, 0); ctx.lineTo(48, 0); ctx.stroke();
   ctx.restore();
 
-  // 金角（左，收绳）
-  drawGoldHorn(ctx, 180, 470, t, 2.5);
-  // 银角（右）
-  drawSilverHorn(ctx, 640, 470, t, 2.5);
-  // 银角手里的绳子（收尾那一截，连到悟空身上）
-  ctx.strokeStyle = '#F2CE6E'; ctx.lineWidth = 7;
+  /* ---- 金角（左，抖绳喝收） ---- */
+  drawGoldHorn(ctx, 170, 400, t, 1.86);
+  namePlate35(ctx, 170, 262, '金角大王 · 幌金绳', 'GOLD-HORN FIEND', 12);
+  bubble35(ctx, 214, 208, getLang() === 'zh'
+    ? ['幌金绳，给我收！']
+    : ['Golden Cord — bind him!'], 170, 12);
+
+  /* ---- 银角（右，牵绳尾） ---- */
+  drawSilverHorn(ctx, 800, 400, t, 1.86, true);
+  namePlate35(ctx, 800, 262, '银角大王', 'SILVER-HORN FIEND', 12);
+
+  /* ---- 绳子：从悟空身上拉到两人手里 ---- */
+  ctx.strokeStyle = '#F2CE6E'; ctx.lineWidth = 7; ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(330, 430);
-  ctx.quadraticCurveTo(440, 470, 560, 430);
+  ctx.moveTo(300, 356);
+  ctx.quadraticCurveTo(250, 396, 214, 366);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(560, 356);
+  ctx.quadraticCurveTo(700, 400, 762, 366);
   ctx.stroke();
   ctx.strokeStyle = 'rgba(120,90,30,0.55)'; ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(330, 436);
-  ctx.quadraticCurveTo(440, 476, 560, 436);
-  ctx.stroke();
-
-  // 悟空的挣扎话泡
-  ctx.save();
-  ctx.translate(360, 190);
-  oRR(ctx, -122, -30, 244, 60, 13, 'rgba(255,252,238,0.95)', INK, 2);
-  ctx.beginPath();
-  ctx.moveTo(-30, 26); ctx.lineTo(-54, 48); ctx.lineTo(-8, 26);
-  ctx.closePath(); ctx.fillStyle = 'rgba(255,252,238,0.95)'; ctx.fill();
-  ctx.fillStyle = '#2A2018';
-  ctx.font = `700 16px ${FONT}`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('这绳子越发挣得紧了！', 0, -2);
-  ctx.restore();
-
-  // 金角的话泡
-  ctx.save();
-  ctx.translate(150, 250);
-  oRR(ctx, -96, -24, 192, 48, 12, 'rgba(255,246,224,0.94)', INK, 2);
-  ctx.beginPath();
-  ctx.moveTo(40, 22); ctx.lineTo(64, 42); ctx.lineTo(20, 22);
-  ctx.closePath(); ctx.fillStyle = 'rgba(255,246,224,0.94)'; ctx.fill();
-  ctx.fillStyle = '#5A3A10';
-  ctx.font = `700 15px ${FONT}`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('幌金绳，给我收！', 0, -1);
-  ctx.restore();
-
-  // 金绳的光
-  const gl = ctx.createRadialGradient(356, 400, 10, 356, 400, 190);
-  gl.addColorStop(0, `rgba(255,236,160,${0.3 + Math.sin(t * 3) * 0.09})`);
+  ctx.beginPath(); ctx.moveTo(300, 362); ctx.quadraticCurveTo(250, 402, 214, 372); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(560, 362); ctx.quadraticCurveTo(700, 406, 762, 372); ctx.stroke();
+  // 金光
+  const gl = ctx.createRadialGradient(430, 360, 10, 430, 360, 170);
+  gl.addColorStop(0, `rgba(255,236,160,${0.3 + Math.sin(t * 3) * 0.08})`);
   gl.addColorStop(1, 'rgba(255,214,110,0)');
   ctx.fillStyle = gl;
-  ctx.beginPath(); ctx.arc(356, 400, 190, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(430, 360, 170, 0, TAU); ctx.fill();
 
+  /* ---- 落款 ---- */
+  ctx.save();
+  ctx.translate(520, 384);
+  oRR(ctx, -196, -14, 392, 28, 5, 'rgba(10,14,12,0.84)', 'rgba(232,196,90,0.7)', 1.4);
+  ctx.fillStyle = '#F6E6B8';
+  ctx.font = `600 13px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh'
+    ? '金角银角扛着宝贝，押他往莲花洞去'
+    : 'The two fiends shoulder their treasures and drag him to the cave', 0, 0);
   ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 
   for (let i = 0; i < 18; i++) {
     const ph = (t * 0.4 + i * 0.056) % 1;
-    sparkle(ctx, 40 + (i * 139) % (W - 80), 30 + ph * 320, 2.4 + (i % 3), i % 2 ? '#FFF2C0' : '#FFFFFF');
+    sparkle(ctx, 40 + (i * 139) % (W - 80), 190 + ph * 200, 2.4 + (i % 3), i % 2 ? '#FFF2C0' : '#FFFFFF');
   }
 }
 
