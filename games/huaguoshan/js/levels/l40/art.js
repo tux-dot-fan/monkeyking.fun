@@ -9,6 +9,7 @@ import { drawLaojun } from '../l37/art.js';
 import { W, H, TAU, FONT, INK, sparkle, sph, oRR } from '../../art/core.js';
 import { drawMonkeyBody, pose } from '../../art/monkey.js';
 import { drawHeroBody } from '../../art/heroes.js';
+import { getLang } from '../../i18n.js';
 
 /* ---------------- 终点：九转还魂丹（goalKind: pill） ---------------- */
 function drawPillGoal(ctx, e, t, cam) {
@@ -187,6 +188,64 @@ function drawKingAlive(ctx, x, y, t, s = 2.5, revive = 0) {
 }
 
 /* ---------------- 序幕：兜率宫求丹 ---------------- */
+/* 名牌 / 气泡 / 题板 */
+function namePlate40(ctx, x, y, zh, en, fs) {
+  const size = fs || 13;
+  const txt = getLang() === 'zh' ? zh : en;
+  ctx.save();
+  ctx.font = `700 ${size}px ${FONT}`;
+  const w = Math.max(52, ctx.measureText(txt).width + 22);
+  ctx.translate(x, y);
+  oRR(ctx, -w / 2, -12.5, w, 25, 5, 'rgba(24,18,12,0.86)', '#E8C45A', 1.5);
+  ctx.fillStyle = '#FFE9A8';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(txt, 0, 0);
+  ctx.restore();
+}
+function bubble40(ctx, x, y, lines2, tailX, fs) {
+  ctx.save();
+  ctx.font = `700 ${fs || 13}px ${FONT}`;
+  let w = 0;
+  for (const l of lines2) w = Math.max(w, ctx.measureText(l).width);
+  w += 26;
+  const h = lines2.length * 18 + 18;
+  ctx.translate(x, y);
+  ctx.beginPath();
+  ctx.moveTo(-w / 2 + 10, -h / 2);
+  ctx.lineTo(w / 2 - 10, -h / 2);
+  ctx.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + 10);
+  ctx.lineTo(w / 2, h / 2 - 10);
+  ctx.quadraticCurveTo(w / 2, h / 2, w / 2 - 10, h / 2);
+  ctx.lineTo(-w / 2 + 10, h / 2);
+  ctx.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - 10);
+  ctx.lineTo(-w / 2, -h / 2 + 10);
+  ctx.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + 10, -h / 2);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(255,252,238,0.95)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(120,92,44,0.8)'; ctx.lineWidth = 2; ctx.stroke();
+  const tx = (tailX === undefined ? 0 : tailX) - x;
+  ctx.beginPath();
+  ctx.moveTo(tx - 9, h / 2 - 1); ctx.lineTo(tx + 5, h / 2 + 22); ctx.lineTo(tx + 13, h / 2 - 1);
+  ctx.closePath(); ctx.fillStyle = 'rgba(255,252,238,0.94)'; ctx.fill();
+  ctx.fillStyle = '#2A2018';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  lines2.forEach((l, i) => ctx.fillText(l, 0, -h / 2 + 15 + i * 18));
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+}
+function caption40(ctx, y, zh, en) {
+  ctx.save();
+  ctx.translate(470, y);
+  oRR(ctx, -196, -14, 392, 28, 5, 'rgba(14,12,8,0.84)', 'rgba(232,196,90,0.7)', 1.4);
+  ctx.fillStyle = '#F6E6B8';
+  ctx.font = `600 13px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh' ? zh : en, 0, 0);
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+}
+
+/* ---------------- 序幕：兜率宫求丹 ---------------- */
 function sceneAsk(ctx, t, prog) {
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, '#241A2E');
@@ -195,43 +254,51 @@ function sceneAsk(ctx, t, prog) {
   g.addColorStop(1, '#1A1410');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
-  // 兜率宫（金柱 + 云纹地砖）
-  for (const px of [70, 210, 880, 1010]) {
+  // 兜率宫金柱
+  for (const px of [64, 196, 838, 962]) {
     ctx.fillStyle = '#8A5A24';
-    ctx.fillRect(px - 16, 60, 32, 410);
+    ctx.fillRect(px - 15, 60, 30, 400);
     ctx.strokeStyle = INK; ctx.lineWidth = 2;
-    ctx.strokeRect(px - 16, 60, 32, 410);
+    ctx.strokeRect(px - 15, 60, 30, 400);
     ctx.fillStyle = '#E8C45A';
-    ctx.fillRect(px - 20, 50, 40, 14);
+    ctx.fillRect(px - 19, 50, 38, 14);
   }
-  // 远炉（背景小炉，冒烟）
+  // 丹炉（背景，冒烟）
   ctx.fillStyle = '#6A4A1E';
   ctx.beginPath();
-  ctx.moveTo(300, 470); ctx.lineTo(320, 380); ctx.lineTo(400, 380); ctx.lineTo(420, 470);
+  ctx.moveTo(860, 424); ctx.lineTo(878, 348); ctx.lineTo(946, 348); ctx.lineTo(964, 424);
   ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#E8C45A';
+  ctx.fillRect(880, 342, 64, 10);
   for (let i = 0; i < 3; i++) {
     const ph = (t * 0.5 + i * 0.33) % 1;
     ctx.strokeStyle = `rgba(240,232,214,${0.26 * (1 - ph)})`;
-    ctx.lineWidth = 12;
+    ctx.lineWidth = 11;
     ctx.beginPath();
-    ctx.moveTo(360, 380);
-    ctx.quadraticCurveTo(360 + Math.sin(t + i) * 30, 330 - ph * 40, 350 - Math.sin(t + i) * 20, 280 - ph * 40);
+    ctx.moveTo(912, 342);
+    ctx.quadraticCurveTo(912 + Math.sin(t + i) * 26, 296 - ph * 36, 906 - Math.sin(t + i) * 18, 250 - ph * 36);
     ctx.stroke();
   }
-  // 地面
+  namePlate40(ctx, 912, 320, '八卦炼丹炉', 'THE CAULDRON', 10);
+  // 地面 + 八卦地砖
   ctx.fillStyle = '#2A2018';
-  ctx.fillRect(0, 470, W, H - 470);
+  ctx.fillRect(0, 424, W, H - 424);
   ctx.fillStyle = '#3E3024';
-  ctx.fillRect(0, 470, W, 5);
-
+  ctx.fillRect(0, 424, W, 5);
   ctx.save();
-  ctx.translate(0, -92);
+  ctx.translate(520, 452);
+  ctx.strokeStyle = 'rgba(232,196,90,0.35)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.ellipse(0, 0, 120, 26, 0, 0, TAU); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(0, 0, 74, 16, 0, 0, TAU); ctx.stroke();
+  ctx.restore();
 
-  // 太上老君（中右）
-  drawLaojun(ctx, 720, 470, t, 2.9);
-  // 老君手中的丹葫芦
+  /* ---- 太上老君（中右，摇头不肯） ---- */
+  drawLaojun(ctx, 704, 424, t, 1.56);
+  namePlate40(ctx, 704, 252, '太上老君 · 摇头不肯', 'THE SUPREME SIRE SHAKES HIS HEAD', 12);
+  // 手中的丹葫芦
   ctx.save();
-  ctx.translate(632, 388);
+  ctx.translate(646, 348);
   ctx.rotate(0.12);
   const gg = ctx.createLinearGradient(-14, -22, 14, 24);
   gg.addColorStop(0, '#E8C45A'); gg.addColorStop(0.6, '#C88A20'); gg.addColorStop(1, '#7A5210');
@@ -241,60 +308,37 @@ function sceneAsk(ctx, t, prog) {
   ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
   ctx.fillStyle = '#8A5A24';
   ctx.fillRect(-5, -30, 10, 7);
-  // 葫芦口透出的丹光
   const dg = ctx.createRadialGradient(0, -30, 2, 0, -30, 40);
   dg.addColorStop(0, `rgba(255,246,200,${0.7 + Math.sin(t * 4) * 0.16})`);
   dg.addColorStop(1, 'rgba(255,214,110,0)');
   ctx.fillStyle = dg;
   ctx.beginPath(); ctx.arc(0, -30, 40, 0, TAU); ctx.fill();
   ctx.restore();
+  namePlate40(ctx, 646, 300, '九转还魂丹', 'THE NINE-TURN PILL', 10);
+  bubble40(ctx, 742, 208, getLang() === 'zh'
+    ? ['这猴头又来缠我！']
+    : ['That monkey is pestering me again!'], 704, 11);
 
-  // 悟空（左，拱手讨丹）
+  /* ---- 悟空（左，拱手讨丹） ---- */
   ctx.save();
-  ctx.translate(300, 470); ctx.scale(2.6, 2.6);
+  ctx.translate(272, 424);
+  ctx.scale(1.7, 1.7);
   const pm = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
-  pm.form = { armor: true, staff: true, cloud: true };
+  pm.form = { armor: true, staff: false, cloud: false };
   ctx.scale(-1, 1);
   drawMonkeyBody(ctx, pm, t);
   ctx.restore();
+  namePlate40(ctx, 272, 252, '孙悟空 · 上门讨丹', 'WUKONG COMES TO BEG A PILL', 12);
+  bubble40(ctx, 300, 200, getLang() === 'zh'
+    ? ['老官儿，借我一粒九转还魂丹，', '救那乌鸡国王一命！']
+    : ['Old neighbour — lend me one Nine-Turn Pill',
+       'to save the king of Wuji’s life!'], 272, 11);
 
-  // 悟空话泡
-  ctx.save();
-  ctx.translate(280, 168);
-  oRR(ctx, -128, -34, 256, 66, 14, 'rgba(255,252,238,0.95)', INK, 2);
-  ctx.beginPath();
-  ctx.moveTo(60, 30); ctx.lineTo(84, 52); ctx.lineTo(34, 30);
-  ctx.closePath(); ctx.fillStyle = 'rgba(255,252,238,0.95)'; ctx.fill();
-  ctx.fillStyle = '#2A2018';
-  ctx.font = `700 16px ${FONT}`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('老官儿，借我一粒九转还魂丹', 0, -12);
-  ctx.fillText('救那乌鸡国王一命！', 0, 12);
-  ctx.restore();
-  // 老君话泡
-  ctx.save();
-  ctx.translate(710, 176);
-  oRR(ctx, -110, -28, 220, 56, 13, 'rgba(255,250,232,0.95)', INK, 2);
-  ctx.beginPath();
-  ctx.moveTo(-40, 24); ctx.lineTo(-64, 46); ctx.lineTo(-18, 24);
-  ctx.closePath(); ctx.fillStyle = 'rgba(255,250,232,0.95)'; ctx.fill();
-  ctx.fillStyle = '#3A2A10';
-  ctx.font = `700 16px ${FONT}`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('这猴头又来缠我！', 0, -2);
-  ctx.restore();
-  // 老君周身的金光
-  const lg = ctx.createRadialGradient(720, 400, 10, 720, 400, 190);
-  lg.addColorStop(0, `rgba(255,244,200,${0.3 + Math.sin(t * 1.8) * 0.07})`);
-  lg.addColorStop(1, 'rgba(255,230,160,0)');
-  ctx.fillStyle = lg;
-  ctx.beginPath(); ctx.arc(720, 400, 190, 0, TAU); ctx.fill();
-
-  ctx.restore();
+  caption40(ctx, 500, '兜率宫 · 悟空上天求九转还魂丹', 'The Tushita Palace — Wukong begs for the reviving pill');
 
   for (let i = 0; i < 18; i++) {
     const ph = (t * 0.34 + i * 0.056) % 1;
-    sparkle(ctx, 40 + (i * 137) % (W - 80), 30 + ph * 340, 2.4 + (i % 3), i % 2 ? '#FFF2C0' : '#FFFFFF');
+    sparkle(ctx, 40 + (i * 137) % (W - 80), 180 + ph * 230, 2.4 + (i % 3), i % 2 ? '#FFF2C0' : '#FFFFFF');
   }
 }
 
@@ -307,113 +351,127 @@ function sceneRevive(ctx, t, prog) {
   g.addColorStop(1, '#141A14');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
-  // 寺中庭院 + 朝阳
-  const sg = ctx.createRadialGradient(860, 380, 10, 860, 380, 220);
+  // 朝阳
+  const sg = ctx.createRadialGradient(880, 350, 10, 880, 350, 220);
   sg.addColorStop(0, `rgba(255,226,150,${0.76 + Math.sin(t * 1.5) * 0.08})`);
   sg.addColorStop(1, 'rgba(255,200,120,0)');
   ctx.fillStyle = sg;
-  ctx.beginPath(); ctx.arc(860, 380, 220, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(880, 350, 220, 0, TAU); ctx.fill();
   // 殿柱
-  for (const px of [60, 200, 900]) {
+  for (const px of [56, 916]) {
     ctx.fillStyle = '#8A2E28';
-    ctx.fillRect(px - 15, 60, 30, 410);
+    ctx.fillRect(px - 15, 60, 30, 364);
     ctx.fillStyle = '#E8C45A';
     ctx.fillRect(px - 19, 50, 38, 13);
   }
   ctx.fillStyle = '#2A2018';
-  ctx.fillRect(0, 470, W, H - 470);
+  ctx.fillRect(0, 400, W, H - 400);
   ctx.fillStyle = '#3E3024';
-  ctx.fillRect(0, 470, W, 5);
-
-  ctx.save();
-  ctx.translate(0, -92);
+  ctx.fillRect(0, 400, W, 5);
 
   // 复活进度（循环）
   const rev = (t * 0.35) % 1;
+  const rise = Math.max(0, (rev - 0.3) / 0.5);
 
-  // 唐僧（左，合掌念咒度丹）
+  /* ---- 唐僧（左，合掌度丹） ---- */
   ctx.save();
-  ctx.translate(300, 470); ctx.scale(2.5, 2.5);
+  ctx.translate(244, 400);
+  ctx.scale(1.5, 1.5);
   const pt = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
   pt.hero = { body: 'tangseng' };
   ctx.scale(-1, 1);
   drawHeroBody(ctx, pt, t);
   ctx.restore();
+  namePlate40(ctx, 244, 270, '唐僧 · 度丹入口', 'TANG MONK FEEDS THE PILL', 11);
 
-  // 国王（中，由躺到坐起）
-  const rise = Math.max(0, (rev - 0.3) / 0.5);
+  /* ---- 乌鸡国王（中，由躺到坐起） ---- */
   ctx.save();
-  ctx.translate(560, 470 - Math.min(1, rise) * 24);
+  ctx.translate(520, 400 - Math.min(1, rise) * 22);
   ctx.rotate((1 - Math.min(1, rise)) * -0.8);
-  drawKingAlive(ctx, 0, 0, t, 2.5, rev);
+  drawKingAlive(ctx, 0, 0, t, 1.6, rev);
   ctx.restore();
-
-  // 度丹的金光（从唐生手到国王口）
+  namePlate40(ctx, 520, 252, '乌鸡国王 · 还魂坐起', 'THE KING SITS UP, REVIVED', 11);
+  // 度丹金光（唐僧手 → 国王口）
   for (let i = 0; i < 5; i++) {
     const ph = (t * 1.1 + i * 0.2) % 1;
-    ctx.fillStyle = `rgba(255,240,170,${0.7 * (1 - ph)})`;
+    ctx.fillStyle = `rgba(255,240,170,${0.75 * (1 - ph)})`;
     ctx.beginPath();
-    ctx.arc(360 + ph * 170, 404 - Math.sin(ph * Math.PI) * 30, 6 - ph * 3, 0, TAU);
+    ctx.arc(298 + ph * 180, 344 - Math.sin(ph * Math.PI) * 26, 6 - ph * 3, 0, TAU);
     ctx.fill();
   }
-  // 国王周身金光（复活时大亮）
   if (rev > 0.3) {
-    const kg = ctx.createRadialGradient(560, 380, 10, 560, 380, 220);
+    const kg = ctx.createRadialGradient(520, 330, 10, 520, 330, 180);
     kg.addColorStop(0, `rgba(255,244,190,${0.44 * Math.min(1, rise)})`);
     kg.addColorStop(1, 'rgba(255,224,140,0)');
     ctx.fillStyle = kg;
-    ctx.beginPath(); ctx.arc(560, 380, 220, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(520, 330, 180, 0, TAU); ctx.fill();
   }
 
-  // 悟空（右，笑）与八戒（最右）
+  /* ---- 悟空（右，笑） ---- */
   ctx.save();
-  ctx.translate(790, 470); ctx.scale(2.4, 2.4);
+  ctx.translate(752, 400);
+  ctx.scale(1.46, 1.46);
   const pm = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
-  pm.form = { armor: true, staff: true, cloud: true };
+  pm.form = { armor: true, staff: true, cloud: false };
   ctx.scale(-1, 1);
   drawMonkeyBody(ctx, pm, t);
   ctx.restore();
-  ctx.save();
-  ctx.translate(910, 470); ctx.scale(2.2, 2.2);
-  const pb = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
-  pb.hero = { body: 'bajie' };
-  ctx.scale(-1, 1);
-  drawHeroBody(ctx, pb, t);
-  ctx.restore();
+  namePlate40(ctx, 752, 282, '孙悟空', 'WUKONG', 11);
 
-  // 唐僧话泡
+  /* ---- 妃后群臣闻讯赶来（右后，小 + 嚎啕） ---- */
   ctx.save();
-  ctx.translate(360, 180);
-  oRR(ctx, -128, -32, 256, 62, 13, 'rgba(255,252,238,0.95)', INK, 2);
-  ctx.beginPath();
-  ctx.moveTo(50, 28); ctx.lineTo(74, 50); ctx.lineTo(26, 28);
-  ctx.closePath(); ctx.fillStyle = 'rgba(255,252,238,0.95)'; ctx.fill();
-  ctx.fillStyle = '#2A2018';
-  ctx.font = `700 16px ${FONT}`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('金丹入腹，陛下请醒！', 0, -2);
+  ctx.fillStyle = '#4A5E8A';
+  for (const [ox, col] of [[846, '#4A5E8A'], [888, '#3A6A4A']]) {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.moveTo(ox - 16, 396); ctx.quadraticCurveTo(ox - 18, 356, ox - 8, 344);
+    ctx.lineTo(ox + 8, 344); ctx.quadraticCurveTo(ox + 18, 356, ox + 16, 396);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke();
+    // 乌纱双翅
+    ctx.fillStyle = '#1E2630';
+    ctx.fillRect(ox - 14, 326, 28, 8);
+    ctx.beginPath();
+    ctx.moveTo(ox - 14, 330); ctx.lineTo(ox - 30, 326); ctx.lineTo(ox - 14, 336);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(ox + 14, 330); ctx.lineTo(ox + 30, 326); ctx.lineTo(ox + 14, 336);
+    ctx.closePath(); ctx.fill();
+    // 头
+    ctx.fillStyle = '#F2D3B8';
+    ctx.beginPath(); ctx.arc(ox, 338, 10, 0, TAU); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.stroke();
+    // 袖口（掩面嚎哭）
+    ctx.fillStyle = '#E8E2D2';
+    ctx.beginPath(); ctx.ellipse(ox - 12, 356, 9, 12, 0.3, 0, TAU); ctx.fill();
+  }
+  // 泪
+  for (let i = 0; i < 3; i++) {
+    const ph = (t * 1.1 + i * 0.33) % 1;
+    ctx.fillStyle = `rgba(190,230,255,${0.8 * (1 - ph)})`;
+    ctx.beginPath();
+    ctx.ellipse(848 + i * 40, 344 + ph * 30, 3, 5, 0.2, 0, TAU);
+    ctx.fill();
+  }
   ctx.restore();
-  // 国王话泡（复活后）
+  namePlate40(ctx, 872, 306, '群臣妃后 · 嚎啕赶来', 'COURTIERS AND QUEENS WEEPING', 10);
+
+  /* ---- 气泡 ---- */
+  bubble40(ctx, 244, 214, getLang() === 'zh'
+    ? ['金丹入腹，陛下请醒！']
+    : ['The pill is in — wake, Your Majesty!'], 244, 11);
   if (rev > 0.62) {
     ctx.save();
     ctx.globalAlpha = Math.min(1, (rev - 0.62) * 6);
-    ctx.translate(660, 150);
-    oRR(ctx, -110, -30, 220, 60, 13, 'rgba(255,252,238,0.95)', INK, 2);
-    ctx.beginPath();
-    ctx.moveTo(-40, 26); ctx.lineTo(-64, 48); ctx.lineTo(-18, 26);
-    ctx.closePath(); ctx.fillStyle = 'rgba(255,252,238,0.95)'; ctx.fill();
-    ctx.fillStyle = '#2A2018';
-    ctx.font = `700 16px ${FONT}`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('朕……朕活了！', 0, -2);
+    bubble40(ctx, 560, 210, getLang() === 'zh'
+      ? ['朕……朕活了！', '若非长老，我三载之冤何时得雪！']
+      : ['I… I live again!', 'Were it not for you, when would my wrong be righted?'], 520, 11);
     ctx.restore();
   }
 
-  ctx.restore();
-
   for (let i = 0; i < 20; i++) {
     const ph = (t * 0.34 + i * 0.05) % 1;
-    sparkle(ctx, 40 + (i * 151) % (W - 80), 30 + ph * 340, 2.4 + (i % 3), i % 2 ? '#FFF6D0' : '#FFFFFF');
+    sparkle(ctx, 40 + (i * 151) % (W - 80), 190 + ph * 190, 2.4 + (i % 3), i % 2 ? '#FFF6D0' : '#FFFFFF');
   }
 }
 
