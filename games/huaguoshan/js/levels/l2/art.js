@@ -1243,82 +1243,237 @@ function drawPier(ctx, e, t, cam) {
 
 /* 结局幕（2-1）：黄昏海边，众猴送行，竹筏下水 */
 function sceneLaunch(ctx, t, prog) {
-  drawSeaBg(ctx, t, 0);
-  // 黄昏暖光（压在海天之上）
+  const GY = 330;      // 沙滩线（整体上移，避开底部字幕暗带）
+  const HZ = 278;      // 海平线
+
+  /* ---- 黄昏天幕 + 落日 ---- */
+  drawBackdrop(ctx, 'dusk', t);
+
+  // 落日（压低在海平线上）
   ctx.save();
-  ctx.fillStyle = 'rgba(255,146,66,0.3)';
-  ctx.fillRect(0, 0, W, 400);
   ctx.globalCompositeOperation = 'lighter';
-  const sg = ctx.createRadialGradient(700, 318, 12, 700, 318, 260);
-  sg.addColorStop(0, 'rgba(255,196,120,0.5)');
-  sg.addColorStop(1, 'rgba(255,196,120,0)');
-  ctx.fillStyle = sg;
-  ctx.beginPath();
-  ctx.arc(700, 318, 260, 0, TAU);
-  ctx.fill();
+  const sx = 760, sy = HZ - 4;
+  const sgl = ctx.createRadialGradient(sx, sy, 6, sx, sy, 220);
+  sgl.addColorStop(0, 'rgba(255,236,180,0.95)');
+  sgl.addColorStop(0.26, 'rgba(255,176,96,0.5)');
+  sgl.addColorStop(1, 'rgba(255,150,70,0)');
+  ctx.fillStyle = sgl;
+  ctx.beginPath(); ctx.arc(sx, sy, 220, 0, TAU); ctx.fill();
   ctx.restore();
-  // 沙滩（压到文字条以上）
-  const GY = 344;
-  const sg2 = ctx.createLinearGradient(0, GY - 10, 0, 400);
-  sg2.addColorStop(0, '#E8C88E');
-  sg2.addColorStop(1, '#A9834F');
-  ctx.fillStyle = sg2;
-  ctx.beginPath();
-  ctx.moveTo(-20, 400);
-  ctx.lineTo(-20, GY - 6);
-  ctx.quadraticCurveTo(220, GY - 24, 520, GY + 8);
-  ctx.quadraticCurveTo(760, GY + 24, W + 20, GY - 2);
-  ctx.lineTo(W + 20, 400);
-  ctx.closePath();
-  ctx.fill();
-  // 送行的猴子与老师父
-  drawKidArt(ctx, 122, GY - 4, 0.95, t, 0.3, true);
-  drawKidArt(ctx, 178, GY - 1, 0.88, t, 1.4, true);
-  drawElderArt(ctx, 238, GY + 1, t, 0.6);
-  // 水边的竹筏
-  const bob = Math.sin(t * 2.2) * 4;
-  const rx = 600, ry = GY + 34 + bob;
+  ctx.beginPath(); ctx.arc(sx, sy, 34, 0, TAU);
+  ctx.fillStyle = '#FFF0C4'; ctx.fill();
+
+  // 远山剪影
   ctx.save();
-  ctx.translate(rx, ry);
-  for (let i = 0; i < 5; i++) {
-    const g2 = ctx.createLinearGradient(0, 0, 0, 16);
-    g2.addColorStop(0, '#D7C27A');
-    g2.addColorStop(1, '#8A6F32');
-    ctx.fillStyle = g2;
-    rr(ctx, -54 + i * 22, 0, 20, 16, 5);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(60,40,14,0.55)';
-    ctx.lineWidth = 1.2;
+  ctx.globalAlpha = 0.9;
+  ridge(ctx, 0, HZ + 2, 72, '#5E3A54', 2.7, 0.0050, 0.9);
+  ctx.restore();
+
+  /* ---- 海 ---- */
+  const sea = ctx.createLinearGradient(0, HZ, 0, H + 10);
+  sea.addColorStop(0, '#E8A070');
+  sea.addColorStop(0.16, '#B45E62');
+  sea.addColorStop(0.5, '#5A3A62');
+  sea.addColorStop(1, '#1E1838');
+  ctx.fillStyle = sea;
+  ctx.fillRect(0, HZ, W, H - HZ + 10);
+  // 夕照光路
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 12; i++) {
+    const y = HZ + 10 + i * 11;
+    const px = sx + Math.sin(t * 1.2 + i * 1.7) * (14 + i * 4);
+    ctx.fillStyle = `rgba(255,214,150,${(0.30 - i * 0.018).toFixed(3)})`;
+    ctx.beginPath(); ctx.ellipse(px, y, 56 - i * 2.6, 3.2, 0, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+  // 波纹
+  for (let k = 0; k < 6; k++) {
+    const y0 = HZ + 14 + k * 17;
+    ctx.strokeStyle = `rgba(255,226,196,${(0.20 - k * 0.026).toFixed(3)})`;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 20) {
+      const y = y0 + Math.sin((x + t * 30) * 0.018 + k) * 3.2;
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
     ctx.stroke();
   }
-  ctx.strokeStyle = '#7A5A2B';
-  ctx.lineWidth = 2.6;
+
+  /* ---- 沙滩 ---- */
+  const sand = ctx.createLinearGradient(0, GY - 14, 0, H);
+  sand.addColorStop(0, '#F0D8A2');
+  sand.addColorStop(0.36, '#C79E68');
+  sand.addColorStop(1, '#6E4E38');
+  ctx.fillStyle = sand;
   ctx.beginPath();
-  ctx.moveTo(-52, 6); ctx.lineTo(52, 6);
-  ctx.moveTo(-52, 13); ctx.lineTo(52, 13);
-  ctx.stroke();
-  ctx.restore();
-  // 筏上的美猴王（撑着竹篙）
+  ctx.moveTo(-20, GY - 2);
+  ctx.quadraticCurveTo(240, GY - 20, 520, GY + 6);
+  ctx.quadraticCurveTo(770, GY + 22, W + 20, GY - 4);
+  ctx.lineTo(W + 20, H + 10); ctx.lineTo(-20, H + 10);
+  ctx.closePath(); ctx.fill();
+  // 干沙/湿沙分界 + 浪沫
   ctx.save();
-  ctx.translate(rx - 6, ry + 2);
-  ctx.scale(2.0, 2.0);
-  drawMonkeyBody(ctx, pose({ animT: t, onGround: true, forceAng: -1.0, form: { armor: false, staff: false, cloud: false } }), t);
-  ctx.restore();
-  ctx.strokeStyle = '#A98A46';
-  ctx.lineWidth = 5;
-  ctx.lineCap = 'round';
+  ctx.globalAlpha = 0.55;
+  ctx.strokeStyle = 'rgba(255,244,224,0.9)'; ctx.lineWidth = 3.2;
   ctx.beginPath();
-  ctx.moveTo(rx + 30, ry - 44 + Math.sin(t * 2.2) * 5);
-  ctx.lineTo(rx + 58, ry + 30);
+  ctx.moveTo(300, GY + 46 + Math.sin(t * 0.9) * 5);
+  ctx.quadraticCurveTo(640, GY + 28, W + 20, GY + 44);
   ctx.stroke();
-  // 浪花推着筏子
-  for (let i = 0; i < 5; i++) {
-    const ph = (t * 0.7 + i * 0.2) % 1;
-    ctx.strokeStyle = `rgba(232,250,255,${0.5 * (1 - ph)})`;
-    ctx.lineWidth = 3;
+  ctx.restore();
+  // 沙粒点点
+  ctx.fillStyle = 'rgba(120,86,50,0.35)';
+  for (let i = 0; i < 60; i++) {
+    const px = (i * 71.3) % W;
+    const py = GY + 14 + ((i * 37) % 120);
+    ctx.beginPath(); ctx.arc(px, py, 1.4, 0, TAU); ctx.fill();
+  }
+  // 沙上脚印（送你出海）
+  ctx.fillStyle = 'rgba(110,76,44,0.4)';
+  for (let i = 0; i < 7; i++) {
     ctx.beginPath();
-    ctx.ellipse(rx - 30 + i * 22, ry + 22, 14 + ph * 22, 4 + ph * 7, 0, Math.PI, TAU);
+    ctx.ellipse(470 + i * 26, GY + 34 - i * 2 + Math.sin(i) * 3, 7, 3.2, 0.3, 0, TAU);
+    ctx.fill();
+  }
+
+  /* ---- 送行的猴子与老猴 ---- */
+  const senders = [[104, GY + 4, 1.0, 0.3, true], [166, GY + 8, 0.9, 1.4, true], [216, GY + 6, 1.12, 2.5, false]];
+  for (const [kx, ky, ksc, kph, cheer] of senders) {
+    const hop = cheer ? Math.abs(Math.sin(t * 3.0 + kph)) * 7 : 0;
+    ctx.save();
+    ctx.globalAlpha = 0.2; ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.ellipse(kx, ky + 4, 16 * ksc, 5, 0, 0, TAU); ctx.fill();
+    ctx.restore();
+    drawKidArt(ctx, kx, ky - hop, ksc, t, kph, cheer);
+  }
+  ctx.save();
+  ctx.translate(272, GY + 10);
+  ctx.scale(1.25, 1.25);
+  drawElderArt(ctx, 0, 0, t, 0.6);
+  ctx.restore();
+
+  /* ---- 水边竹筏（待发） ---- */
+  const bob = Math.sin(t * 2.0) * 3.4;
+  const rx = 610, ry = GY + 44 + bob;
+  // 竹筏：八根竹 + 两道绑绳 + 翘头
+  ctx.save();
+  ctx.translate(rx, ry);
+  ctx.rotate(Math.sin(t * 1.3) * 0.022);
+  for (let i = 0; i < 8; i++) {
+    const yy = -6 + i * 5.2;
+    const g2 = ctx.createLinearGradient(0, yy, 0, yy + 5.4);
+    g2.addColorStop(0, '#E4CE92');
+    g2.addColorStop(1, '#9A7C3E');
+    ctx.fillStyle = g2;
+    // 翘头
+    ctx.beginPath();
+    ctx.moveTo(-78, yy + 1.4);
+    ctx.quadraticCurveTo(-92, yy - 6, -80, yy - 1);
+    ctx.lineTo(76, yy);
+    ctx.quadraticCurveTo(86, yy - 1, 78, yy + 4.6);
+    ctx.lineTo(-74, yy + 5.2);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(60,40,14,0.5)'; ctx.lineWidth = 1.1; ctx.stroke();
+    // 竹节
+    ctx.strokeStyle = 'rgba(86,62,24,0.5)';
+    ctx.beginPath();
+    ctx.moveTo(-38, yy); ctx.lineTo(-36, yy + 5);
+    ctx.moveTo(14, yy); ctx.lineTo(16, yy + 5);
+    ctx.moveTo(52, yy); ctx.lineTo(54, yy + 5);
     ctx.stroke();
+  }
+  // 绑绳
+  ctx.strokeStyle = '#6E5230'; ctx.lineWidth = 3;
+  for (const bx of [-58, 46]) {
+    ctx.beginPath(); ctx.moveTo(bx, -8); ctx.lineTo(bx + 2, 38); ctx.stroke();
+  }
+  ctx.restore();
+
+  /* ---- 筏上的美猴王（撑篙） ---- */
+  const px = rx - 14, py = ry - 2 + bob * 0.3;
+  ctx.save();
+  ctx.globalAlpha = 0.24; ctx.fillStyle = '#000';
+  ctx.beginPath(); ctx.ellipse(px, ry + 14, 22, 5, 0, 0, TAU); ctx.fill();
+  ctx.restore();
+  // 竹篙
+  const poleSwing = Math.sin(t * 1.6) * 0.06;
+  ctx.save();
+  ctx.translate(px + 26, py - 34);
+  ctx.rotate(poleSwing);
+  const pg = ctx.createLinearGradient(0, -40, 0, 96);
+  pg.addColorStop(0, '#C7A95E');
+  pg.addColorStop(1, '#8A6A34');
+  ctx.strokeStyle = pg; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(0, -44); ctx.lineTo(4, 96); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,236,180,0.5)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(2, -42); ctx.lineTo(6, 92); ctx.stroke();
+  ctx.restore();
+  // 猴王本体
+  ctx.save();
+  ctx.translate(px, py + 2);
+  ctx.scale(2.1, 2.1);
+  drawMonkeyBody(ctx, pose({ animT: t, onGround: true, forceAng: -1.05, form: { armor: false, staff: false, cloud: false } }), t);
+  ctx.restore();
+
+  /* ---- 筏子推开的水花 / 尾迹 ---- */
+  for (let i = 0; i < 7; i++) {
+    const ph = (t * 0.7 + i * 0.14) % 1;
+    ctx.strokeStyle = `rgba(240,252,255,${(0.5 * (1 - ph)).toFixed(3)})`;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.ellipse(rx - 30 + i * 26, ry + 26, 16 + ph * 24, 4 + ph * 8, 0, Math.PI, TAU);
+    ctx.stroke();
+  }
+  // 倒影
+  ctx.save();
+  ctx.globalAlpha = 0.22; ctx.fillStyle = '#FFD9A8';
+  ctx.beginPath(); ctx.ellipse(rx, ry + 34, 78, 8, 0, 0, TAU); ctx.fill();
+  ctx.restore();
+
+  /* ---- 飞鸟 / 花瓣 / 前景 ---- */
+  ctx.strokeStyle = 'rgba(255,228,190,0.6)'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
+  for (let i = 0; i < 6; i++) {
+    const bx = ((i * 148 + t * 26) % (W + 160)) - 80;
+    const by = 84 + (i % 3) * 32 + Math.sin(t * 1.1 + i) * 6;
+    const flap = Math.sin(t * 6 + i * 1.3) * 4;
+    ctx.beginPath();
+    ctx.moveTo(bx - 8, by + flap);
+    ctx.quadraticCurveTo(bx - 2.6, by - 4, bx, by);
+    ctx.quadraticCurveTo(bx + 2.6, by - 4, bx + 8, by + flap);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 16; i++) {
+    const ph = (t * (0.10 + (i % 5) * 0.03) + i * 0.137) % 1;
+    const qx = ((i * 137.5 + Math.sin(t * 0.7 + i) * 40) % (W + 80)) - 40;
+    const qy = -16 + ph * (H - 170);
+    ctx.save();
+    ctx.translate(qx, qy);
+    ctx.rotate(t * 1.4 + i * 1.3);
+    ctx.globalAlpha = 0.5 + 0.3 * Math.sin(t * 3 + i);
+    ctx.fillStyle = '#FFD8B0';
+    ctx.beginPath(); ctx.ellipse(0, 0, 4.2, 2.2, 0, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+  // 前景椰叶剪影（左右框架）
+  for (const [fx, dir] of [[0, 1], [W, -1]]) {
+    ctx.save();
+    ctx.translate(fx, 0);
+    ctx.scale(dir, 1);
+    ctx.fillStyle = 'rgba(24,18,26,0.85)';
+    for (let i = 0; i < 5; i++) {
+      const a = 0.28 + i * 0.24 + Math.sin(t * 1.3 + i) * 0.02;
+      const len = 116 + (i % 2) * 26;
+      ctx.save();
+      ctx.rotate(a);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(len * 0.5, -13, len, 2);
+      ctx.quadraticCurveTo(len * 0.5, 15, 0, 24);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
   }
 }
 
