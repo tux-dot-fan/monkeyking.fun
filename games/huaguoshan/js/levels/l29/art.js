@@ -321,7 +321,7 @@ function hallBg29(ctx, t) {
 }
 
 /* 百官：同模换色 + 姿态/表情变化（mood: 0 低眉 1 缩肩后退 2 摇头） */
-function drawOfficial(ctx, x, y, t, s = 2.0, col = '#4A5E8A', mood = 0) {
+export function drawOfficial(ctx, x, y, t, s = 2.0, col = '#4A5E8A', mood = 0) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(s, s);
@@ -403,7 +403,7 @@ function drawOfficial(ctx, x, y, t, s = 2.0, col = '#4A5E8A', mood = 0) {
 }
 
 /* 宝象国国王（老年：冕旒 + 白须 + 龙袍；wet=落泪 reading=展信） */
-function drawKing(ctx, x, y, t, s = 2.6, opts = {}) {
+export function drawKing(ctx, x, y, t, s = 2.6, opts = {}) {
   const reading = opts.reading !== false;
   ctx.save();
   ctx.translate(x, y);
