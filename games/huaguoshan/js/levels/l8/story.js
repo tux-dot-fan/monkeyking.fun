@@ -1,7 +1,7 @@
 // 3-3 · 七圣结拜（序幕 1 幕 + 结局幕 1 幕）
 export const INTRO = [
   {
-    scene: 'huaguo',
+    scene: 'sixkings',
     title: { zh: '第三回 · 三 · 六王来会', en: 'Ch.3 · III · Six Kings Come Calling' },
     text: {
       zh: '悟空得了金箍棒与披挂，回到花果山，每日教群猴演武。他又遍访英豪，广交贤友，结识了牛魔王、蛟魔王、鹏魔王、狮驼王、猕猴王、禺狨王——六个大魔王，都与悟空称兄道弟。',
