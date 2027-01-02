@@ -799,20 +799,33 @@ class Game {
     // 暂停时画面完全静止：不再重绘，Canvas 会保留上一帧；只有 resize 等需要时才强制画一次
     if (this.state === 'pause' && !this._forceDraw) return;
 
-    // 序幕 / 结局幕：整幅铺满窗口（cover，底部对齐）——不裁字幕带，也不留黑边、不做模糊带
+    // 序幕 / 结局幕：构图区（逻辑 0..576-BAND）铺满「字幕带以上」的整块窗口，
+    // 字幕带按窗口高度等比缩放贴底（宽屏不会被放大到吞掉画面），左右延展由 padX 补齐
     if (this.state === 'outro' || this.state === 'intro') {
       const prog = clamp((this.state === 'outro' ? this.outroT : this.introT) / Math.max(0.1, this.introDur), 0, 1);
-      // 场景层：贴顶铺满（保住上方的气泡/人物），多出来的底部反正被字幕带盖住
-      this.fitTransform(true, 'top');
-      if (this.state === 'outro') {
-        drawOutro(ctx, this.levelIndex, this.outroIdx, t, prog, this.outroStats(), { noBand: true });
-      } else {
-        drawPrologue(ctx, this.introLevel, this.introIdx, t, prog, { noBand: true });
-      }
-      // 字幕带：贴底铺满（永远在窗口底部，不裁字）
-      this.fitTransform(true);
-      if (this.state === 'outro') drawOutroBand(ctx, this.levelIndex, this.outroIdx, prog, this.outroStats());
-      else drawIntroBand(ctx, this.introLevel, this.introIdx, prog);
+      const BAND = this.state === 'outro' ? 186 : 152;
+      const vw = this.vw || CFG.W, vh = this.vh || CFG.H;
+      const dpr = this.dpr || 1;
+      const k = vh / CFG.H;                                   // 字幕带的等比尺度
+      const avail = vh - BAND * k;                            // 字幕带以上的可用高度
+      const s = Math.max(vw / CFG.W, avail / (CFG.H - BAND)); // 构图区 cover 铺满可用区
+      const ox = (vw - CFG.W * s) / 2;
+      const oy = avail - (CFG.H - BAND) * s;                  // 构图区底对齐到字幕带上沿
+      ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
+      const drawScene = () => {
+        if (this.state === 'outro') {
+          drawOutro(ctx, this.levelIndex, this.outroIdx, t, prog, this.outroStats(), { noBand: true });
+        } else {
+          drawPrologue(ctx, this.introLevel, this.introIdx, t, prog, { noBand: true });
+        }
+      };
+      drawScene();
+      // 字幕带：等比（窗口高度）贴底居中，左右用 padX 把渐变底铺满整窗
+      const oxb = (vw - CFG.W * k) / 2;
+      ctx.setTransform(dpr * k, 0, 0, dpr * k, dpr * oxb, 0);
+      const padX = Math.max(0, (vw / k - CFG.W) / 2 + 2);
+      if (this.state === 'outro') drawOutroBand(ctx, this.levelIndex, this.outroIdx, prog, this.outroStats(), { padX });
+      else drawIntroBand(ctx, this.introLevel, this.introIdx, prog, { padX });
       // 转场黑幕铺满整窗
       if (this.fadeT > 0) {
         const d = this.deviceTransform();

@@ -92,7 +92,8 @@ function drawStoryBand(ctx, panel, idx, total, prog, opts = {}) {
   g.addColorStop(0.35, 'rgba(8,10,14,0.9)');
   g.addColorStop(1, 'rgba(8,10,14,0.97)');
   ctx.fillStyle = g;
-  ctx.fillRect(0, by - 50, W, BAND + 50);
+  const _padX = opts.padX || 0;
+  ctx.fillRect(-_padX, by - 50, W + _padX * 2, BAND + 50);
 
   ctx.save();
   ctx.textAlign = 'center';
@@ -191,10 +192,10 @@ export function drawPrologue(ctx, levelIdx, panelIdx, t, prog = 0, opts = {}) {
 }
 
 /* 字幕带单独绘制（全屏自适应时，插画铺满窗口、字幕带按 16:9 居中不裁字） */
-export function drawIntroBand(ctx, levelIdx, panelIdx, prog = 0) {
+export function drawIntroBand(ctx, levelIdx, panelIdx, prog = 0, opts = {}) {
   const panels = INTROS[levelIdx] || [];
   const panel = panels[Math.min(panelIdx, panels.length - 1)];
-  if (panel) drawStoryBand(ctx, panel, panelIdx, panels.length, prog);
+  if (panel) drawStoryBand(ctx, panel, panelIdx, panels.length, prog, opts);
 }
 
 /* ---------- 结局幕（通关后，和序幕同一套表现） ---------- */
@@ -220,8 +221,8 @@ export function drawOutro(ctx, levelIdx, idx, t, prog = 0, stats = null, opts = 
   if (!opts.noBand) drawStoryBand(ctx, panel, idx, panels.length, prog, { stats });
 }
 
-export function drawOutroBand(ctx, levelIdx, idx, prog = 0, stats = null) {
+export function drawOutroBand(ctx, levelIdx, idx, prog = 0, stats = null, opts = {}) {
   const panels = OUTROS[levelIdx] || [];
   const panel = panels[Math.min(idx, panels.length - 1)];
-  if (panel) drawStoryBand(ctx, panel, idx, panels.length, prog, { stats });
+  if (panel) drawStoryBand(ctx, panel, idx, panels.length, prog, { ...opts, stats });
 }

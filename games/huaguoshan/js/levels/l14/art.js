@@ -42,7 +42,7 @@ function drawHound(ctx, e, t, cam) {
   ctx.quadraticCurveTo(-32, -34 + gallop * 3, -26, -48 + gallop * 4);
   ctx.stroke();
   // 颈 + 头（尖耳长吻）
-  ctx.fillStyle = '#3A3646';
+  ctx.fillStyle = '#4A4458';
   ctx.beginPath();
   ctx.moveTo(12, -30); ctx.quadraticCurveTo(22, -38, 24, -46);
   ctx.lineTo(32, -48); ctx.lineTo(38, -42); ctx.lineTo(32, -36);
@@ -168,7 +168,7 @@ function drawNetGoal(ctx, e, t, cam) {
 
   // 金刚琢（老君暗器，悬在网上方旋转发光）
   const zx = ncx, zy = ncy - nh / 2 - 46 + Math.sin(t * 3) * 4;
-  const zg = ctx.createRadialGradient(zx, zy, 4, zx, zy, 60);
+  const zg = ctx.createRadialGradient(zx, zy, 4, zx, zy, 52);
   zg.addColorStop(0, `rgba(255,240,190,${0.75 + Math.sin(t * 5) * 0.2})`);
   zg.addColorStop(1, 'rgba(255,220,140,0)');
   ctx.fillStyle = zg;
@@ -218,56 +218,78 @@ function drawEntities(ctx, world, t) {
 /* ---------------- 序幕：二郎神下界 ---------------- */
 /* ---------------- 「二郎下界」/「天罗地网」共用：哮天犬 / 梅山兄弟 / 鹰 ---------------- */
 
-/* 哮天犬（立姿，可指定朝向与是否撕咬） */
+/* 哮天犬（立姿细犬：细腰长腿、长吻尖耳、尾巴上卷；face<0 朝左，biting 时张口咬） */
 function drawXiaoTianArt(ctx, x, y, sc, t, face, biting) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(sc * (face < 0 ? -1 : 1), sc);
   const br = Math.sin(t * 2.2) * 1.4;
-  // 四腿
-  ctx.strokeStyle = '#2E2A32'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-  for (const lx of [-13, -6, 10, 17]) {
-    const sw = biting ? Math.sin(t * 14 + lx) * 1.6 : 0;
-    ctx.beginPath(); ctx.moveTo(lx, -17); ctx.lineTo(lx + sw, 0); ctx.stroke();
-  }
-  // 尾（上翘摇动）
-  ctx.lineWidth = 4.6;
+  // 四腿（细长，后腿微屈）
+  ctx.strokeStyle = '#332E3E'; ctx.lineWidth = 4.2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-14, -18); ctx.lineTo(-18, -6); ctx.lineTo(-16, 0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-7, -18); ctx.lineTo(-8, 0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(9, -18); ctx.lineTo(10, 0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(16, -18); ctx.lineTo(22, -6); ctx.lineTo(20, 0); ctx.stroke();
+  // 尾（上卷）
+  ctx.strokeStyle = '#332E3E'; ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.moveTo(-19, -26);
-  ctx.quadraticCurveTo(-31, -34 + br * 3, -23, -47 + br * 5);
+  ctx.moveTo(-20, -28); ctx.quadraticCurveTo(-34, -34 + br, -26, -50 + br * 1.5);
   ctx.stroke();
-  // 身
-  ctx.fillStyle = '#3A3646';
-  ctx.beginPath(); ctx.ellipse(0, -22 + br * 0.4, 21, 11.4, 0, 0, TAU); ctx.fill();
-  ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke();
-  // 颈圈（红）
-  ctx.strokeStyle = '#C8402A'; ctx.lineWidth = 3.4;
-  ctx.beginPath(); ctx.arc(13, -30, 7.4, -1.1, 1.2); ctx.stroke();
-  // 头
-  ctx.fillStyle = '#3A3646';
+  // 身（细腰）
+  ctx.fillStyle = '#3E394C';
   ctx.beginPath();
-  ctx.moveTo(12, -30); ctx.quadraticCurveTo(22, -38, 24, -46);
-  ctx.lineTo(32, -48); ctx.lineTo(38, -42); ctx.lineTo(32, -36);
-  ctx.quadraticCurveTo(24, -34, 18, -22); ctx.closePath(); ctx.fill(); ctx.stroke();
-  // 耳
-  ctx.beginPath(); ctx.moveTo(24, -48); ctx.lineTo(22, -62); ctx.lineTo(30, -50); ctx.closePath(); ctx.fill(); ctx.stroke();
-  // 眼（凶）
-  ctx.fillStyle = '#FFD24A'; ctx.beginPath(); ctx.arc(30, -45, 2.4, 0, TAU); ctx.fill();
-  ctx.fillStyle = '#1A1418'; ctx.beginPath(); ctx.arc(30.6, -45, 1.1, 0, TAU); ctx.fill();
-  ctx.strokeStyle = 'rgba(26,20,24,0.9)'; ctx.lineWidth = 1.2;
-  ctx.beginPath(); ctx.moveTo(26, -48.6); ctx.lineTo(34, -47.4); ctx.stroke();
+  ctx.moveTo(-22, -30); ctx.quadraticCurveTo(-16, -20, -2, -21);
+  ctx.quadraticCurveTo(12, -22, 20, -30);
+  ctx.quadraticCurveTo(24, -38, 16, -40);
+  ctx.quadraticCurveTo(0, -44 + br * 0.4, -16, -40);
+  ctx.quadraticCurveTo(-26, -38, -22, -30);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke();
+  // 腹部浅色
+  ctx.fillStyle = 'rgba(226,220,208,0.4)';
+  ctx.beginPath(); ctx.ellipse(-2, -27, 14, 4.4, 0, 0, TAU); ctx.fill();
+  // 颈（斜上）+ 红项圈（细带）
+  ctx.strokeStyle = '#3E394C'; ctx.lineWidth = 11; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(14, -35); ctx.lineTo(26, -48); ctx.stroke();
+  ctx.strokeStyle = '#C8402A'; ctx.lineWidth = 3.2;
+  ctx.beginPath(); ctx.moveTo(17, -38); ctx.lineTo(24, -44); ctx.stroke();
+  // 头（长吻 + 尖耳）
+  ctx.save();
+  ctx.translate(30, -52);
+  ctx.rotate(biting ? 0.42 : 0.1);
+  ctx.fillStyle = '#3E394C';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 7, 6, 0, 0, TAU); ctx.fill();
+  // 吻
+  ctx.beginPath();
+  ctx.moveTo(5, -3); ctx.lineTo(19, 1); ctx.lineTo(19, 4); ctx.lineTo(5, 5); ctx.closePath();
+  ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.stroke();
+  // 鼻头
+  ctx.fillStyle = '#1E1A24';
+  ctx.beginPath(); ctx.arc(19, 2.4, 1.8, 0, TAU); ctx.fill();
+  // 双耳（尖立）
+  ctx.fillStyle = '#332E3E';
+  ctx.beginPath(); ctx.moveTo(-3, -6); ctx.lineTo(-1, -16); ctx.lineTo(4, -6); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(3, -6); ctx.lineTo(6, -14); ctx.lineTo(8, -5); ctx.closePath(); ctx.fill();
+  // 眼（黄）
+  ctx.fillStyle = '#FFD24A';
+  ctx.beginPath(); ctx.arc(6, -1.2, 2, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#1A1418';
+  ctx.beginPath(); ctx.arc(6.6, -1.2, 0.9, 0, TAU); ctx.fill();
   if (biting) {
-    // 张口咬（红口 + 两排牙 + 撕咬线）
-    ctx.beginPath(); ctx.moveTo(32, -42); ctx.lineTo(41, -40); ctx.lineTo(33, -35); ctx.closePath();
+    // 张口（红口 + 上排牙 + 撕裂线）
+    ctx.beginPath(); ctx.moveTo(8, 4); ctx.lineTo(19, 5); ctx.lineTo(9, 9); ctx.closePath();
     ctx.fillStyle = '#B3261E'; ctx.fill();
     ctx.fillStyle = '#FBF6E6';
-    for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(33 + i * 2.6, -41.4 + i * 1.1); ctx.lineTo(34.6 + i * 2.6, -38.6 + i * 1.1); ctx.lineTo(36 + i * 2.6, -41 + i * 1.1); ctx.closePath(); ctx.fill(); }
-    ctx.strokeStyle = 'rgba(255,236,180,0.85)'; ctx.lineWidth = 1.6;
     for (let i = 0; i < 3; i++) {
-      const a = -0.5 + i * 0.5;
-      ctx.beginPath(); ctx.moveTo(43, -38 + i * 3); ctx.lineTo(43 + Math.cos(a) * 8, -38 + i * 3 + Math.sin(a) * 8); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(10 + i * 3, 4.6); ctx.lineTo(11.6 + i * 3, 7.4); ctx.lineTo(13 + i * 3, 4.6); ctx.closePath(); ctx.fill();
+    }
+    ctx.strokeStyle = 'rgba(255,232,170,0.9)'; ctx.lineWidth = 1.5;
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath(); ctx.moveTo(20, 6 + i * 2.4); ctx.lineTo(27, 5 + i * 3.2); ctx.stroke();
     }
   }
+  ctx.restore();
   ctx.restore();
 }
 
@@ -428,8 +450,11 @@ function sceneErlang(ctx, t, prog) {
   drawFalcon(ctx, 300 + Math.sin(t * 0.5) * 30, 120 + Math.sin(t * 1.1) * 8, 1.5, t, 0);
   drawFalcon(ctx, 420 + Math.sin(t * 0.42 + 1) * 26, 84 + Math.sin(t * 0.9 + 1) * 7, 1.1, t, 1.6);
 
-  /* ---- 远景：花果山（左） ---- */
+  /* ---- 远景：花果山（左，整体放大 1.2 提分量） ---- */
   ctx.save();
+  ctx.translate(196, 424);
+  ctx.scale(1.32, 1.32);
+  ctx.translate(-196, -432);
   ctx.fillStyle = '#4C3A40';
   ctx.beginPath();
   ctx.moveTo(-10, 424);
@@ -549,19 +574,36 @@ function sceneErlang(ctx, t, prog) {
     ctx.fillStyle = '#FFE9A8';
     ctx.font = `700 13px ${FONT}`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(fx2 < 512 ? '除' : '妖', 20, -fh + 22);
+    ctx.font = `700 12px ${FONT}`;
+    ctx.fillText(fx2 < 512 ? (getLang() === 'zh' ? '天兵' : 'TROOPS') : (getLang() === 'zh' ? '除妖' : 'SUBQD'), 22, -fh + 22);
     ctx.restore();
   }
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 
-  /* ---- 云台（右侧，二郎神一行站的地方） ---- */
+  /* ---- 云台（右侧，二郎神一行站的地方；多层云团 + 底影，不再是一片白） ---- */
   ctx.save();
-  ctx.fillStyle = '#FBF5E8';
+  // 底影
+  ctx.fillStyle = 'rgba(120,104,140,0.34)';
+  ctx.beginPath(); ctx.ellipse(772, GY + 30, 230, 18, 0, 0, TAU); ctx.fill();
+  // 主云团
+  ctx.fillStyle = '#FBF6EA';
   ctx.beginPath();
-  ctx.ellipse(772, GY + 10, 246, 30, 0, 0, TAU); ctx.fill();
-  ctx.strokeStyle = 'rgba(150,130,150,0.5)'; ctx.lineWidth = 1.6; ctx.stroke();
-  ctx.fillStyle = 'rgba(180,166,180,0.28)';
-  ctx.beginPath(); ctx.ellipse(772, GY + 26, 200, 14, 0, 0, TAU); ctx.fill();
+  ctx.ellipse(772, GY + 14, 250, 30, 0, 0, TAU); ctx.fill();
+  // 上沿云头（5 朵）
+  for (const [cx3, cy3, cr] of [[604, GY + 2, 30], [672, GY - 6, 34], [748, GY - 8, 38], [826, GY - 4, 34], [902, GY + 4, 30]]) {
+    ctx.beginPath(); ctx.arc(cx3, cy3, cr, 0, TAU); ctx.fill();
+  }
+  // 亮面（顶部受光）
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  for (const [cx3, cy3, cr] of [[672, GY - 12, 21], [748, GY - 15, 24], [826, GY - 11, 21]]) {
+    ctx.beginPath(); ctx.arc(cx3, cy3, cr, 0, TAU); ctx.fill();
+  }
+  // 底部阴影
+  const cs = ctx.createLinearGradient(0, GY + 8, 0, GY + 46);
+  cs.addColorStop(0, 'rgba(150,132,168,0)');
+  cs.addColorStop(1, 'rgba(120,104,140,0.45)');
+  ctx.fillStyle = cs;
+  ctx.beginPath(); ctx.ellipse(772, GY + 26, 236, 22, 0, 0, TAU); ctx.fill();
   ctx.restore();
 
   /* ---- 梅山六兄弟（后排，各有兵器） ---- */
@@ -604,11 +646,18 @@ function sceneErlang(ctx, t, prog) {
   ctx.restore();
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 
-  /* ---- 哮天犬（前左，抬头嗅） ---- */
-  drawXiaoTianArt(ctx, 566, GY + 22, 2.1, t, -1, false);
+  /* ---- 哮天犬（云台左端，二郎神牵着；牵绳从二郎神手到犬颈圈） ---- */
+  ctx.save();
+  ctx.strokeStyle = '#8A5A2A'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(826, GY - 52);
+  ctx.quadraticCurveTo(760, GY - 4 + Math.sin(t * 2) * 4, 640, GY + 4);
+  ctx.stroke();
+  ctx.restore();
+  drawXiaoTianArt(ctx, 604, GY + 20, 2.6, t, 1, false);
   // 「哮天犬」小牌
   ctx.save();
-  ctx.translate(548, GY + 52);
+  ctx.translate(596, GY + 62);
   oRR(ctx, -40, -14, 80, 26, 5, 'rgba(24,22,44,0.78)', '#E8C45A', 1.5);
   ctx.fillStyle = '#FFE9A8';
   ctx.font = `700 14px ${FONT}`;
@@ -733,11 +782,21 @@ function sceneCapture(ctx, t, prog) {
   ctx.beginPath(); ctx.ellipse(nx, GY + 14, 78, 14, 0, 0, TAU); ctx.fill();
   ctx.restore();
   ctx.save();
-  ctx.translate(nx - 12, GY + 6);
+  ctx.translate(nx - 12, GY + 2);
   ctx.rotate(-0.16);
-  ctx.scale(2.5, 2.5);
+  ctx.scale(2.78, 2.78);
   drawMonkeyBody(ctx, pose({ animT: t, onGround: true, attackT: -1, forceAng: -1, form: { armor: true, staff: false, cloud: false } }), t);
   ctx.restore();
+  // 「大圣跌倒」小牌
+  ctx.save();
+  ctx.translate(nx + 96, GY - 34);
+  oRR(ctx, -50, -15, 100, 28, 5, 'rgba(24,22,44,0.86)', '#E8C45A', 1.6);
+  ctx.fillStyle = '#FFE9A8';
+  ctx.font = `700 15px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh' ? '大圣跌倒' : 'THE SAGE FALLS', 0, 0);
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   // 金箍棒（脱手，滚在地上）
   ctx.save();
   ctx.translate(nx - 176, GY + 8);
@@ -756,39 +815,56 @@ function sceneCapture(ctx, t, prog) {
     const px = nx - 22 + Math.cos(a) * 36, py = GY - 158 + Math.sin(a) * 11;
     sparkle(ctx, px, py, 7 + Math.sin(a) * 1.6, '#FFF0A0');
   }
+  // 撞击点：小星芒（只在头顶一点，不再漫天射线）
   ctx.save();
   ctx.translate(nx - 22, GY - 132);
-  ctx.strokeStyle = `rgba(255,244,190,${0.55 + Math.sin(t * 9) * 0.25})`;
-  ctx.lineWidth = 4; ctx.lineCap = 'round';
-  for (let i = 0; i < 8; i++) {
-    const a = -Math.PI * 0.9 + i * (Math.PI * 1.6 / 7);
-    const r0 = 16, r1 = 30 + Math.sin(t * 12 + i) * 5;
-    ctx.beginPath();
-    ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
-    ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1);
-    ctx.stroke();
+  for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI / 3 + t * 1.6;
+    const r = 13 + Math.sin(t * 12 + i) * 3;
+    ctx.strokeStyle = `rgba(255,244,190,${0.8})`;
+    ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(Math.cos(a) * 7, Math.sin(a) * 7); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); ctx.stroke();
   }
   ctx.restore();
 
   /* ---- 金刚琢（正在击中：金圈在悟空头上 + 上方老君抛出的轨迹） ---- */
-  const zx = nx - 24, zy = GY - 146;
+  const zx = nx - 18, zy = GY - 196;
   const zg = ctx.createRadialGradient(zx, zy, 4, zx, zy, 60);
   zg.addColorStop(0, 'rgba(255,246,206,0.85)');
   zg.addColorStop(1, 'rgba(255,222,150,0)');
-  ctx.fillStyle = zg; ctx.fillRect(zx - 64, zy - 64, 128, 128);
-  ctx.strokeStyle = '#FFF2C0'; ctx.lineWidth = 8;
-  ctx.beginPath(); ctx.arc(zx, zy, 17, 0, TAU); ctx.stroke();
-  ctx.strokeStyle = '#C8A050'; ctx.lineWidth = 2.4;
-  ctx.beginPath(); ctx.arc(zx, zy, 17, 0, TAU); ctx.stroke();
+  ctx.fillStyle = zg; ctx.fillRect(zx - 56, zy - 56, 112, 112);
+  ctx.strokeStyle = '#FFF2C0'; ctx.lineWidth = 10;
+  ctx.beginPath(); ctx.arc(zx, zy, 22, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = '#B8862A'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(zx, zy, 22, 0, TAU); ctx.stroke();
+  // 金刚琢名牌
+  ctx.save();
+  ctx.translate(zx + 92, zy - 4);
+  oRR(ctx, -46, -15, 92, 28, 5, 'rgba(24,22,44,0.86)', '#E8C45A', 1.6);
+  ctx.fillStyle = '#FFE9A8';
+  ctx.font = `700 15px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh' ? '金刚琢' : 'DIAMOND SNARE', 0, 0);
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   // 抛掷轨迹（虚线，从左上老君到悟空头顶）
   ctx.strokeStyle = `rgba(255,236,170,${0.45 + Math.sin(t * 4) * 0.2})`;
   ctx.lineWidth = 4;
   ctx.setLineDash([11, 12]);
   ctx.beginPath();
-  ctx.moveTo(176, 232);
-  ctx.quadraticCurveTo(280, 130, zx - 12, zy - 12);
+  ctx.moveTo(150, 214);
+  ctx.quadraticCurveTo(250, 120, zx - 14, zy - 14);
   ctx.stroke();
   ctx.setLineDash([]);
+  // 中段→悟空的实线急进轨迹（点明“砸下去”）
+  ctx.save();
+  ctx.strokeStyle = `rgba(255,240,180,${0.7 + Math.sin(t * 6) * 0.2})`;
+  ctx.lineWidth = 4; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(zx - 14, zy + 26);
+  ctx.quadraticCurveTo(nx - 40, GY - 170, nx - 30, GY - 142);
+  ctx.stroke();
+  ctx.restore();
 
   /* ---- 太上老君（左上云上，抛出金刚琢的手势） ---- */
   ctx.save();
@@ -803,6 +879,11 @@ function sceneCapture(ctx, t, prog) {
   ctx.scale(2.05, 2.05);
   drawLaoziArt(ctx, 0, 0, t, 0.3);
   ctx.restore();
+  // 抛出动作：手边小金色弧
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,238,180,0.9)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(150, 218, 20, -1.1, 0.5); ctx.stroke();
+  ctx.restore();
   ctx.save();
   ctx.translate(122, GY - 176);
   oRR(ctx, -46, -17, 92, 32, 6, 'rgba(24,22,44,0.82)', '#E8C45A', 1.6);
@@ -814,9 +895,9 @@ function sceneCapture(ctx, t, prog) {
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 
   /* ---- 哮天犬咬住悟空腿肚子 ---- */
-  drawXiaoTianArt(ctx, nx - 96, GY + 14, 2.15, t, 1, true);
+  drawXiaoTianArt(ctx, nx - 92, GY + 18, 2.2, t, 1, true);
   ctx.save();
-  ctx.translate(nx - 108, GY + 44);
+  ctx.translate(nx - 106, GY + 52);
   oRR(ctx, -44, -15, 88, 28, 5, 'rgba(24,22,44,0.82)', '#E8C45A', 1.6);
   ctx.fillStyle = '#FFE9A8';
   ctx.font = `700 14px ${FONT}`;
@@ -827,8 +908,8 @@ function sceneCapture(ctx, t, prog) {
 
   /* ---- 缚妖索（金绳绕悟空两圈，两个梅山兄弟拉着） + 梅山兄弟/天兵一拥而上 ---- */
   ctx.save();
-  ctx.strokeStyle = '#E8C14A'; ctx.lineWidth = 7; ctx.lineCap = 'round';
-  for (const [ry, rw] of [[GY - 70, 96], [GY - 34, 104], [GY - 4, 110]]) {
+  ctx.strokeStyle = '#E8C14A'; ctx.lineWidth = 5.5; ctx.lineCap = 'round';
+  for (const [ry, rw] of [[GY - 52, 96], [GY - 12, 104]]) {
     ctx.beginPath();
     ctx.moveTo(nx - rw, ry + 10);
     ctx.quadraticCurveTo(nx - 10, ry - 26, nx + rw, ry - 6 + Math.sin(t * 2 + ry) * 3);
