@@ -142,6 +142,47 @@ export function fxKill(w, x, y, color = '#FFF3B0') {
   fxStar(w, x, y, { color, n: 10, speed: 200, size: 4, gravity: 420, life: 0.5 });
 }
 
+/* ---------- 筋斗云：起跳大特效 ---------- */
+export function fxCloudJump(w, x, y, kind = 'cloud') {
+  const C = kind === 'cloud' ? '#FFFFFF' : kind === 'kasaya' ? '#FFE066' : kind === 'water' ? '#9BE7FF' : '#CFE9FF';
+  const big = kind === 'cloud';
+  fxRing(w, x, y, { color: C, r0: 10, r1: big ? 168 : 120, life: 0.44, width: 10 });
+  fxRing(w, x, y, { color: C, r0: 6, r1: big ? 108 : 80, life: 0.52, width: 6, delay: 0.05 });
+  fxStar(w, x, y, { color: C, n: big ? 18 : 10, speed: big ? 230 : 170, size: 5, gravity: 30, life: 0.62, angle: -Math.PI / 2, spread: Math.PI * 1.6 });
+  fxPillar(w, x, y, { color: C, width: big ? 34 : 22, height: big ? 230 : 150, life: 0.42 });
+  fxFlash(w, x, y, { color: '#FFFFFF', r0: 8, r1: big ? 86 : 60, life: 0.26 });
+  if (big) screenFlash(w, '#FFFFFF', 0.10, 0.14);
+  if (w.shake) w.shake(big ? 0.15 : 0.08, big ? 5 : 3);
+}
+
+/* ---------- 连击命中：按连击数升级的特效 ---------- */
+export function fxComboHit(w, x, y, combo = 1, color = '#FFE08A') {
+  const k = Math.min(combo, 6);
+  fxKill(w, x, y, color);
+  if (k >= 2) {
+    fxRing(w, x, y, { color, r0: 8, r1: 84 + k * 24, life: 0.38 + k * 0.03, width: 5 + k * 1.5 });
+    fxFlash(w, x, y, { color: '#FFF6D0', r0: 6, r1: 56 + k * 16, life: 0.22 });
+  }
+  if (k >= 3) {
+    fxStar(w, x, y, { color, n: 8 + k * 3, speed: 180 + k * 22, size: 4.2, gravity: 200, life: 0.6 });
+    fxRing(w, x, y, { color: '#FFFFFF', r0: 4, r1: 118 + k * 26, life: 0.48, width: 3, delay: 0.05 });
+    if (w.shake) w.shake(0.16, 5 + k);
+  }
+  if (k >= 4) screenFlash(w, '#FFF3C0', 0.10, 0.12);
+}
+
+/* ---------- 挥棒弧光（跟随主角位置） ---------- */
+export function fxSlash(w, x, y, o = {}) {
+  const f = ensureFx(w);
+  f.list.push({
+    type: 'slash', x, y, t: 0, life: o.life || 0.22,
+    facing: o.facing || 1, hero: o.hero || null, dy: o.dy != null ? o.dy : -18,
+    r: (o.r || 58) * 1.3, width: o.width || 9,
+    color: o.color || '#FFE58A', big: !!o.big,
+  });
+  if (f.list.length > 160) f.list.shift();
+}
+
 /* ---------- 更新 ---------- */
 export function updateFx(w, dt) {
   const f = w.fx;
@@ -250,6 +291,29 @@ export function drawFx(ctx, w, t) {
         ctx.closePath();
         ctx.fill();
       }
+    } else if (p.type === 'slash') {
+      // 挥棒弧光：外发光 + 主弧 + 白芯，弧线随进度拉长并变淡
+      const cx0 = (p.hero ? p.hero.x + p.hero.w / 2 : p.x) - cam;
+      const cy0 = (p.hero ? p.hero.y + p.hero.h : p.y) + p.dy;
+      const dir = p.facing || 1;
+      const sweep = 1.5 + k * 1.5;
+      const a0 = dir > 0 ? -1.45 : Math.PI + 1.45 - sweep;
+      const a1 = dir > 0 ? -1.45 + sweep : Math.PI + 1.45;
+      const rr0 = p.r * (0.82 + k * 0.22);
+      const alpha = Math.pow(1 - k, 0.7);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+      const layers = [[2.6, 0.28], [1.0, 1.0], [0.36, 0.95]];
+      for (const [wf, af] of layers) {
+        ctx.strokeStyle = wf === 0.36 ? '#FFFFFF' : p.color;
+        ctx.globalAlpha = alpha * af;
+        ctx.lineWidth = p.width * (p.big ? 1.3 : 1) * wf;
+        ctx.beginPath();
+        ctx.arc(cx0, cy0, rr0, a0, a1);
+        ctx.stroke();
+      }
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.lineCap = 'butt';
     } else if (p.type === 'bolt') {
       ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = (1 - k) * 0.62;

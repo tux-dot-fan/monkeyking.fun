@@ -4,7 +4,7 @@
 import { CFG } from './config.js';
 import { clamp, approach, rand, aabb, hash, lerp } from './engine.js';
 import { getHero, heroParams } from './heroes.js';
-import { fxRing, fxStar } from './fx.js';
+import { fxRing, fxStar, fxCloudJump, fxComboHit, fxSlash } from './fx.js';
 
 const T = CFG.TILE;
 
@@ -64,6 +64,9 @@ export class Player {
     this.ghostT = 0;      // 残影节流
     this.ghosts = [];     // 残影快照
     this.hitFlash = 0;    // 命中闪光
+    this.combo = 0;       // 连击数（连续命中累加）
+    this.comboT = 0;      // 连击计时
+    this.trail = [];      // 棍芒拖尾（棍尖世界坐标轨迹，寿命 0.26s）
     this.burstT = 0;      // 筋斗云起跳冲击环
   }
 
@@ -98,6 +101,7 @@ export class Player {
     if (this.cloudT > 0) this.cloudT -= dt;
     if (this.flipT > 0) this.flipT = Math.max(0, this.flipT - dt);
     if (this.hitFlash > 0) this.hitFlash = Math.max(0, this.hitFlash - dt);
+    if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) this.combo = 0; }
     if (this.burstT > 0) this.burstT = Math.max(0, this.burstT - dt);
     for (let i = this.ghosts.length - 1; i >= 0; i--) {
       this.ghosts[i].age += dt;
@@ -112,6 +116,55 @@ export class Player {
     if (this.groundMover) {
       this.x += this.groundMover.dx;
       this.y += this.groundMover.dy;
+    }
+
+    /* ---- 棍芒拖尾：跟美术的挥棒角度模型一致，记录棍尖世界轨迹 ---- */
+    {
+      const feet = this.y + this.h;
+      const cx = this.x + this.w / 2;
+      const atkP = this.attackT > 0 ? 1 - this.attackT / this.attackDur : -1;
+      const swinging = atkP >= 0.18;
+      if (swinging || this.flipT > 0) {
+        const back = -2.15;
+        const endAng = this.onGround ? 0.95 : back + Math.PI * 2;
+        const sw = clamp((atkP - 0.18) / 0.44, 0, 1);
+        const ang = atkP < 0.18 ? -0.78 : lerp(back, endAng, sw * (2 - sw));
+        const R = 33;
+        let tx = cx + this.facing * Math.cos(ang) * R;
+        let ty = (feet - 19) + Math.sin(ang) * R;
+        if (this.flipT > 0) {
+          const a = (1 - this.flipT / 0.44) * Math.PI * 2;
+          const dx = tx - cx, dy = ty - (feet - 17);
+          tx = cx + dx * Math.cos(a) - dy * Math.sin(a);
+          ty = (feet - 17) + dx * Math.sin(a) + dy * Math.cos(a);
+        }
+        // 每帧在「上一帧角度 → 本帧角度」之间插值补点，挥扫弧线才连贯（不然只剩稀疏几点）
+        const prevA = this._trailAng;
+        const steps = (swinging && prevA != null && Math.abs(ang - prevA) > 0.06) ? 4 : 1;
+        const a0 = (swinging && prevA != null) ? prevA : ang;
+        for (let k = 1; k <= steps; k++) {
+          const aa = a0 + (ang - a0) * (k / steps);
+          let px2 = cx + this.facing * Math.cos(aa) * R;
+          let py2 = (feet - 19) + Math.sin(aa) * R;
+          if (this.flipT > 0) {
+            const fa = (1 - this.flipT / 0.44) * Math.PI * 2;
+            const dx2 = px2 - cx, dy2 = py2 - (feet - 17);
+            px2 = cx + dx2 * Math.cos(fa) - dy2 * Math.sin(fa);
+            py2 = (feet - 17) + dx2 * Math.sin(fa) + dy2 * Math.cos(fa);
+          }
+          const last = this.trail[this.trail.length - 1];
+          if (!last || Math.hypot(last.x - px2, last.y - py2) > 2.5) {
+            this.trail.push({ x: px2, y: py2, age: 0, hot: swinging ? 1 : 0.55 });
+            if (this.trail.length > 26) this.trail.shift();
+          }
+        }
+        this._trailAng = swinging ? ang : null;
+      }
+      if (!swinging) this._trailAng = null;
+      for (let i = this.trail.length - 1; i >= 0; i--) {
+        this.trail[i].age += dt;
+        if (this.trail[i].age > 0.32) this.trail.splice(i, 1);
+      }
     }
 
     /* ---- 残影：翻滚 / 挥棒时留下 ---- */
@@ -181,6 +234,7 @@ export class Player {
         this.sy = 1.2;
         this.burstT = 0.3;
         this.ghostT = 0;
+        fxCloudJump(w, this.x + this.w / 2, this.y + this.h - 4, this.airKind);
         if (this.airKind === 'cloud') {
           this.cloudT = 0.46;
           this.flipT = 0.44;
@@ -261,6 +315,10 @@ export class Player {
       this.attackHit.clear();
       a.sfx(this.hero.id === 'wukong' && !this.hasStaff ? 'punch' : P.ATTACK_SFX);
       if (w.game.bark) w.game.bark(this.hasStaff ? 'hero_attack' : 'hero_punch', 0.75);
+      fxSlash(w, this.x + this.w / 2, this.y + this.h, {
+        hero: this, facing: this.facing, big: this.combo >= 2,
+        color: (P.ATTACK_FX) || '#FFE58A', r: this.hasStaff ? 58 : 40, width: this.hasStaff ? 11 : 7,
+      });
     }
     if (this.attackT > 0) {
       const prog = 1 - this.attackT / this.attackDur;
@@ -274,6 +332,9 @@ export class Player {
             this.attackHit.add(e);
             e.kill('staff', w);
             this.hitFlash = 0.16;
+            this.combo = this.comboT > 0 ? this.combo + 1 : 1;
+            this.comboT = 1.15;
+            fxComboHit(w, e.x + e.w / 2, e.y + e.h / 2, this.combo, (P.ATTACK_FX) || '#FFE08A');
             if (P.SMITE) {                       // 唐僧：锡杖超度（额外金光环 + 加分）
               fxRing(w, e.x + e.w / 2, e.y + e.h / 2, { color: '#FFF3C0', r0: 6, r1: 96, life: 0.45, width: 5 });
               fxStar(w, e.x + e.w / 2, e.y + e.h / 2, { color: '#FFE066', n: 12, speed: 190, size: 4.2, gravity: -60, life: 0.6 });

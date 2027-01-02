@@ -8,6 +8,48 @@ import { drawKidArt, drawElderArt, drawTudiArt, drawTurtleArt, drawSpeechBubble,
 import { T as tr, t as trs, getLang } from '../i18n.js';
 import { clamp } from '../engine.js';
 
+function drawTrail(ctx, p, cam) {
+  const tr = p.trail;
+  if (!tr || tr.length < 2) return;
+  const col = '#FFC24A';
+  const ember = '#FF8A2B';
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineCap = 'round';
+  for (let i = 1; i < tr.length; i++) {
+    const a = tr[i - 1], b = tr[i];
+    const k = 1 - b.age / 0.32;
+    if (k <= 0) continue;
+    const wdt = (2.0 + k * 7.0) * (b.hot || 1);
+    const x0 = a.x - cam, y0 = a.y, x1 = b.x - cam, y1 = b.y;
+    // 外焰（橙，窄而实）
+    ctx.strokeStyle = ember;
+    ctx.globalAlpha = k * 0.11; ctx.lineWidth = wdt * 2.0;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    // 主体（金）
+    ctx.strokeStyle = col;
+    ctx.globalAlpha = k * 0.40; ctx.lineWidth = wdt;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    // 白芯
+    ctx.strokeStyle = '#FFF8E4';
+    ctx.globalAlpha = k * 0.55; ctx.lineWidth = Math.max(0.8, wdt * 0.22);
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  }
+  const tip = tr[tr.length - 1];
+  const kt = Math.max(0, 1 - tip.age / 0.32);
+  if (kt > 0.02) {
+    const rr0 = 7 + kt * 7;
+    const g = ctx.createRadialGradient(tip.x - cam, tip.y, 0, tip.x - cam, tip.y, rr0);
+    g.addColorStop(0, 'rgba(255,250,230,0.9)');
+    g.addColorStop(0.45, col);
+    g.addColorStop(1, 'rgba(255,140,40,0)');
+    ctx.globalAlpha = kt * 0.7;
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(tip.x - cam, tip.y, rr0, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+}
+
 function drawPlayer(ctx, p, t, cam) {
   const cx = p.x + p.w / 2 - cam;
   const feet = p.y + p.h;
@@ -87,6 +129,9 @@ function drawPlayer(ctx, p, t, cam) {
   }
   drawHeroBody(ctx, p, t);
   ctx.restore();
+
+  // 棍芒拖尾（画在人物之上：不会被人物的身体挡住中间那截弧）
+  if (p.trail && p.trail.length > 1) drawTrail(ctx, p, cam);
 }
 
 function drawWalker(ctx, e, t, cam) {

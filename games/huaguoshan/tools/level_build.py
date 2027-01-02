@@ -4869,8 +4869,10 @@ def build_l68():
 #  可变大关地形生成器（第62回以后：每关地形由 seed 决定，避免"所有大关一张图"）
 # ---------------------------------------------------------------------------
 def _big_varied(L, width, seed, goal_x, sign_zh, sign_en, npc_zh, npc_en, tsign_zh, tsign_en):
-    """按 seed 生成一条与其它关卡不同的地形：
-       三段地面高度不同 + 两道 2~3 格涧，段内再插入凸台/凹坑/台阶与随机平台、怪物。
+    """按 seed 生成一条与其它关卡不同的地形（六种母题随机组合）：
+       · 三段高低不同的地面 + 两道 2~3 格涧
+       · 段内随机摆：起伏小丘 / 三级台阶 / 下凹小坑 / 两级高台 / 上层平台走廊 / 木箱阵
+       · 敌人随机编队：巡逻队 / 飞妖群 / 台阶哨兵 / 平台守卫
        tools/varied_override.json 可以给某关指定 seed 偏移（首选种子机器人过不去时换下一组）。"""
     try:
         _vo = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'varied_override.json')))
@@ -4878,18 +4880,16 @@ def _big_varied(L, width, seed, goal_x, sign_zh, sign_en, npc_zh, npc_en, tsign_
         _vo = {}
     seed = seed + int(_vo.get(str(seed), 0))
     rnd = random.Random(seed * 131 + width * 17)
-
-    def zi(lo, hi):
-        return rnd.randint(lo, hi)
+    zi = rnd.randint
 
     h0 = 14
     h1 = rnd.choice([13, 14])
     h2 = rnd.choice([13, 14])
     h3 = 13
 
-    a = int(width * 0.28) + zi(0, 10)      # 第一道涧起点前
+    a = int(width * 0.26) + zi(0, 8)
     w1 = rnd.choice([2, 2, 3])
-    b = int(width * 0.56) + zi(0, 14)      # 第二道涧起点前
+    b = int(width * 0.55) + zi(0, 10)
     w2 = rnd.choice([2, 2, 3])
     s1 = (0, a)
     s2 = (a + w1 + 1, b)
@@ -4901,34 +4901,99 @@ def _big_varied(L, width, seed, goal_x, sign_zh, sign_en, npc_zh, npc_en, tsign_
     L.water(b + 1, b + w2, 16)
     L.ground(s3[0], s3[1], h3)
 
-    # 起段
     L.ent('player', 2, h0 - 1)
     sign(L, 4, h0 - 1, sign_zh, sign_en)
 
-    # 段内只做「1 格高的短凸台」——不做凹坑、不做多格台阶：
-    # 凹坑/台阶一旦贴着涧口就会变成跳不过去的组合（机器人反复摔死）。
-    def decorate(seg, h):
-        x0, x1 = seg
-        span = x1 - x0
-        if span < 34:
-            return
-        for _ in range(2):
-            bw = rnd.randint(3, 5)
-            lo = x0 + 10
-            hi = max(lo + 1, x1 - bw - 6)
-            bx = rnd.randint(lo, hi)
-            L.ground(bx, bx + bw - 1, h - 1)
-            L.plat(bx + 1, h - 4, 3)
-            L.ent(rnd.choice(['peach', 'jade']), bx + 2, h - 6)
+    # 每关的顺序不同：把六种母题按 seed 洗一遍，前中后三段各取自己的一段
+    _MOTIFS = ['hill', 'stairs', 'dip', 'tower', 'shelf', 'crates']
+    order = _MOTIFS[:]
+    rnd.shuffle(order)
 
-    decorate(s1, h0)
-    decorate(s2, h1)
-    decorate(s3, h3)
+    def _decals(seg, h, kinds):
+        """在一段地面上摆几种母题。所有台阶/凸台每级只升 1 格、涧口两侧保持原地形，
+           保证任何组合都能一跳上去（机器人回归也靠这条）。"""
+        x0, x1 = seg
+        x = x0 + 8
+        limit = x1 - 8
+        for kind in kinds:
+            if x >= limit - 4:
+                break
+            if kind == 'hill':                      # 1 格高的小丘 + 上空平台
+                bw = zi(3, 5)
+                if x + bw + 4 > limit: break
+                L.ground(x, x + bw - 1, h - 1)
+                L.plat(x + 1, h - 4, 3)
+                L.ent(rnd.choice(['peach', 'jade']), x + 2, h - 6)
+                L.ent('walker', x + bw - 1, h - 2)
+                x += bw + zi(4, 8)
+            elif kind == 'stairs':                  # 上 1 → 上 1 → 下 1 的台阶
+                if x + 11 > limit: break
+                L.ground(x, x + 2, h - 1)
+                L.ground(x + 3, x + 5, h - 2)
+                L.ground(x + 6, x + 8, h - 1)
+                L.ent('walker', x + 4, h - 3)
+                L.ent(rnd.choice(['peach', 'jade']), x + 7, h - 3)
+                x += 11 + zi(3, 6)
+            elif kind == 'dip':                     # 1 格深的凹坑（掉下去跳得上来）+ 上方平台
+                dw = zi(2, 3)
+                if x + dw + 4 > limit: break
+                L.ground(x, x + dw - 1, h + 1)
+                L.plat(x - 1, h - 3, dw + 2)
+                L.ent('peach', x, h - 4)
+                x += dw + zi(5, 9)
+            elif kind == 'tower':                   # 两级高台（左边一级台阶上去）
+                tw = zi(4, 6)
+                if x + tw + 5 > limit: break
+                L.ground(x, x + 1, h - 1)
+                L.ground(x + 2, x + 2 + tw, h - 2)
+                L.ent('walker', x + 3, h - 3)
+                L.ent('jade', x + 2 + tw - 1, h - 3)
+                L.plat(x + 3, h - 5, 3)
+                x += tw + 5 + zi(3, 6)
+            elif kind == 'shelf':                   # 上层平台走廊（可选路线 + 守卫）
+                sw = zi(6, 9)
+                if x + sw > limit: break
+                L.plat(x, h - 4, sw)
+                L.ent('walker', x + 1, h - 5)
+                L.ent(rnd.choice(['peach', 'jade']), x + sw - 2, h - 5)
+                if rnd.random() < 0.6:
+                    L.ent('flyer', x + sw // 2, h - 7)
+                x += sw + zi(5, 9)
+            elif kind == 'crates':                  # 木箱阵（可砸）+ 箱顶收集物
+                cw = zi(2, 3)
+                if x + cw + 5 > limit: break
+                for i in range(cw):
+                    L.ent('crate', x + i, h - 1)
+                L.ent('peach', x, h - 2)
+                L.ent('jade', x + cw - 1, h - 2)
+                L.ent('walker', x + cw + 2, h - 1)
+                x += cw + zi(6, 10)
+
+    _decals(s1, h0, order[0:2])
+    _decals(s2, h1, order[2:4])
+    _decals(s3, h3, order[4:6])
 
     # 实体：每段用自己的高度和 seed
     _fill(L, 5, s1[1] - 2, h0 - 1, seed + 1)
     _fill(L, s2[0] + 2, s2[1] - 2, h1 - 1, seed + 2)
     _fill(L, s3[0] + 2, goal_x - 12, h3 - 1, seed + 3)
+
+    # 敌人的第二种编队：成群的小妖 / 飞妖群（跟 _fill 的均匀分布穿插）
+    def _swarm(seg, h, k):
+        x0, x1 = seg
+        for _ in range(k):
+            if x1 - x0 < 20:
+                break
+            cx = zi(x0 + 8, x1 - 12)
+            if rnd.random() < 0.5:
+                for i in range(zi(2, 3)):
+                    L.ent('flyer', cx + i * 2, h - zi(3, 5))
+            else:
+                for i in range(zi(2, 3)):
+                    L.ent('walker', cx + i * 2, h - 1)
+    _swarm(s1, h0, 1)
+    _swarm(s2, h1, 1)
+    _swarm(s3, h3, 1)
 
     # 涧上方的落脚平台（涧 3 格时才放）
     if w1 == 3:
@@ -4936,11 +5001,9 @@ def _big_varied(L, width, seed, goal_x, sign_zh, sign_en, npc_zh, npc_en, tsign_
     if w2 == 3:
         L.plat(b + 1, h1 - 2, 1)
 
-    # 存档点：两段末各一个
     L.ent('checkpoint', s1[1] - 3, h0 - 1)
     L.ent('checkpoint', s2[1] - 3, h1 - 1)
 
-    # 中段生命 / 高台
     mx = (s2[0] + s2[1]) // 2
     L.ent('heart', mx, h1 - 4)
     L.plat(mx + 6, h1 - 5, 4)
@@ -4948,7 +5011,6 @@ def _big_varied(L, width, seed, goal_x, sign_zh, sign_en, npc_zh, npc_en, tsign_
     L.plat(mx - 10, h1 - 4, 4)
     L.ent('peach', mx - 9, h1 - 5)
 
-    # 末段：土地 + 终点
     npc(L, s3[0] + 5, h3 - 1, 'tudi', npc_zh, npc_en)
     L.ent('peach', goal_x - 13, h3 - 1); L.ent('peach', goal_x - 12, h3 - 1)
     L.plat(goal_x - 15, h3 - 3, 4); L.ent('jade', goal_x - 14, h3 - 5)
@@ -4958,179 +5020,192 @@ def _big_varied(L, width, seed, goal_x, sign_zh, sign_en, npc_zh, npc_en, tsign_
     L.ent('goal', goal_x, h3 - 1)
     L.ent('tree', s3[0] + 1, h3 - 1); L.ent('tree', width - 1, h3 - 1)
 
-    # `_fill` 会在半空放尖刺（row-1 是地面上一格的上一格），机器人躲避跳跃时反复撞死，
-    # 这里统一清掉尖刺；这些关卡靠小妖提供威胁就够了。
-    for _row in L.grid:
+    # 母题把地面抬高/挖低之后，落在实心格里或被埋住的实体要清掉（否则怪嵌在墙里）
+    keep = {'player', 'goal', 'checkpoint', 'sign', 'npc'}
+    live = []
+    for e in L.ents:
+        ex, ey = int(e['x']), int(e['y'])
+        if e['type'] not in keep and 0 <= ex < width and 0 <= ey < L.h:
+            c = L.grid[ey][ex]
+            if c in ('#', 'G', '~'):
+                continue
+        live.append(e)
+    L.ents = live
+
+    # `_fill` 会在半空放尖刺，机器人躲跳时反复撞死，统一清掉；怪已经够多了
+    for _y, _row in enumerate(L.grid):
         for _i, _c in enumerate(_row):
             if _c == '^':
-                _row[_i] = ' '
+                # 尖刺下面是地面就把尖刺还原成草地（否则凸台顶部会被戳出一个洞，主角掉进去出不来）
+                _below = L.grid[_y + 1][_i] if _y + 1 < L.h else ' '
+                _row[_i] = 'G' if _below in ('G', '#') else ' '
     return L
 
 
 def build_l69():
-    """62-1 · 金光寺（第62回） —— 172 格大关"""
-    L = Level(172)
-    return _big_varied(L, 172, 69, 168, 'J 挥九环锡杖\\n祭赛国金光寺', 'J = swing the nine-ring staff', '祭赛国金光寺的舍利子被盗，国王却把罪加在众僧头上。塔有十三层，你师父今夜要去扫塔。', 'The relic of Jin Guang Temple in Jisai Kingdom was stolen, and the king lays the blame on the monks. The pagoda has thirteen storeys, and your master means to sweep it tonight.', '祭赛国 · 金光寺', 'Jisai Kingdom · Jin Guang Temple')
+    """62-1 · 金光寺（第62回） —— 148 格关"""
+    L = Level(148)
+    return _big_varied(L, 148, 69, 144, 'J 挥九环锡杖\\n祭赛国金光寺', 'J = swing the nine-ring staff', '祭赛国金光寺的舍利子被盗，国王却把罪加在众僧头上。塔有十三层，你师父今夜要去扫塔。', 'The relic of Jin Guang Temple in Jisai Kingdom was stolen, and the king lays the blame on the monks. The pagoda has thirteen storeys, and your master means to sweep it tonight.', '祭赛国 · 金光寺', 'Jisai Kingdom · Jin Guang Temple')
 
 def build_l70():
-    """62-2 · 碧波潭（第62-63回） —— 174 格大关"""
-    L = Level(174)
-    return _big_varied(L, 174, 70, 170, 'J 挥金箍棒\\n乱石山碧波潭', 'J = swing the golden staff', '偷宝的是乱石山碧波潭的万圣龙王，还有个九头虫。那妖怪九个头、九张口，须得小心。', 'The thieves are the Dragon King of Bibo Pool on Luanshi Mountain and a nine-headed worm. Nine heads and nine mouths — be careful.', '乱石山 · 碧波潭', 'Luanshi Mountain · Bibo Pool')
+    """62-2 · 碧波潭（第62-63回） —— 158 格关"""
+    L = Level(158)
+    return _big_varied(L, 158, 70, 154, 'J 挥金箍棒\\n乱石山碧波潭', 'J = swing the golden staff', '偷宝的是乱石山碧波潭的万圣龙王，还有个九头虫。那妖怪九个头、九张口，须得小心。', 'The thieves are the Dragon King of Bibo Pool on Luanshi Mountain and a nine-headed worm. Nine heads and nine mouths — be careful.', '乱石山 · 碧波潭', 'Luanshi Mountain · Bibo Pool')
 
 def build_l71():
-    """63-1 · 二郎助战（第63回） —— 176 格大关"""
-    L = Level(176)
-    return _big_varied(L, 176, 71, 172, 'J 挥金箍棒\\n二郎真君到', 'J = swing the golden staff', '二郎神的哮天犬咬了九头虫一个头，那妖怪逃往北海去了。舍利子可以拿回去还塔了。', "Erlang's hound bit off one of the nine heads and the demon fled north. The relic may now be carried back to the pagoda.", '碧波潭 · 舍利归塔', 'Bibo Pool · The Relic Returns')
+    """63-1 · 二郎助战（第63回） —— 224 格大关"""
+    L = Level(224)
+    return _big_varied(L, 224, 71, 220, 'J 挥金箍棒\\n二郎真君到', 'J = swing the golden staff', '二郎神的哮天犬咬了九头虫一个头，那妖怪逃往北海去了。舍利子可以拿回去还塔了。', "Erlang's hound bit off one of the nine heads and the demon fled north. The relic may now be carried back to the pagoda.", '碧波潭 · 舍利归塔', 'Bibo Pool · The Relic Returns')
 
 def build_l72():
-    """64-1 · 木仙庵（第64回） —— 178 格大关"""
-    L = Level(178)
-    return _big_varied(L, 178, 72, 174, 'J 挥九环锡杖\\n八百里荆棘', 'J = swing the nine-ring staff', '这八百里荆棘岭，路都没了。八戒有力气，叫他筑开路走。岭上那座木仙庵，住着几位吟诗的老者。', "Eight hundred li of thorny ridge — there is no road left. Bajie has the strength; let him clear a path. In the Wood Immortals' Hermitage beyond live several old men who love to trade verses.", '荆棘岭 · 木仙庵', "Thorn Ridge · The Wood Immortals' Hermitage")
+    """64-1 · 木仙庵（第64回） —— 138 格关"""
+    L = Level(138)
+    return _big_varied(L, 138, 72, 134, 'J 挥九环锡杖\\n八百里荆棘', 'J = swing the nine-ring staff', '这八百里荆棘岭，路都没了。八戒有力气，叫他筑开路走。岭上那座木仙庵，住着几位吟诗的老者。', "Eight hundred li of thorny ridge — there is no road left. Bajie has the strength; let him clear a path. In the Wood Immortals' Hermitage beyond live several old men who love to trade verses.", '荆棘岭 · 木仙庵', "Thorn Ridge · The Wood Immortals' Hermitage")
 
 def build_l73():
-    """65-1 · 小雷音寺（第65回） —— 180 格大关"""
-    L = Level(180)
-    return _big_varied(L, 180, 73, 176, 'J 挥金箍棒\\n雷音寺前', 'J = swing the golden staff', '前面一座寺院，金顶红柱，匾上写着小雷音寺。你一眼就知那佛是假的——但要小心他的金铙。', "A temple stands ahead, gold roof and red pillars, its tablet reading 'Lesser Thunder Monastery'. You can see at once the Buddha is false — but beware his golden cymbals.", '小雷音寺', 'The Lesser Thunder Monastery')
+    """65-1 · 小雷音寺（第65回） —— 150 格关"""
+    L = Level(150)
+    return _big_varied(L, 150, 73, 146, 'J 挥金箍棒\\n雷音寺前', 'J = swing the golden staff', '前面一座寺院，金顶红柱，匾上写着小雷音寺。你一眼就知那佛是假的——但要小心他的金铙。', "A temple stands ahead, gold roof and red pillars, its tablet reading 'Lesser Thunder Monastery'. You can see at once the Buddha is false — but beware his golden cymbals.", '小雷音寺', 'The Lesser Thunder Monastery')
 
 def build_l74():
-    """66-1 · 弥勒收黄眉（第66回） —— 182 格大关"""
-    L = Level(182)
-    return _big_varied(L, 182, 74, 178, 'J 挥金箍棒\\n瓜田设局', 'J = swing the golden staff', '弥勒佛祖来了，化作瓜农。那黄眉大王原是他座下司磬的童儿，偷了人种袋与狼牙棒下界。', 'Maitreya has come, dressed as a melon grower. That Yellow-Brow King was his own bell-keeper, who stole the seed bag and the wolf-tooth club and came down here.', '瓜田 · 收黄眉', 'The Melon Field · Yellow-Brow Taken')
+    """66-1 · 弥勒收黄眉（第66回） —— 228 格大关"""
+    L = Level(228)
+    return _big_varied(L, 228, 74, 224, 'J 挥金箍棒\\n瓜田设局', 'J = swing the golden staff', '弥勒佛祖来了，化作瓜农。那黄眉大王原是他座下司磬的童儿，偷了人种袋与狼牙棒下界。', 'Maitreya has come, dressed as a melon grower. That Yellow-Brow King was his own bell-keeper, who stole the seed bag and the wolf-tooth club and came down here.', '瓜田 · 收黄眉', 'The Melon Field · Yellow-Brow Taken')
 
 def build_l75():
-    """67-1 · 七绝山（第67回） —— 184 格大关"""
-    L = Level(184)
-    return _big_varied(L, 184, 75, 180, 'J 挥金箍棒\\n红鳞大蟒', 'J = swing the golden staff', '这驼罗庄外有条红鳞大蟒，年年吃人。斩了它还要过七绝山，那山沟里尽是烂柿子。', 'Beyond Tuoluo Village lurks a red-scaled python that eats a man a year. Kill it, and you still must pass Qijue Mountain, whose gully is choked with rotten persimmons.', '七绝山 · 驼罗庄', 'Qijue Mountain · Tuoluo Village')
+    """67-1 · 七绝山（第67回） —— 142 格关"""
+    L = Level(142)
+    return _big_varied(L, 142, 75, 138, 'J 挥金箍棒\\n红鳞大蟒', 'J = swing the golden staff', '这驼罗庄外有条红鳞大蟒，年年吃人。斩了它还要过七绝山，那山沟里尽是烂柿子。', 'Beyond Tuoluo Village lurks a red-scaled python that eats a man a year. Kill it, and you still must pass Qijue Mountain, whose gully is choked with rotten persimmons.', '七绝山 · 驼罗庄', 'Qijue Mountain · Tuoluo Village')
 
 def build_l76():
-    """68-1 · 朱紫国（第68回） —— 186 格大关"""
-    L = Level(186)
-    return _big_varied(L, 186, 76, 182, 'J 挥金箍棒\\n朱紫国金殿', 'J = swing the golden staff', '朱紫国王病了三年，是「双鸟失群」之症——他心爱的金圣宫娘娘被赛太岁抢去了。', "The King of Zhuzi has been sick three years — the sickness of 'two birds parted': his beloved queen was carried off by Sai Taisui.", '朱紫国 · 金殿', 'Zhuzi Kingdom · The Palace')
+    """68-1 · 朱紫国（第68回） —— 154 格关"""
+    L = Level(154)
+    return _big_varied(L, 154, 76, 150, 'J 挥金箍棒\\n朱紫国金殿', 'J = swing the golden staff', '朱紫国王病了三年，是「双鸟失群」之症——他心爱的金圣宫娘娘被赛太岁抢去了。', "The King of Zhuzi has been sick three years — the sickness of 'two birds parted': his beloved queen was carried off by Sai Taisui.", '朱紫国 · 金殿', 'Zhuzi Kingdom · The Palace')
 
 def build_l77():
-    """71-1 · 紫金铃（第71回） —— 188 格大关"""
-    L = Level(188)
-    return _big_varied(L, 188, 77, 184, 'J 挥金箍棒\\n三个紫金铃', 'J = swing the golden staff', '赛太岁有三个紫金铃，摇一摇出火、出烟、出黄沙。那原是观音菩萨的金毛犼。', "Sai Taisui has three purple-gold bells: shake one for fire, one for smoke, one for yellow sand. He is Guanyin's own golden-haired hou.", '麒麟山 · 紫金铃', 'Qilin Mountain · The Purple Bells')
+    """71-1 · 紫金铃（第71回） —— 146 格关"""
+    L = Level(146)
+    return _big_varied(L, 146, 77, 142, 'J 挥金箍棒\\n三个紫金铃', 'J = swing the golden staff', '赛太岁有三个紫金铃，摇一摇出火、出烟、出黄沙。那原是观音菩萨的金毛犼。', "Sai Taisui has three purple-gold bells: shake one for fire, one for smoke, one for yellow sand. He is Guanyin's own golden-haired hou.", '麒麟山 · 紫金铃', 'Qilin Mountain · The Purple Bells')
 
 def build_l78():
-    """72-1 · 盘丝洞（第72回） —— 190 格大关"""
-    L = Level(190)
-    return _big_varied(L, 190, 78, 186, 'J 挥金箍棒\\n盘丝洞蛛网', 'J = swing the golden staff', '这山叫盘丝岭，岭下有个濯垢泉，泉里常有七个女妖洗澡。那洞里蛛网密布，进去要小心。', 'This is Coiling Silk Ridge; below it lies the Bathing Spring, where seven women-demons bathe. The cave is choked with webs — go carefully.', '盘丝岭 · 盘丝洞', 'Coiling Silk Ridge · The Web Cave')
+    """72-1 · 盘丝洞（第72回） —— 160 格关"""
+    L = Level(160)
+    return _big_varied(L, 160, 78, 156, 'J 挥金箍棒\\n盘丝洞蛛网', 'J = swing the golden staff', '这山叫盘丝岭，岭下有个濯垢泉，泉里常有七个女妖洗澡。那洞里蛛网密布，进去要小心。', 'This is Coiling Silk Ridge; below it lies the Bathing Spring, where seven women-demons bathe. The cave is choked with webs — go carefully.', '盘丝岭 · 盘丝洞', 'Coiling Silk Ridge · The Web Cave')
 
 def build_l79():
-    """73-1 · 黄花观（第73回） —— 192 格大关"""
-    L = Level(192)
-    return _big_varied(L, 192, 79, 188, 'J 挥金箍棒\\n黄花观金光', 'J = swing the golden staff', '这黄花观的道士与那七个蜘蛛精认了兄妹。他奉上的茶里有毒，还要小心他肋下千只眼睛放的金光。', 'The Taoist of Yellow-Flower Abbey is sworn brother to the seven spiders. His tea is poisoned — and beware the golden light from the thousand eyes at his ribs.', '黄花观', 'Yellow-Flower Abbey')
+    """73-1 · 黄花观（第73回） —— 136 格关"""
+    L = Level(136)
+    return _big_varied(L, 136, 79, 132, 'J 挥金箍棒\\n黄花观金光', 'J = swing the golden staff', '这黄花观的道士与那七个蜘蛛精认了兄妹。他奉上的茶里有毒，还要小心他肋下千只眼睛放的金光。', 'The Taoist of Yellow-Flower Abbey is sworn brother to the seven spiders. His tea is poisoned — and beware the golden light from the thousand eyes at his ribs.', '黄花观', 'Yellow-Flower Abbey')
 
 def build_l80():
-    """73-2 · 毗蓝婆收蜈蚣（第73回） —— 194 格大关"""
-    L = Level(194)
-    return _big_varied(L, 194, 80, 190, 'J 挥金箍棒\\n千花洞绣花针', 'J = swing the golden staff', '这多目怪原是个蜈蚣精。只有紫云山千花洞的毗蓝婆菩萨，她那一根绣花针能破他金光。', 'The Many-Eyed demon is a centipede. Only Pilanpo of Thousand-Flower Cave on Purple Cloud Mountain has the embroidering needle that can break his golden light.', '紫云山 · 千花洞', 'Purple Cloud Mountain · Thousand-Flower Cave')
+    """73-2 · 毗蓝婆收蜈蚣（第73回） —— 218 格大关"""
+    L = Level(218)
+    return _big_varied(L, 218, 80, 214, 'J 挥金箍棒\\n千花洞绣花针', 'J = swing the golden staff', '这多目怪原是个蜈蚣精。只有紫云山千花洞的毗蓝婆菩萨，她那一根绣花针能破他金光。', 'The Many-Eyed demon is a centipede. Only Pilanpo of Thousand-Flower Cave on Purple Cloud Mountain has the embroidering needle that can break his golden light.', '紫云山 · 千花洞', 'Purple Cloud Mountain · Thousand-Flower Cave')
 
 def build_l81():
-    """74-1 · 狮驼岭（第74回） —— 196 格大关"""
-    L = Level(196)
-    return _big_varied(L, 196, 81, 192, 'J 挥金箍棒\\n狮驼岭三魔', 'J = swing the golden staff', '太白金星变作老者报信：前头狮驼岭上有三个魔头——青狮、白象、大鹏，吃人无数，连十万天兵都被吞了。', 'Taibai Jinxing came in the guise of an old man to warn them: on Lion-Camel Ridge ahead are three demons — Blue Lion, White Elephant and the Great Roc — who eat men by the thousand and swallowed a hundred thousand heavenly troops.', '狮驼岭', 'Lion-Camel Ridge')
+    """74-1 · 狮驼岭（第74回） —— 150 格关"""
+    L = Level(150)
+    return _big_varied(L, 150, 81, 146, 'J 挥金箍棒\\n狮驼岭三魔', 'J = swing the golden staff', '太白金星变作老者报信：前头狮驼岭上有三个魔头——青狮、白象、大鹏，吃人无数，连十万天兵都被吞了。', 'Taibai Jinxing came in the guise of an old man to warn them: on Lion-Camel Ridge ahead are three demons — Blue Lion, White Elephant and the Great Roc — who eat men by the thousand and swallowed a hundred thousand heavenly troops.', '狮驼岭', 'Lion-Camel Ridge')
 
 def build_l82():
-    """75-1 · 狮驼洞（第75回） —— 198 格大关"""
-    L = Level(198)
-    return _big_varied(L, 198, 82, 194, 'J 挥金箍棒\\n阴阳二气瓶', 'J = swing the golden staff', '那青狮一口把悟空吞了，悟空在它肚里翻腾，痛得它求饶。大鹏又有一个阴阳二气瓶，人装进去便化成浆水。', 'The Blue Lion swallowed Wukong whole, and Wukong tumbled in his belly till he begged for mercy. The Great Roc has a Yin-Yang Bottle too: whoever is put in it melts to water.', '狮驼洞', 'The Lion-Camel Cave')
+    """75-1 · 狮驼洞（第75回） —— 144 格关"""
+    L = Level(144)
+    return _big_varied(L, 144, 82, 140, 'J 挥金箍棒\\n阴阳二气瓶', 'J = swing the golden staff', '那青狮一口把悟空吞了，悟空在它肚里翻腾，痛得它求饶。大鹏又有一个阴阳二气瓶，人装进去便化成浆水。', 'The Blue Lion swallowed Wukong whole, and Wukong tumbled in his belly till he begged for mercy. The Great Roc has a Yin-Yang Bottle too: whoever is put in it melts to water.', '狮驼洞', 'The Lion-Camel Cave')
 
 def build_l83():
-    """77-1 · 如来收大鹏（第77回） —— 200 格大关"""
-    L = Level(200)
-    return _big_varied(L, 200, 83, 196, 'J 挥金箍棒\\n灵山金光', 'J = swing the golden staff', '这青狮原是文殊的坐骑，白象是普贤的坐骑。那大鹏金翅雕，却须如来佛祖亲自来收。', "The Blue Lion was Wenshu's mount, the White Elephant Puxian's. But the Great Roc must be taken by the Buddha himself.", '灵山', 'Spirit Mountain')
+    """77-1 · 如来收大鹏（第77回） —— 236 格大关"""
+    L = Level(236)
+    return _big_varied(L, 236, 83, 232, 'J 挥金箍棒\\n灵山金光', 'J = swing the golden staff', '这青狮原是文殊的坐骑，白象是普贤的坐骑。那大鹏金翅雕，却须如来佛祖亲自来收。', "The Blue Lion was Wenshu's mount, the White Elephant Puxian's. But the Great Roc must be taken by the Buddha himself.", '灵山', 'Spirit Mountain')
 
 def build_l84():
-    """78-1 · 比丘国（第78回） —— 202 格大关"""
-    L = Level(202)
-    return _big_varied(L, 202, 84, 198, 'J 挥金箍棒\\n比丘国鹅笼', 'J = swing the golden staff', '这比丘国国王被美色迷了心，要取一千一百一十一个鹅笼小儿的心肝做药引。那国丈是个白鹿精。', 'The King of Biqiu is bewitched; he means to take the hearts of eleven hundred and eleven children in goose-cages for a medicine. The royal father-in-law is a white deer.', '比丘国 · 鹅笼阵', 'Biqiu Kingdom · The Cages')
+    """78-1 · 比丘国（第78回） —— 152 格关"""
+    L = Level(152)
+    return _big_varied(L, 152, 84, 148, 'J 挥金箍棒\\n比丘国鹅笼', 'J = swing the golden staff', '这比丘国国王被美色迷了心，要取一千一百一十一个鹅笼小儿的心肝做药引。那国丈是个白鹿精。', 'The King of Biqiu is bewitched; he means to take the hearts of eleven hundred and eleven children in goose-cages for a medicine. The royal father-in-law is a white deer.', '比丘国 · 鹅笼阵', 'Biqiu Kingdom · The Cages')
 
 def build_l85():
-    """79-1 · 清华洞（第79回） —— 204 格大关"""
-    L = Level(204)
-    return _big_varied(L, 204, 85, 200, 'J 挥金箍棒\\n清华洞白鹿', 'J = swing the golden staff', '国丈逃回柳林坡清华洞。那国丈原是南极寿星的坐骑白鹿；美后是九尾狐狸。', 'The royal father-in-law has fled to Qinghua Cave on Willow Slope. He is the white deer that carries the Star of Longevity; the queen is a nine-tailed fox.', '清华洞', 'Qinghua Cave')
+    """79-1 · 清华洞（第79回） —— 146 格关"""
+    L = Level(146)
+    return _big_varied(L, 146, 85, 142, 'J 挥金箍棒\\n清华洞白鹿', 'J = swing the golden staff', '国丈逃回柳林坡清华洞。那国丈原是南极寿星的坐骑白鹿；美后是九尾狐狸。', 'The royal father-in-law has fled to Qinghua Cave on Willow Slope. He is the white deer that carries the Star of Longevity; the queen is a nine-tailed fox.', '清华洞', 'Qinghua Cave')
 
 def build_l86():
-    """82-1 · 无底洞（第82回） —— 206 格大关"""
-    L = Level(206)
-    return _big_varied(L, 206, 86, 202, 'J 挥金箍棒\\n无底洞鼠精', 'J = swing the golden staff', '陷空山无底洞里有个金鼻白毛老鼠精，摄了唐僧要成亲。洞里供着「尊父李天王、尊兄哪吒」的牌位。', "In the Bottomless Cave of Sunk-Empty Mountain dwells a golden-nosed white mouse spirit who has carried off Sanzang to marry him. On her altar stand tablets to 'Father Li Tianwang' and 'Brother Nezha'.", '陷空山 · 无底洞', 'Sunk-Empty Mountain · The Bottomless Cave')
+    """82-1 · 无底洞（第82回） —— 158 格关"""
+    L = Level(158)
+    return _big_varied(L, 158, 86, 154, 'J 挥金箍棒\\n无底洞鼠精', 'J = swing the golden staff', '陷空山无底洞里有个金鼻白毛老鼠精，摄了唐僧要成亲。洞里供着「尊父李天王、尊兄哪吒」的牌位。', "In the Bottomless Cave of Sunk-Empty Mountain dwells a golden-nosed white mouse spirit who has carried off Sanzang to marry him. On her altar stand tablets to 'Father Li Tianwang' and 'Brother Nezha'.", '陷空山 · 无底洞', 'Sunk-Empty Mountain · The Bottomless Cave')
 
 def build_l87():
-    """84-1 · 灭法国（第84回） —— 208 格大关"""
-    L = Level(208)
-    return _big_varied(L, 208, 87, 204, 'J 挥金箍棒\\n灭法国剃头', 'J = swing the golden staff', '这灭法国王许下愿心：要杀一万个和尚。如今已杀了九千九百九十六个，只差四个——正是你们师徒。', 'This king of Miefa vowed to kill ten thousand monks. He has killed nine thousand nine hundred and ninety-six, and lacks only four — your party.', '灭法国', 'Miefa Kingdom')
+    """84-1 · 灭法国（第84回） —— 140 格关"""
+    L = Level(140)
+    return _big_varied(L, 140, 87, 136, 'J 挥金箍棒\\n灭法国剃头', 'J = swing the golden staff', '这灭法国王许下愿心：要杀一万个和尚。如今已杀了九千九百九十六个，只差四个——正是你们师徒。', 'This king of Miefa vowed to kill ten thousand monks. He has killed nine thousand nine hundred and ninety-six, and lacks only four — your party.', '灭法国', 'Miefa Kingdom')
 
 def build_l88():
-    """85-1 · 隐雾山（第85回） —— 210 格大关"""
-    L = Level(210)
-    return _big_varied(L, 210, 88, 206, 'J 挥金箍棒\\n隐雾山豹子', 'J = swing the golden staff', '隐雾山折岳连环洞有个艾叶花皮豹子精，自称南山大王。他最会用计，须防他的假人头。', 'In the Linked Caves of Yinwu Mountain lurks a leopard spirit, the Great King of the Southern Mountain. He is full of tricks — beware his false head.', '隐雾山', 'Yinwu Mountain')
+    """85-1 · 隐雾山（第85回） —— 148 格关"""
+    L = Level(148)
+    return _big_varied(L, 148, 88, 144, 'J 挥金箍棒\\n隐雾山豹子', 'J = swing the golden staff', '隐雾山折岳连环洞有个艾叶花皮豹子精，自称南山大王。他最会用计，须防他的假人头。', 'In the Linked Caves of Yinwu Mountain lurks a leopard spirit, the Great King of the Southern Mountain. He is full of tricks — beware his false head.', '隐雾山', 'Yinwu Mountain')
 
 def build_l89():
-    """87-1 · 凤仙郡（第87回） —— 212 格大关"""
-    L = Level(212)
-    return _big_varied(L, 212, 89, 208, 'J 挥金箍棒\\n凤仙郡求雨', 'J = swing the golden staff', '这凤仙郡三年不雨，颗粒无收。玉帝立下米山、面山、金锁：鸡啄尽米山、狗舔尽面山、灯焰烧断金锁，方才下雨。', 'Fengxian has had no rain three years, and no harvest. The Jade Emperor set a mountain of rice, a mountain of flour and a golden lock: till a cock eats the rice, a dog licks the flour and a lamp burns the lock, no rain will fall.', '凤仙郡', 'Fengxian Commandery')
+    """87-1 · 凤仙郡（第87回） —— 156 格关"""
+    L = Level(156)
+    return _big_varied(L, 156, 89, 152, 'J 挥金箍棒\\n凤仙郡求雨', 'J = swing the golden staff', '这凤仙郡三年不雨，颗粒无收。玉帝立下米山、面山、金锁：鸡啄尽米山、狗舔尽面山、灯焰烧断金锁，方才下雨。', 'Fengxian has had no rain three years, and no harvest. The Jade Emperor set a mountain of rice, a mountain of flour and a golden lock: till a cock eats the rice, a dog licks the flour and a lamp burns the lock, no rain will fall.', '凤仙郡', 'Fengxian Commandery')
 
 def build_l90():
-    """88-1 · 玉华州（第88回） —— 214 格大关"""
-    L = Level(214)
-    return _big_varied(L, 214, 90, 210, 'J 挥金箍棒\\n玉华州兵器', 'J = swing the golden staff', '这玉华州的三位小王子拜我为师。他们的兵器仿造不成，反被黄狮精连夜里偷走了三般宝贝。', 'Three young princes of Yuhua have taken me for their master. Their copies of our weapons came out ill, and a yellow lion spirit stole all three treasures in the night.', '玉华州 · 兵器架', 'Yuhua Prefecture · The Armory')
+    """88-1 · 玉华州（第88回） —— 142 格关"""
+    L = Level(142)
+    return _big_varied(L, 142, 90, 138, 'J 挥金箍棒\\n玉华州兵器', 'J = swing the golden staff', '这玉华州的三位小王子拜我为师。他们的兵器仿造不成，反被黄狮精连夜里偷走了三般宝贝。', 'Three young princes of Yuhua have taken me for their master. Their copies of our weapons came out ill, and a yellow lion spirit stole all three treasures in the night.', '玉华州 · 兵器架', 'Yuhua Prefecture · The Armory')
 
 def build_l91():
-    """89-1 · 竹节山（第89回） —— 216 格大关"""
-    L = Level(216)
-    return _big_varied(L, 216, 91, 212, 'J 挥金箍棒\\n竹节山九头狮', 'J = swing the golden staff', '竹节山九曲盘桓洞里有个九灵元圣，九个头九张嘴，黄狮精是他孙儿。他只一口，就把师徒六人衔了去。', 'In the Nine-Turn Cave of Bamboo-Joint Mountain dwells the Nine-Spirit Sage, nine heads and nine mouths, and the yellow lion is his grandson. In one gulp he carried off six of the party.', '竹节山 · 九曲盘桓洞', 'Bamboo-Joint Mountain · Nine-Turn Cave')
+    """89-1 · 竹节山（第89回） —— 150 格关"""
+    L = Level(150)
+    return _big_varied(L, 150, 91, 146, 'J 挥金箍棒\\n竹节山九头狮', 'J = swing the golden staff', '竹节山九曲盘桓洞里有个九灵元圣，九个头九张嘴，黄狮精是他孙儿。他只一口，就把师徒六人衔了去。', 'In the Nine-Turn Cave of Bamboo-Joint Mountain dwells the Nine-Spirit Sage, nine heads and nine mouths, and the yellow lion is his grandson. In one gulp he carried off six of the party.', '竹节山 · 九曲盘桓洞', 'Bamboo-Joint Mountain · Nine-Turn Cave')
 
 def build_l92():
-    """90-1 · 太乙收元圣（第90回） —— 218 格大关"""
-    L = Level(218)
-    return _big_varied(L, 218, 92, 214, 'J 挥金箍棒\\n妙岩宫', 'J = swing the golden staff', '那九灵元圣原是太乙救苦天尊的坐骑九头狮子。天尊一到，一声喝破，它就乖乖现了原形。', 'The Nine-Spirit Sage is the nine-headed lion that carries Taiyi, the Saviour from Suffering. The moment the Sage arrives and speaks, it goes quietly back to its true shape.', '东极 · 妙岩宫', 'East Pole · Miaoyan Palace')
+    """90-1 · 太乙收元圣（第90回） —— 232 格大关"""
+    L = Level(232)
+    return _big_varied(L, 232, 92, 228, 'J 挥金箍棒\\n妙岩宫', 'J = swing the golden staff', '那九灵元圣原是太乙救苦天尊的坐骑九头狮子。天尊一到，一声喝破，它就乖乖现了原形。', 'The Nine-Spirit Sage is the nine-headed lion that carries Taiyi, the Saviour from Suffering. The moment the Sage arrives and speaks, it goes quietly back to its true shape.', '东极 · 妙岩宫', 'East Pole · Miaoyan Palace')
 
 def build_l93():
-    """91-1 · 金平府（第91回） —— 220 格大关"""
-    L = Level(220)
-    return _big_varied(L, 220, 93, 216, 'J 挥金箍棒\\n金平府金灯', 'J = swing the golden staff', '这金平府慈云寺有三盏金灯，灯里点的是酥合香油。每年元宵，那佛爷就来把灯油摄去了。', "Jin Guang Temple in Jinping has three golden lamps burning butter-oil. Every Lantern Festival the 'Buddha' comes and takes the oil away.", '金平府 · 慈云寺', 'Jinping · Ci Yun Temple')
+    """91-1 · 金平府（第91回） —— 146 格关"""
+    L = Level(146)
+    return _big_varied(L, 146, 93, 142, 'J 挥金箍棒\\n金平府金灯', 'J = swing the golden staff', '这金平府慈云寺有三盏金灯，灯里点的是酥合香油。每年元宵，那佛爷就来把灯油摄去了。', "Jin Guang Temple in Jinping has three golden lamps burning butter-oil. Every Lantern Festival the 'Buddha' comes and takes the oil away.", '金平府 · 慈云寺', 'Jinping · Ci Yun Temple')
 
 def build_l94():
-    """92-1 · 玄英洞（第92回） —— 222 格大关"""
-    L = Level(222)
-    return _big_varied(L, 222, 94, 218, 'J 挥金箍棒\\n青龙山玄英洞', 'J = swing the golden staff', '那三盏灯油是青龙山玄英洞的三头犀牛摄的：辟寒、辟暑、辟尘。他们只三只，须请四木禽星来破。', 'The oil was taken by three rhinos of Xuanying Cave in Green Dragon Mountain — Bihan, Bishu and Bichen. Only the four Wood Stars can bring them down.', '青龙山 · 玄英洞', 'Green Dragon Mountain · Xuanying Cave')
+    """92-1 · 玄英洞（第92回） —— 154 格关"""
+    L = Level(154)
+    return _big_varied(L, 154, 94, 150, 'J 挥金箍棒\\n青龙山玄英洞', 'J = swing the golden staff', '那三盏灯油是青龙山玄英洞的三头犀牛摄的：辟寒、辟暑、辟尘。他们只三只，须请四木禽星来破。', 'The oil was taken by three rhinos of Xuanying Cave in Green Dragon Mountain — Bihan, Bishu and Bichen. Only the four Wood Stars can bring them down.', '青龙山 · 玄英洞', 'Green Dragon Mountain · Xuanying Cave')
 
 def build_l95():
-    """93-1 · 天竺国（第93回） —— 224 格大关"""
-    L = Level(224)
-    return _big_varied(L, 224, 95, 220, 'J 挥金箍棒\\n天竺国绣球', 'J = swing the golden staff', '这公主是假的——是广寒宫的一只玉兔。她抛绣球要招唐僧为驸马。真的公主还在寺里。', 'The princess is a sham — a jade rabbit from the Moon Palace, throwing her brocade ball to take Sanzang for a husband. The true princess is still hidden in the temple.', '天竺国 · 绣球楼', 'Tianzhu Kingdom · The Brocade Ball')
+    """93-1 · 天竺国（第93回） —— 222 格大关"""
+    L = Level(222)
+    return _big_varied(L, 222, 95, 218, 'J 挥金箍棒\\n天竺国绣球', 'J = swing the golden staff', '这公主是假的——是广寒宫的一只玉兔。她抛绣球要招唐僧为驸马。真的公主还在寺里。', 'The princess is a sham — a jade rabbit from the Moon Palace, throwing her brocade ball to take Sanzang for a husband. The true princess is still hidden in the temple.', '天竺国 · 绣球楼', 'Tianzhu Kingdom · The Brocade Ball')
 
 def build_l96():
-    """94-1 · 布金禅寺（第94回） —— 226 格大关"""
-    L = Level(226)
-    return _big_varied(L, 226, 96, 222, 'J 挥金箍棒\\n给孤独园·布金禅寺', 'J = swing the golden staff', '这布金禅寺是给孤独园所在，当年须达多长者以黄金铺地买下此园。寺里锁着一位疯女子，其实是天竺国的真公主。', "This is the monastery of Anathapindika's garden, which Sudatta bought by paving it with gold. A madwoman is locked up here — she is really the true princess of Tianzhu.", '给孤独园 · 布金禅寺', "Anathapindika's Garden · Bujin Monastery")
+    """94-1 · 布金禅寺（第94回） —— 144 格关"""
+    L = Level(144)
+    return _big_varied(L, 144, 96, 140, 'J 挥金箍棒\\n给孤独园·布金禅寺', 'J = swing the golden staff', '这布金禅寺是给孤独园所在，当年须达多长者以黄金铺地买下此园。寺里锁着一位疯女子，其实是天竺国的真公主。', "This is the monastery of Anathapindika's garden, which Sudatta bought by paving it with gold. A madwoman is locked up here — she is really the true princess of Tianzhu.", '给孤独园 · 布金禅寺', "Anathapindika's Garden · Bujin Monastery")
 
 def build_l97():
-    """96-1 · 寇员外（第96回） —— 228 格大关"""
-    L = Level(228)
-    return _big_varied(L, 228, 97, 224, 'J 挥金箍棒\\n铜台府·寇员外府', 'J = swing the golden staff', '铜台府地灵县的寇员外乐善好施，斋僧一万，今日功德圆满。可他夜遭强盗，竟被一脚踢死。', 'Kou, the rich man of Diling County, loved to give alms and had fed ten thousand monks; today the vow was fulfilled. But robbers came by night, and one kick killed him.', '铜台府 · 寇员外府', 'Tongtai Prefecture · House of Kou')
+    """96-1 · 寇员外（第96回） —— 150 格关"""
+    L = Level(150)
+    return _big_varied(L, 150, 97, 146, 'J 挥金箍棒\\n铜台府·寇员外府', 'J = swing the golden staff', '铜台府地灵县的寇员外乐善好施，斋僧一万，今日功德圆满。可他夜遭强盗，竟被一脚踢死。', 'Kou, the rich man of Diling County, loved to give alms and had fed ten thousand monks; today the vow was fulfilled. But robbers came by night, and one kick killed him.', '铜台府 · 寇员外府', 'Tongtai Prefecture · House of Kou')
 
 def build_l98():
-    """98-1 · 凌云渡（第98回） —— 230 格大关"""
-    L = Level(230)
-    return _big_varied(L, 230, 98, 226, 'J 挥九环锡杖\\n灵山·凌云渡', 'J = swing the nine-ring staff', '过了凌云渡，便是灵山。那船却是无底的，接引佛祖撑篙相渡——上得船去，凡胎自脱。', 'Cross Lingyun Ferry and Spirit Mountain lies before you. The boat has no bottom, and the Buddha Jieyin poles it across — step aboard and your mortal body falls away.', '灵山 · 凌云渡', 'Spirit Mountain · Lingyun Ferry')
+    """98-1 · 凌云渡（第98回） —— 138 格关"""
+    L = Level(138)
+    return _big_varied(L, 138, 98, 134, 'J 挥九环锡杖\\n灵山·凌云渡', 'J = swing the nine-ring staff', '过了凌云渡，便是灵山。那船却是无底的，接引佛祖撑篙相渡——上得船去，凡胎自脱。', 'Cross Lingyun Ferry and Spirit Mountain lies before you. The boat has no bottom, and the Buddha Jieyin poles it across — step aboard and your mortal body falls away.', '灵山 · 凌云渡', 'Spirit Mountain · Lingyun Ferry')
 
 def build_l99():
-    """98-2 · 无字真经（第98回） —— 232 格大关"""
-    L = Level(232)
-    return _big_varied(L, 232, 99, 228, 'J 挥九环锡杖\\n藏经阁·无字经', 'J = swing the nine-ring staff', '阿傩迦叶问我们要人事，我们没给，便传了无字白纸。燃灯古佛可怜，遣白雄尊者来点破。', 'Ananda and Kashyapa asked for a gift and got none, so they handed over blank scrolls. The Buddha Dipankara took pity and sent Bai Xiong to show us our mistake.', '灵山 · 藏经阁', 'Spirit Mountain · Sutra Library')
+    """98-2 · 无字真经（第98回） —— 146 格关"""
+    L = Level(146)
+    return _big_varied(L, 146, 99, 142, 'J 挥九环锡杖\\n藏经阁·无字经', 'J = swing the nine-ring staff', '阿傩迦叶问我们要人事，我们没给，便传了无字白纸。燃灯古佛可怜，遣白雄尊者来点破。', 'Ananda and Kashyapa asked for a gift and got none, so they handed over blank scrolls. The Buddha Dipankara took pity and sent Bai Xiong to show us our mistake.', '灵山 · 藏经阁', 'Spirit Mountain · Sutra Library')
 
 def build_l100():
-    """99-1 · 老鼋翻经（第99回） —— 234 格大关"""
-    L = Level(234)
-    return _big_varied(L, 234, 100, 230, 'J 挥九环锡杖\\n通天河·晒经石', 'J = swing the nine-ring staff', '那老鼋驮我们过通天河，只因忘了他所托之事，把身一幌，连人带经都落在水里。', 'The old soft-shelled turtle carried us over the Tongtian River; because we had forgotten what he asked, he shook us off, scriptures and all, into the water.', '通天河 · 晒经石', 'Tongtian River · Sutra-Drying Stone')
+    """99-1 · 老鼋翻经（第99回） —— 156 格关"""
+    L = Level(156)
+    return _big_varied(L, 156, 100, 152, 'J 挥九环锡杖\\n通天河·晒经石', 'J = swing the nine-ring staff', '那老鼋驮我们过通天河，只因忘了他所托之事，把身一幌，连人带经都落在水里。', 'The old soft-shelled turtle carried us over the Tongtian River; because we had forgotten what he asked, he shook us off, scriptures and all, into the water.', '通天河 · 晒经石', 'Tongtian River · Sutra-Drying Stone')
 
 def build_l101():
-    """100-1 · 五圣成真（第100回） —— 236 格大关"""
-    L = Level(236)
-    return _big_varied(L, 236, 101, 232, 'J 挥九环锡杖\\n灵山·受封', 'J = swing the nine-ring staff', '八十一难已满，功德圆满。灵山法台之上，如来亲授封号——五圣成真。', 'Eighty-one trials are fulfilled and the merit complete. On the terrace at Spirit Mountain the Buddha confers their titles: five sages made true.', '灵山 · 法台', 'Spirit Mountain · The Terrace')
+    """100-1 · 五圣成真（第100回） —— 244 格大关"""
+    L = Level(244)
+    return _big_varied(L, 244, 101, 240, 'J 挥九环锡杖\\n灵山·受封', 'J = swing the nine-ring staff', '八十一难已满，功德圆满。灵山法台之上，如来亲授封号——五圣成真。', 'Eighty-one trials are fulfilled and the merit complete. On the terrace at Spirit Mountain the Buddha confers their titles: five sages made true.', '灵山 · 法台', 'Spirit Mountain · The Terrace')
 
 # ---------------------------------------------------------------------------
 #  地形错层：给"和别的关长得一模一样"的关卡换一套地面起伏（实体跟着一起平移）
