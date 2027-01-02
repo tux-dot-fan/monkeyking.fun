@@ -7,6 +7,7 @@ import * as E from '../../art/entities.js';
 import { W, H, TAU, FONT, INK, rr, sparkle, sph, oCircle, oRR } from '../../art/core.js';
 import { drawMonkeyBody, pose } from '../../art/monkey.js';
 import { drawLaoziArt, drawTaibaiArt } from '../../art/people.js';
+import { getLang } from '../../i18n.js';
 
 /* 画一只八卦炉（可复用的局部绘制：cx=中心 x，by=炉底 y，s=缩放） */
 function drawCauldron(ctx, cx, by, s, t, lidOpen) {
@@ -261,7 +262,7 @@ function sceneExecution(ctx, t, prog) {
   const dg = ctx.createRadialGradient(DOME.x, DOME.y, DOME.r * 0.6, DOME.x, DOME.y, DOME.r);
   dg.addColorStop(0, 'rgba(255,240,180,0)');
   dg.addColorStop(0.8, `rgba(255,236,160,${0.18 + Math.sin(t * 4) * 0.06})`);
-  dg.addColorStop(1, `rgba(255,246,200,${0.5 + Math.sin(t * 4) * 0.14})`);
+  dg.addColorStop(1, `rgba(255,246,200,${0.3 + Math.sin(t * 4) * 0.1})`);
   ctx.fillStyle = dg;
   ctx.beginPath(); ctx.arc(DOME.x, DOME.y, DOME.r, 0, TAU); ctx.fill();
   ctx.strokeStyle = `rgba(255,248,214,${0.8 + Math.sin(t * 5) * 0.18})`;
@@ -297,6 +298,138 @@ function sceneExecution(ctx, t, prog) {
     ctx.restore();
   }
 
+  /* ---- 台下四刑天兵：刀砍 / 斧剁 / 枪刺 / 剑剖（兵器都被崩断，碎片飞散） ---- */
+  const GUARDS = [{ wp: 'dao', x: 322, f: 1 }, { wp: 'fu', x: 388, f: 1 }, { wp: 'qiang', x: 640, f: -1 }, { wp: 'jian', x: 706, f: -1 }];
+  for (let i = 0; i < 4; i++) {
+    const gd = GUARDS[i];
+    ctx.save();
+    ctx.translate(gd.x, 420);
+    ctx.scale(1.62, 1.62);
+    // 腿
+    ctx.strokeStyle = '#3A3040'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    const st = Math.sin(t * 2.4 + i * 0.7) * 1.6;
+    ctx.beginPath(); ctx.moveTo(-4, -20); ctx.lineTo(-6 - st, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(4, -20); ctx.lineTo(6 + st, 0); ctx.stroke();
+    // 甲（红）
+    ctx.fillStyle = '#A8342C';
+    ctx.beginPath();
+    ctx.moveTo(-11, -18); ctx.quadraticCurveTo(-13, -38, -7, -46); ctx.lineTo(7, -46);
+    ctx.quadraticCurveTo(13, -38, 11, -18); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(20,14,20,0.9)'; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.fillStyle = '#E0C070'; ctx.fillRect(-11, -28, 22, 4);
+    // 头 + 盔
+    ctx.fillStyle = '#E4C49A';
+    ctx.beginPath(); ctx.arc(0, -52, 8, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(40,26,16,0.9)'; ctx.lineWidth = 1.3; ctx.stroke();
+    ctx.fillStyle = '#C6D0DE';
+    ctx.beginPath(); ctx.arc(0, -56, 8.4, Math.PI, TAU); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#C8402A';
+    ctx.beginPath(); ctx.moveTo(0, -64); ctx.lineTo(-3, -74); ctx.lineTo(3, -74); ctx.closePath(); ctx.fill();
+    // 兵器（朝悟空方向砍；刃已断，只剩半截 + 断口）
+    ctx.save();
+    const swing = 0.5 + Math.sin(t * 7 + i) * 0.16;
+    ctx.translate(gd.f * 12, -36);
+    ctx.rotate(-gd.f * swing);
+    ctx.strokeStyle = '#6A4A2A'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+    const L = gd.wp === 'qiang' ? 44 : 34;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -L); ctx.stroke();
+    // 断刃
+    ctx.fillStyle = '#DCE4EE';
+    if (gd.wp === 'dao' || gd.wp === 'fu') {
+      ctx.beginPath(); ctx.moveTo(0, -L); ctx.lineTo(9, -L - 2); ctx.lineTo(9, -L + 6); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(60,66,80,0.9)'; ctx.lineWidth = 1.2; ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.moveTo(0, -L); ctx.lineTo(-2.6, -L + 5); ctx.lineTo(2.6, -L + 5); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+    ctx.restore();
+    // 崩断的碎片（飞散）
+    for (let k = 0; k < 3; k++) {
+      const ph = (t * 0.9 + k * 0.33 + i * 0.2) % 1;
+      const bx2 = gd.x + gd.f * (-40 - ph * 60), by2 = 330 - ph * 42 + Math.sin(ph * 6) * 12;
+      ctx.save();
+      ctx.translate(bx2, by2);
+      ctx.rotate(ph * 5 + i);
+      ctx.globalAlpha = 1 - ph;
+      oRR(ctx, -4, -1.6, 8, 3.2, 1.2, '#DCE4EE', 'rgba(60,66,80,0.8)', 1);
+      ctx.restore();
+    }
+  }
+
+  /* ---- 火刑：台前火舌（烧不着） ---- */
+  for (let i = 0; i < 7; i++) {
+    const fx2 = 336 + i * 56;
+    const hgt = 26 + Math.sin(t * 5 + i * 1.3) * 8;
+    const fg2 = ctx.createLinearGradient(0, 424, 0, 424 - hgt);
+    fg2.addColorStop(0, 'rgba(255,120,40,0.85)');
+    fg2.addColorStop(0.6, 'rgba(255,196,80,0.75)');
+    fg2.addColorStop(1, 'rgba(255,236,150,0)');
+    ctx.fillStyle = fg2;
+    ctx.beginPath();
+    ctx.moveTo(fx2 - 14, 424);
+    ctx.quadraticCurveTo(fx2 - 6 + Math.sin(t * 6 + i) * 5, 424 - hgt * 0.6, fx2 + Math.sin(t * 4 + i * 2) * 6, 424 - hgt);
+    ctx.quadraticCurveTo(fx2 + 8 + Math.sin(t * 5 + i) * 5, 424 - hgt * 0.6, fx2 + 14, 424);
+    ctx.closePath(); ctx.fill();
+  }
+
+  /* ---- 雷公（右上云端，锤凿放电） ---- */
+  ctx.save();
+  ctx.translate(770, 118);
+  // 云
+  ctx.fillStyle = 'rgba(255,252,246,0.94)';
+  ctx.beginPath();
+  ctx.arc(-34, 26, 18, 0, TAU); ctx.arc(0, 18, 24, 0, TAU); ctx.arc(36, 26, 18, 0, TAU); ctx.fill();
+  ctx.scale(1.3, 1.3);
+  // 身（青蓝短甲 + 双翼）
+  ctx.fillStyle = '#3A5E8E';
+  ctx.beginPath();
+  ctx.moveTo(-9, -8); ctx.quadraticCurveTo(-11, -26, -6, -32); ctx.lineTo(6, -32);
+  ctx.quadraticCurveTo(11, -26, 9, -8); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(16,20,30,0.9)'; ctx.lineWidth = 1.3; ctx.stroke();
+  // 翅膀
+  ctx.fillStyle = 'rgba(120,180,220,0.7)';
+  ctx.beginPath(); ctx.ellipse(-14, -22, 10, 6, -0.5, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(14, -22, 10, 6, 0.5, 0, TAU); ctx.fill();
+  // 头（鹰喙）
+  ctx.fillStyle = '#E8C49A';
+  ctx.beginPath(); ctx.arc(0, -38, 7.4, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#E8A64A';
+  ctx.beginPath(); ctx.moveTo(5, -39); ctx.lineTo(13, -36); ctx.lineTo(5, -34); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#20160E';
+  ctx.beginPath(); ctx.arc(1, -39, 1.3, 0, TAU); ctx.fill();
+  // 锤 + 凿
+  const beat = Math.sin(t * 9) * 0.3;
+  ctx.save();
+  ctx.translate(8, -26); ctx.rotate(-0.5 + beat);
+  ctx.strokeStyle = '#6A4A2A'; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -18); ctx.stroke();
+  ctx.fillStyle = '#C8D2E0';
+  ctx.beginPath(); ctx.ellipse(0, -20, 7, 5, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(40,44,56,0.9)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.restore();
+  ctx.restore();
+  // 「雷公」小牌
+  ctx.save();
+  ctx.translate(770, 170);
+  oRR(ctx, -30, -12, 60, 24, 5, 'rgba(24,22,44,0.82)', '#E8C45A', 1.4);
+  ctx.fillStyle = '#FFE9A8';
+  ctx.font = `700 13px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh' ? '雷公' : 'THUNDER', 0, 0);
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+
+  /* ---- 「毫发无伤」牌 ---- */
+  ctx.save();
+  ctx.translate(512, 214);
+  oRR(ctx, -62, -16, 124, 32, 6, 'rgba(24,22,44,0.84)', '#E8C45A', 1.8);
+  ctx.fillStyle = '#FFE9A8';
+  ctx.font = `700 17px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh' ? '毫发无伤' : 'NO SCRATCH', 0, 0);
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+
   // 台边围观：太白金星（左）+ 太上老君（右）
   ctx.save();
   ctx.translate(150, 424); ctx.scale(2.1, 2.1);
@@ -306,6 +439,45 @@ function sceneExecution(ctx, t, prog) {
   ctx.translate(880, 424); ctx.scale(2.3, 2.3);
   drawLaoziArt(ctx, 0, 0, t, 1.2);
   ctx.restore();
+  // 老君名牌 + 气泡「不若交与老道，放入八卦炉中煅炼」
+  ctx.save();
+  ctx.translate(880, 396);
+  oRR(ctx, -46, -14, 92, 26, 5, 'rgba(24,22,44,0.84)', '#E8C45A', 1.5);
+  ctx.fillStyle = '#FFE9A8';
+  ctx.font = `700 14px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh' ? '太上老君' : 'LAOZI', 0, 0);
+  ctx.restore();
+  ctx.save();
+  ctx.translate(806, 250);
+  ctx.beginPath(); ctx.ellipse(0, 0, 132, 40, 0, 0, TAU);
+  ctx.fillStyle = 'rgba(255,250,236,0.96)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(120,70,30,0.7)'; ctx.lineWidth = 2.2; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(96, 26); ctx.lineTo(132, 62); ctx.lineTo(76, 34); ctx.closePath();
+  ctx.fillStyle = 'rgba(255,250,236,0.94)'; ctx.fill();
+  ctx.fillStyle = '#7A3A12';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `700 15.5px ${FONT}`;
+  if (getLang() === 'zh') {
+    ctx.fillText('不若交与老道，', 0, -12);
+    ctx.fillText('放入八卦炉中煅炼！', 0, 12);
+  } else {
+    ctx.fillText('Leave him to me —', 0, -12);
+    ctx.fillText('into my Eight-Trigram Furnace!', 0, 12);
+  }
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+
+  // 太白名牌
+  ctx.save();
+  ctx.translate(150, 396);
+  oRR(ctx, -46, -14, 92, 26, 5, 'rgba(24,22,44,0.84)', '#E8C45A', 1.5);
+  ctx.fillStyle = '#FFE9A8';
+  ctx.font = `700 14px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh' ? '太白金星' : 'TAIBAI', 0, 0);
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 
   // 阴云
   for (let i = 0; i < 3; i++) {
