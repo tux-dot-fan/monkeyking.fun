@@ -111,19 +111,6 @@ function drawOldWoman(ctx, x, y, t, s = 2.0) {
   ctx.fillStyle = 'rgba(0,0,0,0.3)';
   ctx.beginPath(); ctx.ellipse(0, 2, 28, 6, 0, 0, TAU); ctx.fill();
   ctx.translate(0, bob);
-  // 竹杖（右手边，斜撑地面，杖头弯钩）
-  ctx.save();
-  ctx.translate(34, 0);
-  ctx.rotate(0.16 + Math.sin(t * 1.2) * 0.015);
-  ctx.strokeStyle = '#B8A050'; ctx.lineWidth = 5.2; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-2, -84); ctx.stroke();
-  ctx.strokeStyle = 'rgba(60,52,20,0.8)'; ctx.lineWidth = 1.3;
-  for (let i = 1; i < 6; i++) {
-    ctx.beginPath(); ctx.moveTo(-3.4, -i * 14); ctx.lineTo(3, -i * 14 - 2); ctx.stroke();
-  }
-  ctx.strokeStyle = '#B8A050'; ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.moveTo(-2, -84); ctx.quadraticCurveTo(4, -94, 12, -90); ctx.stroke();
-  ctx.restore();
   // 长裙（深灰褐，补丁）
   const rg = ctx.createLinearGradient(0, -46, 0, 0);
   rg.addColorStop(0, '#7A7160'); rg.addColorStop(1, '#443F34');
@@ -164,9 +151,6 @@ function drawOldWoman(ctx, x, y, t, s = 2.0) {
   ctx.beginPath(); ctx.moveTo(-14, -70); ctx.quadraticCurveTo(-26, -58, -22, -46); ctx.stroke();
   ctx.fillStyle = '#EBCFB2';
   ctx.beginPath(); ctx.arc(-22, -44, 4, 0, TAU); ctx.fill();
-  // 右臂（伸向竹杖 —— 未旋转前的握点）
-  ctx.strokeStyle = '#6E6652'; ctx.lineWidth = 7.5;
-  ctx.beginPath(); ctx.moveTo(12, -66); ctx.quadraticCurveTo(24, -58, 30, -50); ctx.stroke();
   // 头（前探、低垂）
   ctx.save();
   ctx.translate(6, -80);
@@ -239,13 +223,35 @@ function drawOldWoman(ctx, x, y, t, s = 2.0) {
   ctx.restore();
   ctx.restore();
 
-  // 右手（未旋转坐标：握住竹杖）—— 画在杖之上
+  /* ---- 前景：竹杖（画在身前，手覆其上）+ 右前臂 ---- */
   ctx.save();
+  // 竹杖：自握点斜撑到地面
+  ctx.save();
+  ctx.translate(34, 0);
+  ctx.rotate(0.1);
+  ctx.strokeStyle = '#C4AC58'; ctx.lineWidth = 5.6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-2, -88); ctx.stroke();
+  ctx.strokeStyle = 'rgba(60,52,20,0.85)'; ctx.lineWidth = 1.4;
+  for (let i = 1; i < 7; i++) {
+    ctx.beginPath(); ctx.moveTo(-3.6, -i * 13); ctx.lineTo(3.2, -i * 13 - 2); ctx.stroke();
+  }
+  ctx.strokeStyle = '#C4AC58'; ctx.lineWidth = 5.2;
+  ctx.beginPath(); ctx.moveTo(-2, -88); ctx.quadraticCurveTo(4, -98, 12, -94); ctx.stroke();
+  ctx.restore();
+  // 右前臂（从肩到握点）
+  ctx.strokeStyle = '#7E7562'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(12, -62); ctx.quadraticCurveTo(26, -56, 32, -48); ctx.stroke();
+  ctx.strokeStyle = 'rgba(18,16,12,0.6)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(12, -66); ctx.quadraticCurveTo(27, -60, 33, -52); ctx.stroke();
+  // 手掌 + 手指（包住杖身）
   ctx.fillStyle = '#EBCFB2';
-  ctx.beginPath(); ctx.arc(30, -50, 5, 0, TAU); ctx.fill();
-  ctx.strokeStyle = 'rgba(70,50,28,0.85)'; ctx.lineWidth = 1.3; ctx.stroke();
-  ctx.strokeStyle = 'rgba(70,50,28,0.7)'; ctx.lineWidth = 1.1;
-  ctx.beginPath(); ctx.moveTo(26.4, -52); ctx.lineTo(33.6, -48); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(33, -47, 7, 5.4, 0.3, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(70,50,28,0.9)'; ctx.lineWidth = 1.3; ctx.stroke();
+  ctx.strokeStyle = 'rgba(70,50,28,0.75)'; ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(28, -49); ctx.quadraticCurveTo(33, -45, 38, -48);
+  ctx.moveTo(28.5, -45.4); ctx.quadraticCurveTo(33.6, -41.6, 38.4, -44.4);
+  ctx.stroke();
   ctx.restore();
   ctx.restore();
 }
@@ -458,118 +464,279 @@ function sceneOldWoman(ctx, t, prog) {
 
 /* ---------------- 结局幕：二棒打杀 · 唐僧欲念咒 ---------------- */
 function sceneStrike2(ctx, t, prog) {
+  /* ---- 白虎岭（黄昏阴霾） ---- */
   const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#171F26');
-  g.addColorStop(0.34, '#3C4850');
-  g.addColorStop(0.66, '#7E8A84');
+  g.addColorStop(0, '#161E24');
+  g.addColorStop(0.34, '#3A464E');
+  g.addColorStop(0.68, '#8A9690');
   g.addColorStop(1, '#181E1A');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = 'rgba(40,48,52,0.85)';
+  ctx.fillStyle = 'rgba(46,56,62,0.8)';
   ctx.beginPath();
-  ctx.moveTo(0, 348);
-  ctx.quadraticCurveTo(240, 250, 480, 338);
-  ctx.quadraticCurveTo(720, 260, W, 346);
-  ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#1E2420';
-  ctx.fillRect(0, 330, W, H - 330);
-  ctx.fillStyle = '#2E3630';
-  ctx.fillRect(0, 330, W, 6);
-
-  ctx.save();
-  ctx.translate(0, -74);
-
-  // 倒地的假尸（第二具）
-  ctx.save();
-  ctx.translate(320, 466);
-  ctx.rotate(-0.1);
-  ctx.fillStyle = '#8A8078';
-  ctx.beginPath();
-  ctx.moveTo(-68, 6); ctx.quadraticCurveTo(0, -16, 68, 6);
-  ctx.quadraticCurveTo(0, 20, -68, 6); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
-  ctx.restore();
-  // 横躺的白骨假尸
-  ctx.save();
-  ctx.translate(300, 466);
-  ctx.rotate(-1.35);
-  drawBoneSpirit(ctx, 0, 0, t, 2.2, 0.95);
-  ctx.restore();
-  // 断拐杖
-  ctx.strokeStyle = '#6A5A3A'; ctx.lineWidth = 7; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(392, 468); ctx.lineTo(430, 452); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(438, 470); ctx.lineTo(470, 462); ctx.stroke();
-
-  // 青烟逃遁
-  for (let i = 0; i < 7; i++) {
-    const ph = (t * 0.45 + i * 0.14) % 1;
-    ctx.strokeStyle = `rgba(160,240,190,${0.4 * (1 - ph)})`;
-    ctx.lineWidth = 13 - ph * 7;
+  ctx.moveTo(-30, 420);
+  ctx.lineTo(120, 240); ctx.lineTo(230, 350);
+  ctx.lineTo(360, 216); ctx.lineTo(470, 358);
+  ctx.lineTo(620, 232); ctx.lineTo(740, 356);
+  ctx.lineTo(860, 226); ctx.lineTo(1054, 400);
+  ctx.lineTo(1054, 440); ctx.lineTo(-30, 440);
+  ctx.closePath(); ctx.fill();
+  for (let i = 0; i < 3; i++) {
+    const ph = (t * 0.05 + i * 0.33) % 1;
+    ctx.fillStyle = `rgba(200,214,218,${0.12 - i * 0.02})`;
     ctx.beginPath();
-    ctx.moveTo(340, 418 - ph * 180);
-    ctx.quadraticCurveTo(400 - ph * 60, 356 - ph * 200, 312 - ph * 130, 296 - ph * 220);
+    ctx.ellipse(160 + ph * 820, 336 + (i % 2) * 24, 150, 20, 0, 0, TAU);
+    ctx.fill();
+  }
+
+  /* ---- 地面 ---- */
+  ctx.fillStyle = '#1E2622';
+  ctx.fillRect(0, 424, W, H - 424);
+  ctx.fillStyle = '#2E3832';
+  ctx.fillRect(0, 424, W, 5);
+  ctx.strokeStyle = 'rgba(110,122,102,0.6)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+  for (let i = 0; i < 16; i++) {
+    const gx = 16 + i * 64 + (i % 3) * 10;
+    ctx.beginPath();
+    ctx.moveTo(gx, 426);
+    ctx.quadraticCurveTo(gx + 3, 416, gx + (i % 2 ? 8 : -6), 408 + (i % 3) * 3);
     ctx.stroke();
   }
 
-  // 悟空（中，棒指倒地，急辩）
+  /* ---- 左：老妇倒地 → 原是白骨一堆 + 破衣 + 青烟魂 ---- */
+  // 破衣（老妇的灰褐袍子：摊开在骨堆左侧，带衣袖与补丁）
   ctx.save();
-  ctx.translate(500, 470); ctx.scale(2.6, 2.6);
-  const pm = pose({ animT: t, onGround: true, attackT: 0.6, forceAng: -1 });
-  pm.form = { armor: true, staff: true, cloud: true };
-  drawMonkeyBody(ctx, pm, t);
-  ctx.restore();
-  // 悟空的话泡：「师父！真是妖精！」
-  ctx.save();
-  ctx.translate(560, 236);
-  oRR(ctx, -104, -28, 208, 52, 14, 'rgba(255,252,238,0.94)', INK, 2);
+  ctx.translate(100, 398);
+  ctx.rotate(-0.12);
+  ctx.scale(1.25, 1.25);
+  const robe = ctx.createLinearGradient(0, -18, 0, 10);
+  robe.addColorStop(0, '#E4D8B4'); robe.addColorStop(1, '#A89A78');
+  ctx.fillStyle = robe;
   ctx.beginPath();
-  ctx.moveTo(-40, 22); ctx.lineTo(-62, 46); ctx.lineTo(-14, 22);
-  ctx.closePath(); ctx.fillStyle = 'rgba(255,252,238,0.94)'; ctx.fill();
-  ctx.fillStyle = '#2A2018';
-  ctx.font = `700 17px ${FONT}`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('师父！那真是妖精！', 0, -2);
+  ctx.moveTo(-44, -8); ctx.quadraticCurveTo(0, -22, 46, -6);
+  ctx.quadraticCurveTo(28, 12, -30, 10);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(24,20,14,0.95)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#D2C4A2';
+  ctx.beginPath();
+  ctx.moveTo(34, -12); ctx.lineTo(66, -20); ctx.lineTo(72, -4); ctx.lineTo(40, 4);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(24,20,14,0.95)'; ctx.lineWidth = 1.8; ctx.stroke();
+  ctx.fillStyle = '#7A6A48';
+  ctx.fillRect(-22, -8, 18, 13);
+  ctx.strokeStyle = 'rgba(30,24,12,0.9)'; ctx.lineWidth = 1.3;
+  ctx.strokeRect(-22, -8, 18, 13);
+  // 腰带
+  ctx.fillStyle = '#C8623A';
+  ctx.fillRect(-30, -6, 62, 5);
+  ctx.strokeStyle = 'rgba(60,26,12,0.8)'; ctx.lineWidth = 1.1; ctx.strokeRect(-30, -6, 62, 5);
+  ctx.strokeStyle = 'rgba(70,60,40,0.7)'; ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.moveTo(-34, -2); ctx.quadraticCurveTo(0, -10, 36, -2);
+  ctx.moveTo(-28, 4); ctx.quadraticCurveTo(4, -2, 38, 4);
+  ctx.stroke();
   ctx.restore();
-
-  // 唐僧（右，闭目念咒，合掌）
+  // 白骨（倒地）
   ctx.save();
-  ctx.translate(724, 470); ctx.scale(2.5, 2.5);
+  ctx.translate(158, 418);
+  ctx.rotate(-1.3);
+  drawBoneSpirit(ctx, 0, 0, t, 2.0, 1);
+  ctx.restore();
+  // 青烟魂（妖气被赶出）
+  for (let i = 0; i < 6; i++) {
+    const ph = (t * 0.45 + i * 0.167) % 1;
+    ctx.strokeStyle = `rgba(160,240,190,${0.4 * (1 - ph)})`;
+    ctx.lineWidth = 12 - ph * 6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(160, 404 - ph * 150);
+    ctx.quadraticCurveTo(190 - ph * 20, 350 - ph * 170, 150 - ph * 40, 300 - ph * 180);
+    ctx.stroke();
+  }
+  namePlate24(ctx, 158, 300, '老妇 · 原是白骨一堆（破衣犹在）', 'ONLY BONES IN TRUTH', 12);
+
+  /* ---- 悟空：紧箍咒疼得翻身打滚 ---- */
+  // 翻滚尘
+  for (let i = 0; i < 4; i++) {
+    const ph = (t * 0.8 + i * 0.25) % 1;
+    ctx.save();
+    ctx.globalAlpha = (1 - ph) * 0.5;
+    ctx.fillStyle = '#C8D0C4';
+    ctx.beginPath();
+    ctx.arc(330 + i * 26, 420 - ph * 26, 10 + ph * 16, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.save();
+  ctx.translate(400, 424 + Math.abs(Math.sin(t * 4)) * 4);
+  ctx.scale(1.95, 1.72);
+  const pm = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
+  pm.form = { armor: true, staff: false, cloud: false };
+  drawMonkeyBody(ctx, pm, t);
+  // 紧箍（套在悟空头上）
+  ctx.save();
+  ctx.translate(0, -53);
+  ctx.strokeStyle = `rgba(255,214,96,${0.85 + Math.sin(t * 6) * 0.15})`;
+  ctx.lineWidth = 3.6;
+  ctx.beginPath(); ctx.ellipse(0, 0, 15.5, 5.2, 0, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = '#A8741A'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.ellipse(0, 1.8, 15.5, 5.2, 0, 0, Math.PI); ctx.stroke();
+  ctx.fillStyle = '#F0D8A8';
+  ctx.beginPath();
+  ctx.arc(-13, 4, 4.6, 0, TAU); ctx.arc(13, 4, 4.6, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(60,40,20,0.85)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.restore();
+  ctx.restore();
+  // 打滚：地面尘 + 绕身旋转弧线
+  for (let i = 0; i < 5; i++) {
+    const ph = (t * 0.9 + i * 0.2) % 1;
+    ctx.save();
+    ctx.globalAlpha = (1 - ph) * 0.55;
+    ctx.fillStyle = '#C8D0C4';
+    ctx.beginPath();
+    ctx.arc(336 + i * 30, 420 - ph * 22, 10 + ph * 14, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+  for (let i = 0; i < 2; i++) {
+    const ph = (t * 1.1 + i * 0.5) % 1;
+    ctx.save();
+    ctx.globalAlpha = (1 - ph) * 0.75;
+    ctx.strokeStyle = '#FFE9A0'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(400, 372, 52 + ph * 22, 2.2 + ph * 2, 3.6 + ph * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(400, 372, 52 + ph * 22, 5.3 + ph * 2, 6.7 + ph * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+  // 疼痛星（在头上方闪烁）
+  ctx.save();
+  ctx.translate(400, 316 + Math.abs(Math.sin(t * 4)) * 4);
+  for (let i = 0; i < 4; i++) {
+    const ph = (t * 1.6 + i * 0.25) % 1;
+    ctx.globalAlpha = 1 - ph;
+    sparkle(ctx, Math.cos(i * 1.57) * (14 + ph * 16), Math.sin(i * 1.57) * (10 + ph * 12), 4, '#FFE9A0');
+  }
+  ctx.restore();
+  namePlate24(ctx, 396, 274, '孙悟空 · 紧箍疼得打滚', 'WUKONG IN THE HEADBAND', 12);
+
+  /* ---- 唐僧：合掌念紧箍咒（口出咒文波纹） ---- */
+  ctx.save();
+  ctx.translate(596, 424);
+  ctx.scale(1.85, 1.85);
   const pt = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
-  pt.hero = { body: 'tangseng' };
-  pt.blink = 0.2;              // 闭目念咒
+  pt.hero = { body: 'tangseng' }; pt.blink = 0;
   ctx.scale(-1, 1);
   drawHeroBody(ctx, pt, t);
   ctx.restore();
-  // 紧箍咒的咒文环（绕唐僧头部的金环 + 音符样字符）
-  ctx.save();
-  ctx.globalAlpha = 0.75 + Math.sin(t * 4) * 0.2;
-  ctx.strokeStyle = '#FFD24A'; ctx.lineWidth = 3;
+  namePlate24(ctx, 596, 302, '唐僧', 'TANG MONK', 13);
+  // 咒文波纹（自唐僧口向悟空）
   for (let i = 0; i < 3; i++) {
-    const rr2 = 26 + i * 12;
+    const ph = (t * 0.7 + i * 0.33) % 1;
+    ctx.save();
+    ctx.globalAlpha = (1 - ph) * 0.75;
+    ctx.strokeStyle = '#FFD87A'; ctx.lineWidth = 3; ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.arc(724, 330, rr2, t * 2 + i, t * 2 + i + Math.PI * 1.2);
+    ctx.arc(566, 340, 18 + ph * 80, Math.PI * 0.72, Math.PI * 1.28);
     ctx.stroke();
+    ctx.restore();
   }
+  // 「念紧箍咒」牌
+  ctx.save();
+  ctx.translate(596, 340);
+  oRR(ctx, -54, -14, 108, 28, 5, 'rgba(120,28,24,0.92)', '#FFD87A', 1.8);
+  ctx.fillStyle = '#FFE9A8';
+  ctx.font = `700 14px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh' ? '念紧箍咒' : 'HEADBAND SPELL', 0, 0);
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  bubble24(ctx, 620, 240, getLang() === 'zh'
+    ? ['这泼猴连伤二命，', '我且念起紧箍咒来！']
+    : ['Two lives lost by this ape —', 'I shall recite the headband spell!'], 586);
+
+  /* ---- 沙僧 ---- */
+  ctx.save();
+  ctx.translate(714, 424);
+  ctx.scale(1.70, 1.70);
+  const ps = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
+  ps.hero = { body: 'sha' }; ps.blink = 0;
+  drawHeroBody(ctx, ps, t);
+  ctx.restore();
+  namePlate24(ctx, 714, 308, '沙僧', 'SHA MONK', 13);
+
+  /* ---- 八戒：装哭 ---- */
+  ctx.save();
+  ctx.translate(842, 424);
+  ctx.scale(1.74, 1.74);
+  const pb = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
+  pb.hero = { body: 'bajie' }; pb.noSword = true; pb.blink = 0;
+  drawHeroBody(ctx, pb, t);
+  // 假哭：抬臂用白手帕抹眼 + 粗泪柱（都画在八戒自己的局部坐标里，紧贴身上）
+  ctx.save();
+  ctx.translate(-8, -62);
+  ctx.rotate(-0.5 + Math.sin(t * 2.4) * 0.08);
+  ctx.strokeStyle = '#4E5A6E'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(4, 8); ctx.lineTo(-8, -4); ctx.stroke();
+  ctx.fillStyle = '#EBCFB2';
+  ctx.beginPath(); ctx.arc(-10, -6, 4.6, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.95)';
+  ctx.beginPath();
+  ctx.moveTo(-16, -14); ctx.lineTo(0, -17); ctx.lineTo(2, -2); ctx.lineTo(-15, 1);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(110,124,146,0.9)'; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.strokeStyle = 'rgba(150,190,220,0.9)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(-11, -10); ctx.lineTo(-2, -12); ctx.moveTo(-10, -5); ctx.lineTo(-1, -7); ctx.stroke();
+  ctx.restore();
+  for (let i = 0; i < 2; i++) {
+    const ph = (t * 1.4 + i * 0.5) % 1;
+    ctx.fillStyle = `rgba(176,228,255,${0.95 * (1 - ph * 0.45)})`;
+    ctx.beginPath();
+    ctx.ellipse(-4 + i * 8, -70 + ph * 30, 2.8, 8, 0.2, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(80,150,200,0.8)'; ctx.lineWidth = 0.9; ctx.stroke();
+  }
+  // 干嚎：大张的嘴 + 抖动
+  ctx.save();
+  ctx.translate(0, -66);
+  ctx.rotate(Math.sin(t * 9) * 0.05);
+  ctx.fillStyle = '#5A1E1A';
+  ctx.beginPath(); ctx.ellipse(0, 16, 4.4, 6.4, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,240,220,0.9)'; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.restore();
+  // 偷偷得意（嘴角 + 「嘿」）
+  ctx.strokeStyle = '#FFE9A0'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(8, -52); ctx.quadraticCurveTo(13, -56, 17, -52); ctx.stroke();
+  ctx.fillStyle = '#FFE9A0';
+  ctx.font = `700 8px ${FONT}`;
+  ctx.fillText('嘿', 17, -58);
+  ctx.restore();
+  namePlate24(ctx, 842, 300, '猪八戒', 'BAJIE', 13);
+  namePlate24(ctx, 884, 372, '干嚎假哭', 'FAKE WEEPING', 11);
+  bubble24(ctx, 906, 236, getLang() === 'zh'
+    ? ['师兄连伤两命，', '可怎么了得！']
+    : ['Two lives in a row —', 'what are we to do!'], 856);
+
+  /* ---- 顶部：本幕标题牌 ---- */
+  ctx.save();
+  ctx.translate(520, 200);
+  oRR(ctx, -110, -16, 220, 32, 6, 'rgba(16,14,12,0.86)', '#E8C45A', 2);
   ctx.fillStyle = '#FFE9A8';
   ctx.font = `700 15px ${FONT}`;
-  ctx.textAlign = 'center';
-  ctx.fillText('唵 嘛 呢 叭 咪 吽', 724, 246);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh' ? '二棒打杀 · 老妇化白骨' : 'SECOND STROKE — BONES AGAIN', 0, 1);
   ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 
-  // 八戒（最右，装哭挑唆）
-  ctx.save();
-  ctx.translate(886, 470); ctx.scale(2.2, 2.2);
-  const pb = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
-  pb.hero = { body: 'bajie' };
-  drawHeroBody(ctx, pb, t);
-  ctx.restore();
-  ctx.restore();
-
-  for (let i = 0; i < 16; i++) {
-    const px = ((i * 149 + t * (34 + (i % 4) * 14)) % (W + 60)) - 30;
-    const py = 120 + ((i * 83 + t * 24) % 280);
-    ctx.fillStyle = `rgba(226,236,226,${0.16 + (i % 3) * 0.05})`;
-    ctx.beginPath(); ctx.arc(px, py, 2 + (i % 3), 0, TAU); ctx.fill();
+  /* ---- 浮尘 ---- */
+  for (let i = 0; i < 14; i++) {
+    const px = ((i * 163 + t * (30 + (i % 4) * 12)) % (W + 60)) - 30;
+    const py = 190 + ((i * 83 + t * 16) % 200);
+    ctx.fillStyle = `rgba(236,240,228,${0.12 + (i % 3) * 0.05})`;
+    ctx.beginPath(); ctx.arc(px, py, 1.8 + (i % 3), 0, TAU); ctx.fill();
   }
 }
 
