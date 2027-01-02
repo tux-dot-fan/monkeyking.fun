@@ -9,6 +9,7 @@ import { W, H, TAU, FONT, INK, rr, sparkle, sph, oCircle, oRR } from '../../art/
 import { drawMonkeyBody, pose } from '../../art/monkey.js';
 import { drawHeroBody } from '../../art/heroes.js';
 import { drawRulaiArt } from '../../art/people.js';
+import { getLang } from '../../i18n.js';
 
 /* ---------------- 背景：幽涧暗色 + 两道瀑布 + 水雾 ---------------- */
 function drawRavineBg(ctx, t, camX) {
@@ -198,147 +199,335 @@ function drawEntities(ctx, world, t) {
 }
 
 /* ---------------- 序幕：白龙吞马 ---------------- */
+/* 名牌 / 气泡 */
+function namePlate19(ctx, x, y, zh, en, fs) {
+  const size = fs || 14;
+  const txt = getLang() === 'zh' ? zh : en;
+  ctx.save();
+  ctx.font = `700 ${size}px ${FONT}`;
+  const w = Math.max(54, ctx.measureText(txt).width + 24);
+  ctx.translate(x, y);
+  oRR(ctx, -w / 2, -13, w, 26, 5, 'rgba(10,24,36,0.88)', '#8ED8E8', 1.5);
+  ctx.fillStyle = '#DFF6FF';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(txt, 0, 0);
+  ctx.restore();
+}
+function bubble19(ctx, x, y, lines2, tailX) {
+  ctx.save();
+  ctx.font = `700 14px ${FONT}`;
+  let w = 0;
+  for (const l of lines2) w = Math.max(w, ctx.measureText(l).width);
+  w += 30;
+  const h = lines2.length * 19 + 20;
+  ctx.translate(x, y);
+  ctx.beginPath();
+  ctx.moveTo(-w / 2 + 11, -h / 2);
+  ctx.lineTo(w / 2 - 11, -h / 2);
+  ctx.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + 11);
+  ctx.lineTo(w / 2, h / 2 - 11);
+  ctx.quadraticCurveTo(w / 2, h / 2, w / 2 - 11, h / 2);
+  ctx.lineTo(-w / 2 + 11, h / 2);
+  ctx.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - 11);
+  ctx.lineTo(-w / 2, -h / 2 + 11);
+  ctx.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + 11, -h / 2);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(255,251,240,0.96)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(80,130,160,0.8)'; ctx.lineWidth = 2; ctx.stroke();
+  const tx = (tailX === undefined ? 0 : tailX) - x;
+  ctx.beginPath();
+  ctx.moveTo(tx - 9, h / 2 - 1); ctx.lineTo(tx + 5, h / 2 + 24); ctx.lineTo(tx + 13, h / 2 - 1);
+  ctx.closePath(); ctx.fillStyle = 'rgba(255,251,240,0.94)'; ctx.fill();
+  ctx.fillStyle = '#1E3A4A';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  lines2.forEach((l, i) => ctx.fillText(l, 46 ? 0 : 0, -h / 2 + 16 + i * 19));
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+}
+
+/* 白龙（水中探出的龙身 + 龙头，张嘴可咬马） */
+function drawBaiLong(ctx, x, y, s, t, open) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  // 龙身（S 形，从水里升起，向右弯）
+  const bodyPath = () => {
+    ctx.beginPath();
+    ctx.moveTo(6, 96);
+    ctx.bezierCurveTo(-56, 46, 40, 6, -6, -62);
+    ctx.stroke();
+  };
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = INK; ctx.lineWidth = 40; bodyPath();
+  ctx.strokeStyle = '#F2FAFF'; ctx.lineWidth = 32; bodyPath();
+  // 腹鳞（浅蓝，沿身侧）
+  ctx.strokeStyle = 'rgba(150,206,238,0.75)'; ctx.lineWidth = 10;
+  ctx.setLineDash([7, 10]); ctx.lineDashOffset = -t * 26;
+  ctx.beginPath();
+  ctx.moveTo(2, 78);
+  ctx.bezierCurveTo(-46, 40, 30, 6, -8, -52);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  // 背鳍
+  ctx.fillStyle = '#9AD0F2';
+  for (let i = 0; i < 4; i++) {
+    const yy = 56 - i * 28;
+    ctx.beginPath();
+    ctx.moveTo(-18 + i * 3, yy); ctx.lineTo(-36 + i * 3, yy - 12); ctx.lineTo(-14 + i * 3, yy - 12);
+    ctx.closePath(); ctx.fill();
+  }
+  // 头（朝右，张口咬马）
+  ctx.save();
+  ctx.translate(-6, -76);
+  ctx.rotate(0.14 + Math.sin(t * 2) * 0.04);
+  // 颈到头的过渡
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath();
+  ctx.moveTo(-22, 22);
+  ctx.quadraticCurveTo(-26, -6, -4, -14);
+  ctx.quadraticCurveTo(22, -20, 44, -12);
+  ctx.quadraticCurveTo(72, -6, 84, 4);          // 上颌尖
+  ctx.quadraticCurveTo(64, 16, 30, 18);
+  ctx.quadraticCurveTo(2, 22, -22, 22);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.stroke();
+  // 下颌（张开）
+  ctx.save();
+  ctx.translate(40, 14);
+  ctx.rotate(open ? 0.42 + Math.sin(t * 6) * 0.06 : 0.1);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath();
+  ctx.moveTo(-34, -4);
+  ctx.quadraticCurveTo(6, 4, 44, 0);
+  ctx.quadraticCurveTo(26, 16, -6, 16);
+  ctx.quadraticCurveTo(-28, 14, -34, -4);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 2.2; ctx.stroke();
+  // 下牙
+  ctx.fillStyle = '#FFFDF2';
+  for (let i = 0; i < 4; i++) {
+    const tx2 = 2 + i * 9;
+    ctx.beginPath(); ctx.moveTo(tx2, 0); ctx.lineTo(tx2 + 4, -8); ctx.lineTo(tx2 + 8, 0); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+  // 口内（暗红）
+  ctx.fillStyle = '#8E2A32';
+  ctx.beginPath();
+  ctx.moveTo(44, -8); ctx.quadraticCurveTo(66, 2, 82, 2); ctx.quadraticCurveTo(62, 14, 40, 12);
+  ctx.closePath(); ctx.fill();
+  // 上牙
+  ctx.fillStyle = '#FFFDF2';
+  for (let i = 0; i < 4; i++) {
+    const tx2 = 46 + i * 9;
+    ctx.beginPath(); ctx.moveTo(tx2, 2); ctx.lineTo(tx2 + 4, 12); ctx.lineTo(tx2 + 8, 2); ctx.closePath(); ctx.fill();
+  }
+  // 眼（金瞳）
+  ctx.fillStyle = '#FFD24A';
+  ctx.beginPath(); ctx.arc(14, -4, 7.4, 0, TAU); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.fillStyle = '#1A2430';
+  ctx.beginPath(); ctx.ellipse(16, -4, 2.4, 4.4, 0, 0, TAU); ctx.fill();
+  // 眉/鳞片
+  ctx.strokeStyle = '#7AB8DC'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(2, -14); ctx.quadraticCurveTo(16, -22, 32, -14); ctx.stroke();
+  // 双角（鹿角）
+  for (const [hx, flip] of [[-6, -1], [6, 1]]) {
+    ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(hx, -18); ctx.quadraticCurveTo(hx + flip * 8, -40, hx - flip * 6, -58); ctx.stroke();
+    ctx.strokeStyle = '#DDEEFA'; ctx.lineWidth = 3.4;
+    ctx.beginPath(); ctx.moveTo(hx, -18); ctx.quadraticCurveTo(hx + flip * 8, -40, hx - flip * 6, -58); ctx.stroke();
+    // 分叉
+    ctx.strokeStyle = '#DDEEFA'; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(hx + flip * 2, -34); ctx.quadraticCurveTo(hx - flip * 6, -42, hx - flip * 8, -50); ctx.stroke();
+  }
+  // 龙须（两条）
+  ctx.strokeStyle = '#BFE6FA'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(74, -2); ctx.quadraticCurveTo(106, -14 + Math.sin(t * 3) * 6, 126, 6 + Math.sin(t * 2) * 6); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(72, 6); ctx.quadraticCurveTo(104, 10 + Math.sin(t * 3 + 1) * 6, 124, 26 + Math.sin(t * 2 + 1) * 6); ctx.stroke();
+  // 蓝色鬃毛
+  ctx.fillStyle = '#4E8ECF';
+  for (let i = 0; i < 4; i++) {
+    ctx.beginPath();
+    ctx.moveTo(-16 - i * 9, 4 - i * 10);
+    ctx.quadraticCurveTo(-34 - i * 8, -2 - i * 10, -20 - i * 8, -18 - i * 10);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+  ctx.restore();
+}
+
 function sceneDragonEatsHorse(ctx, t, prog) {
-  // 涧中（夜色青蓝）
+  /* ---- 夜色幽涧 ---- */
   const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#0E2A3E');
-  g.addColorStop(0.4, '#1C4A62');
-  g.addColorStop(0.75, '#2E667E');
-  g.addColorStop(1, '#0E2634');
+  g.addColorStop(0, '#0C2236');
+  g.addColorStop(0.42, '#1A4660');
+  g.addColorStop(0.74, '#2C6480');
+  g.addColorStop(1, '#0C2232');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
+  // 月 + 星
+  ctx.fillStyle = 'rgba(230,244,255,0.85)';
+  ctx.beginPath(); ctx.arc(120, 150, 26, 0, TAU); ctx.fill();
+  for (let i = 0; i < 30; i++) {
+    ctx.globalAlpha = 0.3 + 0.5 * Math.abs(Math.sin(t * 0.8 + i));
+    ctx.fillStyle = '#E8F6FF';
+    ctx.fillRect((i * 173) % W, 60 + (i * 67) % 200, 2, 2);
+  }
+  ctx.globalAlpha = 1;
 
-  // 崖壁（左右）
+  /* ---- 两侧崖壁 ---- */
   const cliff = (x0, dir) => {
-    ctx.fillStyle = '#25323A';
+    ctx.save();
+    const cg = ctx.createLinearGradient(x0, 0, x0 + dir * 240, 0);
+    cg.addColorStop(0, '#1A2A34');
+    cg.addColorStop(1, '#2A3E48');
+    ctx.fillStyle = cg;
     ctx.beginPath();
     ctx.moveTo(x0, 0);
-    ctx.lineTo(x0 + dir * 210, 0);
-    ctx.quadraticCurveTo(x0 + dir * 150, 200, x0 + dir * 190, 400);
-    ctx.lineTo(x0 + dir * 250, H);
-    ctx.lineTo(x0, H);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+    ctx.lineTo(x0 + dir * 170, 0);
+    ctx.quadraticCurveTo(x0 + dir * 120, 180, x0 + dir * 160, 330);
+    ctx.quadraticCurveTo(x0 + dir * 190, 420, x0 + dir * 210, 470);
+    ctx.lineTo(x0, 470);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.stroke();
+    // 岩纹
+    ctx.strokeStyle = 'rgba(160,200,220,0.18)'; ctx.lineWidth = 2;
+    for (let i = 1; i <= 3; i++) {
+      ctx.beginPath(); ctx.moveTo(x0 + dir * 30, 90 + i * 90); ctx.quadraticCurveTo(x0 + dir * 110, 80 + i * 90, x0 + dir * 156, 110 + i * 90); ctx.stroke();
+    }
+    ctx.restore();
   };
   cliff(0, 1); cliff(W, -1);
 
-  // 涧水（下半）
-  const wg = ctx.createLinearGradient(0, 380, 0, H);
+  /* ---- 右崖瀑布 ---- */
+  ctx.save();
+  const wfg = ctx.createLinearGradient(0, 148, 0, 420);
+  wfg.addColorStop(0, 'rgba(210,240,255,0.85)');
+  wfg.addColorStop(1, 'rgba(200,236,255,0.25)');
+  ctx.fillStyle = wfg;
+  ctx.fillRect(838, 150, 26, 268);
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.fillRect(846 + Math.sin(t * 4) * 3, 150, 6, 268);
+  ctx.restore();
+
+  /* ---- 涧水（前后两层） ---- */
+  const wg = ctx.createLinearGradient(0, 372, 0, 470);
   wg.addColorStop(0, 'rgba(120,200,236,0.85)');
-  wg.addColorStop(1, 'rgba(16,66,98,0.95)');
+  wg.addColorStop(1, 'rgba(14,60,92,0.96)');
   ctx.fillStyle = wg;
-  ctx.fillRect(0, 392, W, H - 392);
-  // 浪纹
-  for (let i = 0; i < 7; i++) {
-    const ph = (t * 0.5 + i * 0.14) % 1;
+  ctx.fillRect(0, 372, W, 98);
+  // 涟漪
+  for (let i = 0; i < 8; i++) {
+    const ph = (t * 0.5 + i * 0.13) % 1;
     ctx.strokeStyle = `rgba(230,250,255,${0.5 * (1 - ph)})`;
     ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.ellipse(512, 396, 60 + ph * 420, 8 + ph * 46, 0, Math.PI, 0);
-    ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(470, 388, 50 + ph * 460, 7 + ph * 46, 0, Math.PI, 0); ctx.stroke();
   }
 
-  // 白龙自水中跃出（吞马瞬间）
-  const lk = clamp01((t - 0.2) / 1.2);
+  /* ---- 唐僧 + 悟空（左岸，惊看） ---- */
   ctx.save();
-  ctx.translate(600, 400 - lk * 90);
-  ctx.scale(1.5, 1.5);
-  ctx.strokeStyle = INK; ctx.lineWidth = 30; ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(-20, 40);
-  ctx.bezierCurveTo(-90, 0, 30, -50, -30, -110);
-  ctx.stroke();
-  ctx.strokeStyle = '#F2FAFF'; ctx.lineWidth = 24;
-  ctx.beginPath();
-  ctx.moveTo(-20, 40);
-  ctx.bezierCurveTo(-90, 0, 30, -50, -30, -110);
-  ctx.stroke();
-  // 龙头
-  ctx.save();
-  ctx.translate(-30, -116);
-  ctx.rotate(-0.2);
-  ctx.fillStyle = '#FFFFFF';
-  ctx.beginPath();
-  ctx.moveTo(-26, 10); ctx.quadraticCurveTo(-22, -18, 2, -22);
-  ctx.quadraticCurveTo(28, -20, 40, -4);
-  ctx.quadraticCurveTo(32, 12, 12, 14);
-  ctx.quadraticCurveTo(-8, 16, -26, 10);
-  ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
-  // 张开的口
-  ctx.fillStyle = '#2E2A3A';
-  ctx.beginPath();
-  ctx.moveTo(10, 4); ctx.quadraticCurveTo(30, 2, 40, -4);
-  ctx.quadraticCurveTo(26, 16, 8, 12); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#FFFDF2';
-  for (const tx of [16, 22, 28]) {
-    ctx.beginPath(); ctx.moveTo(tx, 5); ctx.lineTo(tx + 3, 12); ctx.lineTo(tx + 6, 4); ctx.closePath(); ctx.fill();
-  }
-  ctx.fillStyle = '#4E8ECF';
-  ctx.beginPath(); ctx.arc(8, -10, 4.6, 0, TAU); ctx.fill();
-  // 角 + 须
-  for (const [bx, sc] of [[-8, 1], [8, 0.86]]) {
-    ctx.save(); ctx.translate(bx, -20); ctx.scale(sc, sc);
-    ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-8, -16, 6, -30); ctx.stroke();
-    ctx.strokeStyle = '#9AD0F2'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-8, -16, 6, -30); ctx.stroke();
-    ctx.restore();
-  }
-  for (const sd of [-1, 1]) {
-    ctx.strokeStyle = '#E8F6FF'; ctx.lineWidth = 2; ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(30, -2 + sd * 4);
-    ctx.quadraticCurveTo(56, -10 + sd * 16 + Math.sin(t * 4 + sd) * 6, 78, 4 + sd * 22);
-    ctx.stroke();
-  }
-  ctx.restore();
-  ctx.restore();
-
-  // 白马（右岸，被惊，半身入水）
-  ctx.save();
-  ctx.translate(250, 452);
-  ctx.scale(2.0, 2.0);
-  const pr = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1, runPhase: t * 9, vx: 120 });
-  pr.hero = { body: 'dragon' };
-  ctx.scale(-1, 1);
-  drawHeroBody(ctx, pr, t);
-  ctx.restore();
-
-  // 唐僧（左崖，惊慌伸手）
-  ctx.save();
-  ctx.translate(150, 404);
-  ctx.scale(2.3, 2.3);
+  ctx.translate(84, 462);
+  ctx.scale(1.7, 1.7);
   const pt = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
-  pt.hero = { body: 'tangseng' };
+  pt.hero = { body: 'tangseng' }; pt.blink = 0;
   drawHeroBody(ctx, pt, t);
   ctx.restore();
+  namePlate19(ctx, 74, 296, '唐僧', 'TANG MONK', 13);
+  namePlate19(ctx, 226, 256, '鹰愁涧', 'EAGLE-GRIEF RAVINE', 13);
+  ctx.save();
+  ctx.translate(196, 466);
+  ctx.scale(2.05, 2.05);
+  const pm = pose({ animT: t, onGround: true, attackT: (t * 0.8) % 1, forceAng: -0.6 });
+  pm.form = { armor: true, staff: true, cloud: false };
+  drawMonkeyBody(ctx, pm, t);
+  ctx.restore();
+  namePlate19(ctx, 200, 330, '孙悟空', 'SUN WUKONG', 13);
+  bubble19(ctx, 348, 224, getLang() === 'zh' ? ['孽龙！还我马来！'] : 'Give me back the horse!', 240);
 
+  /* ---- 白马（被咬住后半身，前腿扑腾） ---- */
+  ctx.save();
+  ctx.translate(586, 428 + Math.sin(t * 6) * 3);
+  ctx.rotate(-0.16 + Math.sin(t * 7) * 0.05);
+  ctx.scale(1.65, 1.65);
+  const ph = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1, runPhase: t * 9, vx: 120 });
+  ph.hero = { body: 'dragon' }; ph.blink = 0; ph.face = -1;
+  drawHeroBody(ctx, ph, t);
+  ctx.restore();
+  namePlate19(ctx, 654, 368, '唐僧的白马', 'THE WHITE HORSE', 13);
   // 水花
-  for (let i = 0; i < 20; i++) {
-    const ph = (t * 0.9 + i * 0.05) % 1;
+  for (let i = 0; i < 10; i++) {
+    const ph2 = (t * 0.9 + i * 0.1) % 1;
     ctx.save();
-    ctx.globalAlpha = (1 - ph) * 0.85;
-    ctx.fillStyle = '#DCF6FF';
+    ctx.globalAlpha = (1 - ph2) * 0.85;
+    ctx.fillStyle = '#E6F8FF';
     ctx.beginPath();
-    ctx.arc(600 + Math.sin(i * 2.1) * 90, 400 - ph * 180, 3 + (i % 3), 0, TAU);
+    ctx.arc(548 + i * 9 + Math.sin(ph2 * 6 + i) * 12, 408 - ph2 * 70, 3 + (i % 3), 0, TAU);
     ctx.fill();
     ctx.restore();
   }
-  // 雨丝
-  for (let i = 0; i < 40; i++) {
-    const x = (i * 79 + t * 300) % (W + 40) - 20;
-    const y = (i * 137 + t * 520) % (H + 40) - 20;
-    ctx.strokeStyle = 'rgba(200,236,255,0.32)';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 6, y + 18); ctx.stroke();
+
+
+  /* ---- 白龙（自涧中探身，咬住白马） ---- */
+  drawBaiLong(ctx, 430, 360, 1.2, t, true);
+
+  /* ---- 观音（右，云端，净瓶杨柳洒甘露） ---- */
+  ctx.save();
+  ctx.fillStyle = 'rgba(255,252,246,0.95)';
+  ctx.beginPath();
+  ctx.arc(788, 316, 22, 0, TAU); ctx.arc(830, 306, 30, 0, TAU); ctx.arc(876, 316, 22, 0, TAU); ctx.fill();
+  ctx.restore();
+  const gg = ctx.createRadialGradient(830, 296, 12, 830, 296, 130);
+  gg.addColorStop(0, `rgba(206,244,255,${0.4 + Math.sin(t * 2) * 0.1})`);
+  gg.addColorStop(1, 'rgba(180,224,255,0)');
+  ctx.fillStyle = gg;
+  ctx.fillRect(700, 170, 260, 260);
+  ctx.save();
+  ctx.translate(830, 316 + Math.sin(t * 1.4) * 3);
+  ctx.scale(1.42, 1.42);
+  const pg2 = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
+  pg2.hero = { body: 'guanyin' }; pg2.blink = 0;
+  drawHeroBody(ctx, pg2, t);
+  ctx.restore();
+  namePlate19(ctx, 830, 264 - 40, '观音菩萨', 'GUANYIN', 13);
+  bubble19(ctx, 880, 224, getLang() === 'zh' ? ['小白龙，还不出么？'] : 'Little dragon — come out!', 850);
+  // 净瓶 + 杨柳枝 + 甘露（滴向涧水）
+  ctx.save();
+  ctx.translate(732, 358);
+  ctx.rotate(-0.22);
+  ctx.scale(1.5, 1.5);
+  ctx.fillStyle = '#EAF4F8'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(-11, 0); ctx.quadraticCurveTo(-15, -22, -7, -30);
+  ctx.lineTo(7, -30); ctx.quadraticCurveTo(15, -22, 11, 0);
+  ctx.quadraticCurveTo(0, 7, -11, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#BFE2F0';
+  ctx.beginPath(); ctx.ellipse(0, -24, 8, 3.4, 0, 0, TAU); ctx.fill();
+  ctx.restore();
+  // 柳枝 + 甘露水滴
+  ctx.save();
+  ctx.translate(736, 330);
+  ctx.strokeStyle = '#6FBF6A'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(16, 26 + Math.sin(t * 3) * 4, 8, 56); ctx.stroke();
+  for (let i = 1; i <= 4; i++) {
+    const yy = i * 12;
+    ctx.beginPath(); ctx.moveTo(8 - i, yy - 10); ctx.quadraticCurveTo(-6, yy - 4, -2, yy + 4); ctx.stroke();
   }
+  ctx.restore();
+  for (let i = 0; i < 5; i++) {
+    const ph = (t * 0.75 + i * 0.2) % 1;
+    ctx.save();
+    ctx.globalAlpha = (1 - ph) * 0.9;
+    ctx.fillStyle = '#CFF3FF';
+    ctx.beginPath();
+    ctx.arc(744 + i * 12 + Math.sin(ph * 5 + i) * 6, 388 + ph * 52, 4.6, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+  namePlate19(ctx, 700, 396, '杨柳甘露', 'WILLOW DEW', 12);
 }
 
-/* ---------------- 结局幕：观音点化 · 化马驮师 ---------------- */
 function sceneDragonHorse(ctx, t, prog) {
-  // 山涧晴光（点化瞬间）
+  /* ---- 山涧晴光 ---- */
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, '#2E5A7E');
   g.addColorStop(0.42, '#7AB2CC');
@@ -346,195 +535,131 @@ function sceneDragonHorse(ctx, t, prog) {
   g.addColorStop(1, '#2A3A44');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
-
   // 崖壁
   for (const [x0, dir] of [[0, 1], [W, -1]]) {
     ctx.fillStyle = '#2E3C44';
     ctx.beginPath();
-    ctx.moveTo(x0, 0); ctx.lineTo(x0 + dir * 170, 0);
-    ctx.quadraticCurveTo(x0 + dir * 120, 220, x0 + dir * 160, 420);
-    ctx.lineTo(x0 + dir * 210, H); ctx.lineTo(x0, H); ctx.closePath(); ctx.fill();
+    ctx.moveTo(x0, 0); ctx.lineTo(x0 + dir * 130, 0);
+    ctx.quadraticCurveTo(x0 + dir * 96, 220, x0 + dir * 124, 420);
+    ctx.lineTo(x0 + dir * 160, 470); ctx.lineTo(x0, 470); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
   }
-  // 地面 + 涧水
+  // 涧水 + 岸地
   ctx.fillStyle = '#33424A';
-  ctx.fillRect(0, 470, W, H - 470);
-  ctx.fillStyle = 'rgba(120,200,236,0.6)';
-  ctx.beginPath(); ctx.ellipse(512, 486, 420, 26, 0, 0, TAU); ctx.fill();
+  ctx.fillRect(0, 444, W, H - 444);
+  ctx.fillStyle = 'rgba(120,200,236,0.55)';
+  ctx.beginPath(); ctx.ellipse(300, 452, 240, 20, 0, 0, TAU); ctx.fill();
 
+  /* ---- 观音（右，云端，净瓶杨柳） ---- */
   ctx.save();
-  ctx.translate(0, -96);
-
-  // 佛光（观音）
-  const hg = ctx.createRadialGradient(770, 210, 12, 770, 210, 240);
-  hg.addColorStop(0, `rgba(255,248,206,${0.65 + Math.sin(t * 2) * 0.12})`);
-  hg.addColorStop(0.5, 'rgba(255,232,150,0.3)');
-  hg.addColorStop(1, 'rgba(255,220,130,0)');
-  ctx.fillStyle = hg;
-  ctx.fillRect(530, -30, 480, 480);
-
-  // 观音（白衣 + 净瓶杨柳 + 莲台 + 圆光）—— 自绘简化观音
-  ctx.save();
-  ctx.translate(770, 400);
-  ctx.scale(2.3, 2.3);
-  const bob = Math.sin(t * 1.2) * 1.2;
-  ctx.translate(0, bob);
-  // 莲台
-  ctx.fillStyle = '#F6C0CE';
-  for (let i = -2; i <= 2; i++) {
-    ctx.beginPath();
-    ctx.moveTo(i * 14, 2);
-    ctx.quadraticCurveTo(i * 14 - 4, -14, i * 14 + 7 * Math.sign(i || 1), -16);
-    ctx.quadraticCurveTo(i * 14 + 11, -7, i * 14, 2);
-    ctx.fill();
-  }
-  ctx.strokeStyle = 'rgba(150,80,110,0.55)'; ctx.lineWidth = 1.2; ctx.stroke();
-  ctx.fillStyle = '#E89AAE';
-  ctx.beginPath(); ctx.ellipse(0, -14, 42, 10, 0, 0, TAU); ctx.fill();
-  ctx.strokeStyle = INK; ctx.lineWidth = 1.3; ctx.stroke();
-  // 白衣
-  const rg = ctx.createLinearGradient(-30, -84, 30, -14);
-  rg.addColorStop(0, '#FFFFFF'); rg.addColorStop(0.6, '#EAF2FA'); rg.addColorStop(1, '#C8D8EA');
-  ctx.fillStyle = rg;
+  ctx.fillStyle = 'rgba(255,252,246,0.95)';
   ctx.beginPath();
-  ctx.moveTo(-30, -14); ctx.quadraticCurveTo(-26, -58, -12, -78);
-  ctx.lineTo(12, -78); ctx.quadraticCurveTo(26, -58, 30, -14);
-  ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke();
-  // 披巾（淡蓝）
-  ctx.strokeStyle = '#9CC8E8'; ctx.lineWidth = 6; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(-16, -70); ctx.quadraticCurveTo(0, -50, 16, -70); ctx.stroke();
-  ctx.strokeStyle = '#CFE9FA'; ctx.lineWidth = 2.4;
-  ctx.beginPath(); ctx.moveTo(-16, -70); ctx.quadraticCurveTo(0, -50, 16, -70); ctx.stroke();
-  // 净瓶（左手）+ 杨柳枝
+  ctx.arc(756, 404, 24, 0, TAU); ctx.arc(800, 394, 32, 0, TAU); ctx.arc(848, 404, 24, 0, TAU); ctx.fill();
+  ctx.restore();
+  const gg = ctx.createRadialGradient(800, 380, 14, 800, 380, 150);
+  gg.addColorStop(0, `rgba(255,248,206,${0.55 + Math.sin(t * 2) * 0.1})`);
+  gg.addColorStop(1, 'rgba(255,232,150,0)');
+  ctx.fillStyle = gg;
+  ctx.fillRect(650, 230, 300, 300);
   ctx.save();
-  ctx.translate(-22, -46);
-  ctx.fillStyle = '#BFDCF2';
-  ctx.beginPath();
-  ctx.moveTo(-6, 6); ctx.quadraticCurveTo(-9, -6, -3, -12);
-  ctx.lineTo(3, -12); ctx.quadraticCurveTo(9, -6, 6, 6);
-  ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke();
-  ctx.fillStyle = '#FFFFFF';
-  ctx.beginPath(); ctx.ellipse(-2, -1, 2.2, 4, 0.3, 0, TAU); ctx.fill();
-  ctx.strokeStyle = '#6FBF7A'; ctx.lineWidth = 1.8;
-  ctx.beginPath(); ctx.moveTo(0, -12); ctx.quadraticCurveTo(8, -26, 2, -34); ctx.stroke();
-  for (const [dy, sd] of [[-18, 1], [-26, -1], [-32, 1]]) {
-    ctx.beginPath(); ctx.moveTo(3, dy); ctx.quadraticCurveTo(3 + sd * 8, dy - 2, 3 + sd * 9, dy - 8); ctx.stroke();
+  ctx.translate(800, 404 + Math.sin(t * 1.3) * 3);
+  ctx.scale(1.8, 1.8);
+  const pg2 = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
+  pg2.hero = { body: 'guanyin' }; pg2.blink = 0;
+  drawHeroBody(ctx, pg2, t);
+  ctx.restore();
+  namePlate19(ctx, 800, 292, '观音菩萨', 'GUANYIN', 14);
+  bubble19(ctx, 760, 236, getLang() === 'zh'
+    ? ['既愿皈依，须变作白马，', '驮取经人往西天去。']
+    : ['Be a white horse then —', 'carry the pilgrim west.'], 800);
+
+  /* ---- 白龙（左中水边跪伏，幻影 → 变小） ---- */
+  const morph = clamp01((t - 0.3) / 1.4);
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, 1 - morph * 0.75);
+  drawBaiLong(ctx, 320, 404, 0.86, t, false);
+  ctx.restore();
+  if (morph < 0.9) namePlate19(ctx, 320, 300, '小白龙', 'WHITE DRAGON', 13);
+
+  /* ---- 观音杨柳一拂 → 「变！」 ---- */
+  ctx.save();
+  ctx.translate(742, 372);
+  ctx.rotate(-0.6 + Math.sin(t * 3) * 0.05);
+  ctx.strokeStyle = '#6FBF6A'; ctx.lineWidth = 3.6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-16, 18, -10, 44); ctx.stroke();
+  for (let i = 1; i <= 3; i++) {
+    const yy = i * 12;
+    ctx.beginPath(); ctx.moveTo(-4 - i, yy); ctx.quadraticCurveTo(6, yy + 4, 2, yy + 12); ctx.stroke();
   }
   ctx.restore();
-  // 头（白纱 + 发髻 + 慈目 + 眉心朱点）
+  // 拂出的金粉弧（法术）
   ctx.save();
-  ctx.translate(0, -96);
-  sph(ctx, 0, 0, 18, 19, '#FFEEE2', '#F8D9C8', '#DFB8A2', INK, 1.6);
-  // 白纱盖头
-  ctx.fillStyle = '#FFFFFF';
-  ctx.beginPath();
-  ctx.moveTo(-19, -2); ctx.quadraticCurveTo(-18, -22, 0, -24);
-  ctx.quadraticCurveTo(18, -22, 19, -2);
-  ctx.quadraticCurveTo(8, -14, 0, -10);
-  ctx.quadraticCurveTo(-8, -14, -19, -2);
-  ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = 'rgba(160,180,210,0.7)'; ctx.lineWidth = 1.1; ctx.stroke();
-  // 发髻
-  ctx.fillStyle = '#2A2A3A';
-  ctx.beginPath(); ctx.arc(0, -26, 7, 0, TAU); ctx.fill();
-  // 眼 + 眉 + 嘴 + 朱点
-  ctx.strokeStyle = '#3A2A30'; ctx.lineWidth = 1.8;
-  ctx.beginPath(); ctx.arc(-7, 1, 4, 0.12 * Math.PI, 0.88 * Math.PI); ctx.stroke();
-  ctx.beginPath(); ctx.arc(7, 1, 4, 0.12 * Math.PI, 0.88 * Math.PI); ctx.stroke();
-  ctx.strokeStyle = '#2A2A44'; ctx.lineWidth = 1.4;
-  ctx.beginPath(); ctx.moveTo(-11, -5); ctx.quadraticCurveTo(-7, -8, -3, -5.6);
-  ctx.moveTo(11, -5); ctx.quadraticCurveTo(7, -8, 3, -5.6); ctx.stroke();
-  ctx.strokeStyle = '#B3604A'; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.arc(0, 8, 4.4, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = `rgba(255,240,170,${0.55 + Math.sin(t * 4) * 0.2})`;
+  ctx.lineWidth = 6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(700, 404, 150, -0.5, 0.45); ctx.stroke();
+  ctx.restore();
+  // 「变！」字牌（闪光）
+  ctx.save();
+  ctx.translate(560, 316);
+  ctx.rotate(-0.12);
+  ctx.globalAlpha = 0.75 + Math.sin(t * 6) * 0.25;
+  oRR(ctx, -34, -22, 68, 44, 6, 'rgba(255,248,220,0.95)', '#C8362E', 2.4);
   ctx.fillStyle = '#C8362E';
-  ctx.beginPath(); ctx.arc(0, -3, 2, 0, TAU); ctx.fill();
+  ctx.font = `800 26px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh' ? '变！' : 'CHANGE!', 0, 2);
   ctx.restore();
-  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 
-  // 白龙 → 白马（半程：龙形淡出、马形显现）
-  const morph = clamp01((t - 0.5) / 1.8);
-  if (morph < 0.8) {
+  /* ---- 白马（中，成形：鞍辔俱全）+ 落下的龙鳞幻光 ---- */
+  for (let i = 0; i < 8; i++) {
+    const ph = (t * 0.6 + i * 0.125) % 1;
     ctx.save();
-    ctx.translate(430, 456);
-    ctx.globalAlpha = Math.max(0, 1 - morph * 1.3);
-    ctx.scale(2.6, 2.6);
-    const pd = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
-    pd.hero = { body: 'dragon' };
-    drawHeroBody(ctx, pd, t);
+    ctx.globalAlpha = (1 - ph) * 0.5;
+    sparkle(ctx, 470 + i * 18 + Math.sin(t * 2 + i) * 10, 420 - ph * 140, 2.6 + (i % 2), '#FFF4C8');
     ctx.restore();
   }
-  if (morph > 0.15) {
-    // 白马（鞍辔俱全），身上金色点化光
-    ctx.save();
-    ctx.translate(430, 456);
-    ctx.globalAlpha = clamp01((morph - 0.15) * 1.6);
-    ctx.scale(2.8, 2.8);
-    const ph2 = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
-    ph2.hero = { body: 'dragon' };
-    drawHeroBody(ctx, ph2, t);
-    // 鞍
-    oRR(ctx, -8, -30, 18, 9, 3, '#C8362E', INK, 1.1);
-    oRR(ctx, -8, -30, 18, 3.4, 1.6, '#F2CE6E', INK, 0.8);
-    ctx.restore();
-    // 唐僧骑上马背（化马成功后）
-    if (morph > 0.85) {
-      ctx.save();
-      ctx.translate(432, 384);       // 坐在马背上（马背 y≈456-28*2.8）
-      ctx.scale(1.8, 1.8);
-      const pr2 = pose({ animT: t, onGround: true, attackT: 0.068, forceAng: null });   // 杖前指（不挡脸）
-      pr2.attackDur = 0.34;
-      pr2.hero = { body: 'tangseng' };
-      drawHeroBody(ctx, pr2, t);
-      ctx.restore();
-    }
-    // 点化光柱
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = (1 - morph) * 0.85;
-    const pg = ctx.createLinearGradient(0, 460, 0, 180);
-    pg.addColorStop(0, 'rgba(255,246,190,0.85)');
-    pg.addColorStop(1, 'rgba(255,232,150,0)');
-    ctx.fillStyle = pg;
-    ctx.beginPath();
-    ctx.moveTo(390, 460); ctx.lineTo(430, 180); ctx.lineTo(470, 180); ctx.lineTo(510, 460);
-    ctx.closePath(); ctx.fill();
-    ctx.restore();
-  }
-
-  // 悟空（左，拄棒看）
   ctx.save();
-  ctx.translate(180, 456);
-  ctx.scale(2.5, 2.5);
+  ctx.translate(524, 452);
+  ctx.scale(1.85, 1.85);
+  const ph2 = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1, runPhase: t * 4, vx: 60 });
+  ph2.hero = { body: 'dragon' }; ph2.blink = 0; ph2.face = 1;
+  drawHeroBody(ctx, ph2, t);
+  ctx.restore();
+  namePlate19(ctx, 524, 340, '白马 · 鞍辔俱全', 'A SADDLED WHITE HORSE', 13);
+
+  /* ---- 悟空（左，抱棒笑） ---- */
+  ctx.save();
+  ctx.translate(176, 448);
+  ctx.scale(1.95, 1.95);
   const pm = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
-  pm.form = { armor: true, staff: true, cloud: true };
+  pm.form = { armor: true, staff: true, cloud: false };
   drawMonkeyBody(ctx, pm, t);
   ctx.restore();
+  namePlate19(ctx, 176, 330, '孙悟空', 'SUN WUKONG', 13);
+  bubble19(ctx, 208, 268, getLang() === 'zh' ? ['往后有马骑了！'] : 'A horse at last!', 186);
 
-  // 唐僧（中左，未化马时立着；化马后已骑上去）
-  if (morph < 0.85) {
+  /* ---- 唐僧（左后，合掌称谢） ---- */
+  ctx.save();
+  ctx.translate(78, 448);
+  ctx.scale(1.72, 1.72);
+  const pt = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
+  pt.hero = { body: 'tangseng' }; pt.blink = 0;
+  drawHeroBody(ctx, pt, t);
+  ctx.restore();
+  namePlate19(ctx, 78, 322, '唐僧', 'TANG MONK', 13);
+
+  /* ---- 落地金屑 ---- */
+  for (let i = 0; i < 18; i++) {
+    const ph = (t * 0.32 + i * 0.11) % 1;
     ctx.save();
-    ctx.translate(300, 456);
-    ctx.scale(2.4, 2.4);
-    ctx.globalAlpha = 1 - morph;
-    const pt = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
-    pt.hero = { body: 'tangseng' };
-    drawHeroBody(ctx, pt, t);
-    ctx.restore();
-  }
-
-  ctx.restore();   // 上移结束
-
-  // 光屑
-  for (let i = 0; i < 26; i++) {
-    const ph = (t * 0.36 + i * 0.117) % 1;
-    ctx.save();
-    ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.85;
-    sparkle(ctx, 30 + ((i * 149) % (W - 60)) + Math.sin(t + i) * 12, 16 + ph * 330, 2.4 + (i % 3), i % 2 ? '#FFF2C8' : '#E8F6FF');
+    ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.7;
+    sparkle(ctx, 60 + ((i * 149) % (W - 120)) + Math.sin(t + i) * 12, 200 + ph * 220, 2.2 + (i % 3), '#FFF2C0');
     ctx.restore();
   }
 }
+
 function clamp01(v) { return Math.max(0, Math.min(1, v)); }
 
 export const art = {
