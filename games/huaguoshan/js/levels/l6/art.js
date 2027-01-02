@@ -1232,154 +1232,633 @@ function drawMasterScene(ctx, t, prog) {
 }
 
 function sceneSea(ctx, t, prog) {
-  const cloudForm = { armor: false, staff: false, cloud: true };
-  // 筋斗云上的美猴王，一头扎向海底龙宫
-  const cxm = 330 + Math.sin(t * 0.8) * 24;
-  const cym = 176 + Math.sin(t * 2.1) * 10;
+  const SURF = 212;        // 海面
+
+  /* ---- 天（上午，刚学成归来） ---- */
+  const sky = ctx.createLinearGradient(0, 0, 0, SURF + 10);
+  sky.addColorStop(0, '#3E86C8');
+  sky.addColorStop(0.55, '#8CBBE0');
+  sky.addColorStop(1, '#DCE9E8');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, SURF + 12);
+  // 云 + 日
+  for (let i = 0; i < 5; i++) {
+    ctx.save();
+    ctx.globalAlpha = 0.8;
+    drawCloud(ctx, ((i * 236 + t * 8) % (W + 300)) - 140, 46 + (i % 3) * 32, 0.9 + (i % 2) * 0.3, 0.7);
+    ctx.restore();
+  }
   ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const sg = ctx.createRadialGradient(880, 54, 4, 880, 54, 120);
+  sg.addColorStop(0, 'rgba(255,250,220,0.7)');
+  sg.addColorStop(0.3, 'rgba(255,238,160,0.22)');
+  sg.addColorStop(1, 'rgba(255,230,150,0)');
+  ctx.fillStyle = sg;
+  ctx.beginPath(); ctx.arc(880, 54, 120, 0, TAU); ctx.fill();
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(880, 54, 22, 0, TAU);
+  ctx.fillStyle = '#FFF6D2'; ctx.fill();
+
+  /* ---- 花果山崖岸（左）＋ 老猴指点 ---- */
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(-20, SURF + 6);
+  ctx.lineTo(-20, 96);
+  ctx.quadraticCurveTo(70, 86, 118, 132);
+  ctx.quadraticCurveTo(158, 168, 200, SURF + 6);
+  ctx.closePath();
+  const cg = ctx.createLinearGradient(0, 90, 60, SURF);
+  cg.addColorStop(0, '#8FA878');
+  cg.addColorStop(0.4, '#6E8A5C');
+  cg.addColorStop(1, '#4A5E44');
+  ctx.fillStyle = cg; ctx.fill();
+  ctx.strokeStyle = 'rgba(28,40,28,0.6)'; ctx.lineWidth = 2; ctx.stroke();
+  // 崖顶草地 + 松
+  ctx.fillStyle = '#5E9A5C';
+  ctx.beginPath();
+  ctx.moveTo(-20, 96); ctx.quadraticCurveTo(70, 86, 118, 132);
+  ctx.quadraticCurveTo(60, 112, -20, 112); ctx.closePath(); ctx.fill();
+  // 老猴（拄杖向东指）
+  ctx.save();
+  ctx.translate(84, 168);
+  ctx.scale(2.0, 2.0);
+  drawElderArt(ctx, 0, 0, t, 0.4);
+  ctx.restore();
+  // 手势/指向线（指向海里的龙宫）
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,244,206,0.75)';
+  ctx.lineWidth = 2.4;
+  ctx.setLineDash([8, 10]);
+  ctx.beginPath();
+  ctx.moveTo(160, 118);
+  ctx.quadraticCurveTo(420, 150, 690, 320);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+  ctx.restore();
+
+  /* ---- 海面 ---- */
+  ctx.beginPath();
+  ctx.moveTo(-10, SURF + 8);
+  for (let x = -10; x <= W + 10; x += 18) {
+    ctx.lineTo(x, SURF + Math.sin((x + t * 40) * 0.02) * 5);
+  }
+  ctx.lineTo(W + 10, H); ctx.lineTo(-10, H); ctx.closePath();
+  const sea = ctx.createLinearGradient(0, SURF, 0, H);
+  sea.addColorStop(0, '#3BB0C8');
+  sea.addColorStop(0.24, '#1E7FA4');
+  sea.addColorStop(0.6, '#10506E');
+  sea.addColorStop(1, '#072B42');
+  ctx.fillStyle = sea; ctx.fill();
+  // 海面高光带
+  ctx.fillStyle = 'rgba(226,250,255,0.55)';
+  ctx.fillRect(0, SURF - 2, W, 4);
+
+  /* ---- 水下水光柱 ---- */
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 6; i++) {
+    const bx = 300 + i * 130 + Math.sin(t * 0.3 + i) * 22;
+    const lg = ctx.createLinearGradient(bx, SURF, bx + 110, H);
+    lg.addColorStop(0, 'rgba(180,238,255,0.20)');
+    lg.addColorStop(1, 'rgba(180,238,255,0)');
+    ctx.fillStyle = lg;
+    ctx.beginPath();
+    ctx.moveTo(bx, SURF); ctx.lineTo(bx + 60, SURF);
+    ctx.lineTo(bx + 150, H); ctx.lineTo(bx - 40, H);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+
+  /* ---- 猴王：筋斗云一头扎进海面 ---- */
+  const cxm = 628 + Math.sin(t * 0.7) * 10;
+  const cym = 182 + Math.sin(t * 2.1) * 6;
+  ctx.save();
+  // 速度线
   ctx.strokeStyle = 'rgba(255,255,255,0.6)';
-  ctx.lineWidth = 3;
-  ctx.lineCap = 'round';
+  ctx.lineWidth = 3; ctx.lineCap = 'round';
   for (let i = 0; i < 5; i++) {
     const ph = (t * 1.4 + i * 0.2) % 1;
     ctx.globalAlpha = 1 - ph;
     ctx.beginPath();
-    ctx.moveTo(cxm - 90 - ph * 70, cym - 20 + i * 11);
-    ctx.lineTo(cxm - 40 - ph * 70, cym - 20 + i * 11);
+    ctx.moveTo(cxm - 96 - ph * 72, cym - 18 + i * 11);
+    ctx.lineTo(cxm - 44 - ph * 72, cym - 18 + i * 11);
     ctx.stroke();
   }
   ctx.globalAlpha = 1;
+  ctx.restore();
+  // 俯冲尾迹（左上 → 猴王 → 海面）
+  ctx.save();
+  ctx.globalAlpha = 0.5;
+  const tr2 = ctx.createLinearGradient(cxm - 220, cym - 100, cxm + 30, cym + 26);
+  tr2.addColorStop(0, 'rgba(255,246,214,0)');
+  tr2.addColorStop(1, 'rgba(255,246,214,0.85)');
+  ctx.strokeStyle = tr2; ctx.lineWidth = 12; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cxm - 210, cym - 96);
+  ctx.quadraticCurveTo(cxm - 90, cym - 40, cxm + 16, cym + 18);
+  ctx.stroke();
   ctx.restore();
   ctx.save();
   ctx.translate(cxm, cym);
-  ctx.scale(2.3, 2.3);
+  ctx.scale(2.35, 2.35);
   ctx.save();
-  ctx.translate(0, 12);
-  drawKinDouYun(ctx, 0, 8, 0.86, t, 1);
+  ctx.translate(-14, -10);
+  ctx.globalAlpha = 0.75;
+  drawKinDouYun(ctx, 0, 8, 0.62, t, 1);
+  ctx.globalAlpha = 1;
   ctx.restore();
-  ctx.rotate(0.42);
-  drawMonkeyBody(ctx, pose({ animT: t, onGround: false, vy: 60, forceAng: -0.4, form: cloudForm }), t);
+  ctx.rotate(1.12);                                 // 斜向俯冲入海（头下脚上）
+  drawMonkeyBody(ctx, pose({ animT: t, onGround: false, vy: 60, forceAng: -0.4, form: { armor: false, staff: false, cloud: true } }), t);
   ctx.restore();
-  // 入水处的浪花
-  for (let i = 0; i < 8; i++) {
-    const ph = (t * 0.9 + i * 0.125) % 1;
+  // 入水点：水柱 + 飞溅
+  ctx.save();
+  ctx.globalAlpha = 0.85;
+  for (let i = 0; i < 7; i++) {
+    const ph = (t * 1.1 + i * 0.14) % 1;
+    const px3 = 628 + (i - 3) * 18;
+    ctx.strokeStyle = `rgba(228,250,255,${(0.8 * (1 - ph)).toFixed(3)})`;
+    ctx.lineWidth = 4 - ph * 2;
+    ctx.beginPath();
+    ctx.moveTo(px3, SURF + 4);
+    ctx.quadraticCurveTo(px3 + (i - 3) * 6, SURF - 24 - ph * 26, px3 + (i - 3) * 14, SURF - 6 - ph * 30);
+    ctx.stroke();
+  }
+  ctx.restore();
+  // 入水处的水花/泡沫环
+  for (let i = 0; i < 10; i++) {
+    const ph = (t * 0.9 + i * 0.1) % 1;
+    const rx = 628 + Math.sin(i * 1.9) * 50;
     ctx.globalAlpha = (1 - ph) * 0.8;
-    ctx.strokeStyle = '#DFF8FF';
+    ctx.strokeStyle = '#E4FAFF';
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(600 + Math.sin(i * 2) * 30, 268, 14 + ph * 40, Math.PI * 1.05, Math.PI * 1.95);
+    ctx.ellipse(rx, SURF + 6 + ph * 34, 18 + ph * 44, 6 + ph * 16, 0, 0, TAU);
     ctx.stroke();
   }
   ctx.globalAlpha = 1;
+  // 气泡从入水点往下走
+  for (let i = 0; i < 12; i++) {
+    const ph = (t * 0.35 + i * 0.083) % 1;
+    const bx = 624 + Math.sin(i * 2.3) * 34 + Math.sin(t * 1.6 + i) * 8;
+    const by = SURF + 20 + ph * 200;
+    ctx.globalAlpha = (1 - ph) * 0.8;
+    ctx.strokeStyle = 'rgba(226,250,255,0.9)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(bx, by, 3 + (i % 4) * 1.6, 0, TAU); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+
+  /* ---- 远处水晶宫（右下，透亮 + 珠光） ---- */
+  const px = 834, py = 424;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const pg = ctx.createRadialGradient(px, py, 6, px, py, 190);
+  pg.addColorStop(0, `rgba(150,236,255,${(0.34 + Math.sin(t * 1.2) * 0.06).toFixed(3)})`);
+  pg.addColorStop(1, 'rgba(120,220,255,0)');
+  ctx.fillStyle = pg;
+  ctx.beginPath(); ctx.arc(px, py, 190, 0, TAU); ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.translate(px, py);
+  ctx.scale(2.2, 2.2);
+  // 宫体（三层透明水晶）
+  const build = (w, h, y, alpha) => {
+    const bg = ctx.createLinearGradient(0, y - h, 0, y);
+    bg.addColorStop(0, `rgba(186,240,255,${alpha})`);
+    bg.addColorStop(1, `rgba(84,178,226,${alpha * 0.8})`);
+    ctx.fillStyle = bg;
+    ctx.fillRect(-w / 2, y - h, w, h);
+    ctx.strokeStyle = 'rgba(236,252,255,0.75)'; ctx.lineWidth = 1.6;
+    ctx.strokeRect(-w / 2, y - h, w, h);
+    // 立柱
+    for (let i = 1; i < 4; i++) {
+      ctx.beginPath();
+      ctx.moveTo(-w / 2 + (w / 4) * i, y - h);
+      ctx.lineTo(-w / 2 + (w / 4) * i, y);
+      ctx.stroke();
+    }
+  };
+  build(112, 40, 0, 0.5);
+  build(84, 34, -40, 0.62);
+  // 屋顶（重檐翘角）
+  for (const [w2, y2] of [[124, 0], [92, -40]]) {
+    ctx.beginPath();
+    ctx.moveTo(-w2 / 2 - 10, y2 - 0);
+    ctx.quadraticCurveTo(-w2 / 2 + 4, y2 - 14, -w2 / 2 + 14, y2 - 20);
+    ctx.lineTo(w2 / 2 - 14, y2 - 20);
+    ctx.quadraticCurveTo(w2 / 2 - 4, y2 - 14, w2 / 2 + 10, y2);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(120,206,236,0.85)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(240,252,255,0.8)'; ctx.lineWidth = 1.4; ctx.stroke();
+  }
+  // 宫门（发光）
+  ctx.beginPath();
+  ctx.moveTo(-17, 0); ctx.lineTo(-17, -22);
+  ctx.quadraticCurveTo(0, -36, 17, -22);
+  ctx.lineTo(17, 0); ctx.closePath();
+  ctx.fillStyle = 'rgba(255,244,196,0.9)'; ctx.fill();
+  // 匾额「水晶宫」
+  ctx.fillStyle = 'rgba(14,52,74,0.9)';
+  ctx.fillRect(-28, -58, 56, 14);
+  ctx.strokeStyle = 'rgba(255,232,150,0.85)'; ctx.lineWidth = 1.2;
+  ctx.strokeRect(-28, -58, 56, 14);
+  ctx.save();
+  ctx.font = `700 9px ${FONT}`;
+  ctx.fillStyle = '#FFE6A8';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh' ? '水晶宫' : 'CRYSTAL PALACE', 0, -50);
+  ctx.restore();
+  // 宫顶明珠
+  const gl = 0.6 + 0.4 * Math.abs(Math.sin(t * 1.6));
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const gg = ctx.createRadialGradient(0, -76, 2, 0, -76, 46);
+  gg.addColorStop(0, `rgba(255,246,210,${(gl * 0.8).toFixed(3)})`);
+  gg.addColorStop(1, 'rgba(255,240,190,0)');
+  ctx.fillStyle = gg;
+  ctx.beginPath(); ctx.arc(0, -76, 46, 0, TAU); ctx.fill();
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(0, -76, 7, 0, TAU);
+  ctx.fillStyle = '#FFF4CE'; ctx.fill();
+  // 宫前龙王（小剪影，坐等）
+  ctx.save();
+  ctx.globalAlpha = 0.9;
+  ctx.translate(-76, 8);
+  ctx.scale(0.66, 0.66);
+  drawDragonKingArt(ctx, 0, 0, t, 0.3);
+  ctx.restore();
+  ctx.restore();
+
+  /* ---- 鱼群 / 水母 / 珊瑚 / 海草 ---- */
+  ctx.save();
+  ctx.save();
+  for (let i = 0; i < 36; i++) {
+    const k = i / 35;
+    const fx = 180 + k * 520 + Math.sin(t * 0.1 + k * 6) * 20;
+    const fy = 322 - Math.sin(k * Math.PI) * 54 + (i % 3 - 1) * 12 + Math.sin(t * 1.4 + i) * 4;
+    const sc = 0.6 + (i % 3) * 0.18;
+    ctx.save();
+    ctx.translate(fx, fy);
+    ctx.scale(sc, sc);
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(255,214,150,0.85)' : 'rgba(186,236,255,0.8)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 11, 5.4, 0, 0, TAU);
+    ctx.moveTo(9, 0); ctx.lineTo(19, -5); ctx.lineTo(19, 5);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+  // 水母
+  for (const [jx, jy, jph] of [[640, 250, 0.2], [700, 300, 1.5], [372, 300, 2.4]]) {
+    const bob = Math.sin(t * 1.2 + jph) * 8;
+    ctx.save();
+    ctx.globalAlpha = 0.62;
+    ctx.translate(jx, jy + bob);
+    ctx.beginPath();
+    ctx.arc(0, 0, 14, Math.PI, TAU);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(214,206,255,0.8)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(238,236,255,0.85)'; ctx.lineWidth = 1.4;
+    for (let k = -2; k <= 2; k++) {
+      ctx.beginPath();
+      ctx.moveTo(k * 5, 0);
+      ctx.quadraticCurveTo(k * 5 + Math.sin(t * 2 + k) * 5, 14, k * 5 + Math.sin(t * 2 + k) * 2, 26);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // 珊瑚 + 海草（底部）
+  for (let i = 0; i < 9; i++) {
+    const gx = 60 + i * 118;
+    const gh = 46 + ((i * 31) % 44);
+    ctx.save();
+    ctx.translate(gx, 430);
+    ctx.strokeStyle = i % 2 ? 'rgba(96,190,150,0.85)' : 'rgba(70,158,132,0.85)';
+    ctx.lineWidth = 6 - (i % 3);
+    ctx.lineCap = 'round';
+    for (let k = 0; k < 3; k++) {
+      const bend = Math.sin(t * 1.5 + i + k) * 12;
+      ctx.beginPath();
+      ctx.moveTo(k * 8 - 8, 0);
+      ctx.quadraticCurveTo(k * 8 - 8 + bend, -gh * 0.6, k * 8 - 8 + bend * 1.5, -gh - k * 8);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  for (const [cx2, col] of [[170, 'rgba(255,150,160,0.8)'], [520, 'rgba(255,196,120,0.8)'], [980, 'rgba(206,160,255,0.8)']]) {
+    ctx.save();
+    ctx.translate(cx2, 418);
+    ctx.fillStyle = col;
+    for (let k = 0; k < 5; k++) {
+      ctx.beginPath();
+      ctx.ellipse(-16 + k * 8, -k * 4, 5, 15, (k - 2) * 0.3, 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+
+  /* ---- 小气泡（全屏微光） ---- */
+  for (let i = 0; i < 20; i++) {
+    const ph = (t * 0.14 + i * 0.05) % 1;
+    const bx = (i * 137.5) % W;
+    const by = H - 40 - ph * 260;
+    ctx.fillStyle = `rgba(214,246,255,${(0.25 * (1 - ph)).toFixed(3)})`;
+    ctx.beginPath(); ctx.arc(bx + Math.sin(t * 1.6 + i) * 6, by, 2 + (i % 3), 0, TAU); ctx.fill();
+  }
 }
 
 /* ============================================================
    第三回场景 1 —— 定海神针 → 如意金箍棒（海藏深处）
    ============================================================ */
 function sceneStaff(ctx, t, prog) {
-  // 海藏深处：暗蓝绿渐变 + 上方漏下的光柱
+  const k = clamp(prog, 0, 1);
+  const GY = 392;                     // 海藏地面
+
+  /* ---- 海水 ---- */
   const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#0B3A4C');
-  g.addColorStop(0.45, '#072A38');
-  g.addColorStop(1, '#03151D');
+  g.addColorStop(0, '#0E4E64');
+  g.addColorStop(0.4, '#083244');
+  g.addColorStop(1, '#03151F');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
 
+  /* ---- 上方水光柱 ---- */
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 5; i++) {
-    const bx = 120 + i * 200 + Math.sin(t * 0.3 + i) * 20;
-    const lg = ctx.createLinearGradient(bx, 0, bx + 90, H);
-    lg.addColorStop(0, 'rgba(150,230,255,0.16)');
-    lg.addColorStop(1, 'rgba(150,230,255,0)');
+  for (let i = 0; i < 7; i++) {
+    const bx = 90 + i * 140 + Math.sin(t * 0.3 + i) * 24;
+    const lg = ctx.createLinearGradient(bx, 0, bx + 110, H);
+    lg.addColorStop(0, 'rgba(140,228,255,0.16)');
+    lg.addColorStop(1, 'rgba(140,228,255,0)');
     ctx.fillStyle = lg;
     ctx.beginPath();
-    ctx.moveTo(bx, 0); ctx.lineTo(bx + 70, 0); ctx.lineTo(bx + 190, H); ctx.lineTo(bx + 40, H);
+    ctx.moveTo(bx, 0); ctx.lineTo(bx + 50, 0);
+    ctx.lineTo(bx + 170, H); ctx.lineTo(bx - 30, H);
     ctx.closePath(); ctx.fill();
   }
   ctx.restore();
 
-  // 远处的礁柱剪影
-  ctx.fillStyle = 'rgba(3,20,26,0.75)';
-  for (const [x, w, h] of [[60, 90, 300], [200, 60, 240], [820, 110, 330], [960, 70, 260]]) {
+  /* ---- 宝库：远处岩柱 + 珊瑚 + 宝藏堆 ---- */
+  for (const [cx, cw, ch] of [[36, 96, 250], [930, 110, 280], [200, 54, 170]]) {
+    const cg = ctx.createLinearGradient(cx - cw, 0, cx + cw, 0);
+    cg.addColorStop(0, 'rgba(6,32,44,0.95)');
+    cg.addColorStop(0.5, 'rgba(22,74,94,0.95)');
+    cg.addColorStop(1, 'rgba(4,26,36,0.95)');
+    ctx.fillStyle = cg;
     ctx.beginPath();
-    ctx.moveTo(x, H);
-    ctx.lineTo(x + w * 0.2, H - h);
-    ctx.quadraticCurveTo(x + w * 0.5, H - h - 40, x + w * 0.8, H - h);
-    ctx.lineTo(x + w, H);
-    ctx.closePath();
+    ctx.moveTo(cx - cw, GY + 40);
+    ctx.quadraticCurveTo(cx - cw * 0.6, GY - ch * 0.6, cx, GY - ch);
+    ctx.quadraticCurveTo(cx + cw * 0.6, GY - ch * 0.6, cx + cw, GY + 40);
+    ctx.closePath(); ctx.fill();
+    // 柱身水纹
+    ctx.strokeStyle = 'rgba(120,206,236,0.14)'; ctx.lineWidth = 2;
+    for (let j = 0; j < 4; j++) {
+      ctx.beginPath();
+      ctx.moveTo(cx - cw * 0.5, GY - ch * 0.2 - j * ch * 0.16);
+      ctx.quadraticCurveTo(cx, GY - ch * 0.26 - j * ch * 0.16, cx + cw * 0.5, GY - ch * 0.2 - j * ch * 0.16);
+      ctx.stroke();
+    }
+  }
+  // 海藏地面（石台 + 海床）
+  ctx.beginPath();
+  ctx.moveTo(-10, GY);
+  ctx.quadraticCurveTo(260, GY - 16, 520, GY + 2);
+  ctx.quadraticCurveTo(800, GY + 18, W + 10, GY - 6);
+  ctx.lineTo(W + 10, H); ctx.lineTo(-10, H); ctx.closePath();
+  const flg = ctx.createLinearGradient(0, GY, 0, H);
+  flg.addColorStop(0, '#1E5C70');
+  flg.addColorStop(0.4, '#0E3546');
+  flg.addColorStop(1, '#04161F');
+  ctx.fillStyle = flg; ctx.fill();
+  ctx.strokeStyle = 'rgba(140,216,240,0.22)'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-10, GY);
+  ctx.quadraticCurveTo(260, GY - 16, 520, GY + 2);
+  ctx.quadraticCurveTo(800, GY + 18, W + 10, GY - 6);
+  ctx.stroke();
+  // 宝箱 + 珠宝堆（右侧）
+  ctx.save();
+  ctx.translate(898, GY + 6);
+  ctx.fillStyle = '#6E4A20';
+  ctx.fillRect(-34, -30, 68, 30);
+  ctx.fillStyle = '#8A6028';
+  ctx.beginPath();
+  ctx.moveTo(-34, -30); ctx.quadraticCurveTo(0, -58, 34, -30); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#D8B24C'; ctx.lineWidth = 3;
+  ctx.strokeRect(-34, -30, 68, 30);
+  ctx.beginPath(); ctx.moveTo(-34, -30); ctx.quadraticCurveTo(0, -58, 34, -30); ctx.stroke();
+  ctx.fillStyle = '#FFD870';
+  ctx.beginPath(); ctx.arc(0, -34, 6, 0, TAU); ctx.fill();
+  // 宝珠堆
+  for (let i = 0; i < 6; i++) {
+    const px2 = 56 + (i % 3) * 15 + (i > 2 ? 8 : 0);
+    const py2 = 6 - Math.floor(i / 3) * 12;
+    ctx.beginPath(); ctx.arc(px2, py2, 8, 0, TAU);
+    ctx.fillStyle = i % 2 ? 'rgba(255,232,150,0.9)' : 'rgba(196,246,255,0.9)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1.2; ctx.stroke();
+  }
+  ctx.restore();
+  // 珊瑚（左）
+  for (const [cx2, col] of [[118, 'rgba(255,146,158,0.85)'], [78, 'rgba(206,160,255,0.8)']]) {
+    ctx.save();
+    ctx.translate(cx2, GY + 4);
+    ctx.fillStyle = col;
+    for (let i = 0; i < 5; i++) {
+      ctx.beginPath();
+      ctx.ellipse((i - 2) * 9, -Math.abs(i - 2) * 6 - 12, 5, 16, (i - 2) * 0.26, 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  // 海草摆动
+  ctx.strokeStyle = 'rgba(96,200,158,0.7)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  for (const gx of [40, 66, 970, 1000]) {
+    const bend = Math.sin(t * 1.4 + gx) * 12;
+    ctx.beginPath();
+    ctx.moveTo(gx, GY + 8);
+    ctx.quadraticCurveTo(gx + bend, GY - 40, gx + bend * 1.4, GY - 82);
+    ctx.stroke();
+  }
+
+  /* ---- 定海神针（巨大铁柱 → 缩成金箍棒） ---- */
+  const px = 512;
+  const bigW = 186 - 162 * k;            // 斗来粗 → 碗口粗
+  const bigH = 400 - 300 * k;            // 二丈余长 → 短短一棒
+  const bigAlpha = Math.max(0, 1 - k * 0.25);
+  ctx.save();
+  ctx.globalAlpha = bigAlpha;
+  // 柱身（乌铁 + 水纹高光）
+  const ironG = ctx.createLinearGradient(px - bigW / 2, 0, px + bigW / 2, 0);
+  ironG.addColorStop(0, '#14202A');
+  ironG.addColorStop(0.28, '#3E5C6E');
+  ironG.addColorStop(0.5, '#7E9BAC');
+  ironG.addColorStop(0.72, '#2C4254');
+  ironG.addColorStop(1, '#0C161E');
+  ctx.fillStyle = ironG;
+  ctx.beginPath();
+  ctx.roundRect ? ctx.roundRect(px - bigW / 2, GY - bigH, bigW, bigH, 10)
+    : ctx.rect(px - bigW / 2, GY - bigH, bigW, bigH);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(190,230,246,0.55)'; ctx.lineWidth = 2.5; ctx.stroke();
+  // 水锈/珠光斑
+  for (let i = 0; i < 8; i++) {
+    const ry2 = GY - bigH + 26 + i * (bigH - 52) / 7;
+    ctx.fillStyle = `rgba(150,224,245,${0.10 + (i % 3) * 0.05})`;
+    ctx.beginPath();
+    ctx.ellipse(px - bigW * 0.18 + (i % 2) * bigW * 0.3, ry2, bigW * 0.12, 9, 0, 0, TAU);
     ctx.fill();
   }
-  // 海底
-  ctx.fillStyle = '#04181F';
-  ctx.beginPath();
-  ctx.moveTo(0, H - 60);
-  ctx.quadraticCurveTo(W * 0.3, H - 92, W * 0.6, H - 66);
-  ctx.quadraticCurveTo(W * 0.85, H - 44, W, H - 70);
-  ctx.lineTo(W, H); ctx.lineTo(0, H);
-  ctx.closePath();
-  ctx.fill();
-
-  // 淡淡的「定海神针」巨柱残影（正在缩小）
-  const shrink = 0.5 + 0.5 * Math.sin(t * 0.8);
-  ctx.save();
-  ctx.globalAlpha = 0.22 + shrink * 0.2;
-  const pg = ctx.createLinearGradient(360, 0, 470, 0);
-  pg.addColorStop(0, '#1B3B44');
-  pg.addColorStop(0.5, '#4E6E74');
-  pg.addColorStop(1, '#1B3B44');
-  ctx.fillStyle = pg;
-  ctx.fillRect(372, 40, 84, H - 120);
-  ctx.fillStyle = 'rgba(232,169,46,0.35)';
-  ctx.fillRect(366, 40, 12, H - 120);
-  ctx.fillRect(452, 40, 12, H - 120);
-  ctx.restore();
-
-  // 金色光晕（神针放光）
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  const cx = 414, cy = 300;
-  const rad = ctx.createRadialGradient(cx, cy, 10, cx, cy, 230 + Math.sin(t * 2) * 18);
-  rad.addColorStop(0, 'rgba(255,226,140,0.55)');
-  rad.addColorStop(0.4, 'rgba(255,190,70,0.18)');
-  rad.addColorStop(1, 'rgba(255,180,60,0)');
-  ctx.fillStyle = rad;
-  ctx.fillRect(cx - 260, cy - 260, 520, 520);
-  ctx.restore();
-
-  // 孙悟空（持金箍棒，无甲）
-  const form = { armor: false, staff: true, cloud: true };
-  ctx.save();
-  ctx.translate(648, 400);
-  ctx.scale(3.2, 3.2);
-  const bob = Math.sin(t * 1.6) * 1.2;
-  ctx.translate(0, bob);
-  drawMonkeyBody(ctx, pose({ animT: t, onGround: true, attackT: -1, forceAng: -1, form }), t);
-  ctx.restore();
-
-  // 金色星点上升
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 26; i++) {
-    const ph = (t * 0.35 + i * 0.137) % 1;
-    const px = 420 + Math.sin(i * 2.3 + t * 0.8) * 190;
-    const py = 460 - ph * 380;
-    ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.85;
-    sparkle(ctx, px, py, 3 + (i % 3) * 1.6, '#FFE9A8');
+  // 两端金箍
+  for (const gy2 of [GY - bigH, GY - 26]) {
+    const hh = Math.max(14, 26 - k * 12);
+    const gg = ctx.createLinearGradient(px - bigW / 2, 0, px + bigW / 2, 0);
+    gg.addColorStop(0, '#8A6416');
+    gg.addColorStop(0.4, '#FFD970');
+    gg.addColorStop(0.7, '#FFEFA8');
+    gg.addColorStop(1, '#8A6416');
+    ctx.fillStyle = gg;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(px - bigW / 2 - 4, gy2, bigW + 8, hh, 6)
+      : ctx.rect(px - bigW / 2 - 4, gy2, bigW + 8, hh);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(70,44,8,0.85)'; ctx.lineWidth = 2; ctx.stroke();
+  }
+  // 柱上刻字（缩小时显形）
+  if (k > 0.6) {
+    ctx.save();
+    ctx.globalAlpha = (k - 0.6) / 0.4 * 0.95;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#FFE7A6';
+    if (getLang() === 'zh') {
+      ctx.font = `700 ${Math.max(8, bigW * 0.2)}px ${FONT}`;
+      for (let i = 0; i < 4; i++) ctx.fillText('如意金箍棒'[i], px, GY - bigH + 40 + i * (bigW * 0.24));
+      ctx.font = `600 ${Math.max(6, bigW * 0.13)}px ${FONT}`;
+      ctx.fillText('重一万三千五百斤', px, GY - bigH + 44 + 4 * bigW * 0.24);
+    } else {
+      ctx.font = `700 ${Math.max(8, bigW * 0.16)}px ${FONT}`;
+      ctx.fillText('RUYI JINGU BANG', px, GY - bigH * 0.5);
+      ctx.fillText('13500 JIN', px, GY - bigH * 0.5 + bigW * 0.3);
+    }
+    ctx.restore();
   }
   ctx.restore();
-
-  // 光柱
+  // 缩放过程中的光爆
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  const bg2 = ctx.createLinearGradient(0, 0, 0, H);
-  bg2.addColorStop(0, 'rgba(255,236,170,0.16)');
-  bg2.addColorStop(1, 'rgba(255,236,170,0)');
-  ctx.fillStyle = bg2;
-  ctx.beginPath();
-  ctx.moveTo(414 - 20, 0); ctx.lineTo(414 + 20, 0); ctx.lineTo(414 + 120, H); ctx.lineTo(414 - 120, H);
-  ctx.closePath(); ctx.fill();
+  const burst = Math.sin(Math.PI * clamp(k, 0, 1));
+  const fg = ctx.createRadialGradient(px, GY - 190, 10, px, GY - 190, 260);
+  fg.addColorStop(0, `rgba(255,236,170,${(0.34 * burst + 0.06).toFixed(3)})`);
+  fg.addColorStop(1, 'rgba(255,220,140,0)');
+  ctx.fillStyle = fg;
+  ctx.beginPath(); ctx.arc(px, GY - 190, 260, 0, TAU); ctx.fill();
+  // 竖光柱（神针位置）
+  const lg2 = ctx.createLinearGradient(px, 0, px, GY);
+  lg2.addColorStop(0, 'rgba(255,246,200,0)');
+  lg2.addColorStop(0.5, `rgba(255,240,170,${(0.16 + 0.1 * burst).toFixed(3)})`);
+  lg2.addColorStop(1, 'rgba(255,240,170,0)');
+  ctx.fillStyle = lg2;
+  ctx.fillRect(px - 26, 0, 52, GY);
   ctx.restore();
+
+  /* ---- 龙王（左，拱手引路） ---- */
+  ctx.save();
+  ctx.globalAlpha = 0.24; ctx.fillStyle = '#000';
+  ctx.beginPath(); ctx.ellipse(228, GY + 14, 46, 11, 0, 0, TAU); ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.translate(228, GY + 8);
+  ctx.scale(1.5, 1.5);
+  drawDragonKingArt(ctx, 0, 0, t, 0.3);
+  ctx.restore();
+
+  /* ---- 悟空（右，捧着缩小的金箍棒） ---- */
+  ctx.save();
+  ctx.globalAlpha = 0.24; ctx.fillStyle = '#000';
+  ctx.beginPath(); ctx.ellipse(742, GY + 14, 46, 11, 0, 0, TAU); ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.translate(742, GY - 2);
+  // 缩小后的棒（在悟空手上，随 k 渐显）
+  const show = clamp((k - 0.55) / 0.45, 0, 1);
+  if (show > 0.02) {
+    ctx.save();
+    ctx.globalAlpha = show;
+    ctx.translate(-64, -104);
+    ctx.rotate(-0.24 + Math.sin(t * 1.6) * 0.05);
+    // 棒身：乌铁中段 + 金箍两头
+    const bg2 = ctx.createLinearGradient(0, -9, 0, 9);
+    bg2.addColorStop(0, '#141C22');
+    bg2.addColorStop(0.4, '#4E6C7C');
+    bg2.addColorStop(0.58, '#16202A');
+    bg2.addColorStop(1, '#0A1218');
+    ctx.fillStyle = bg2;
+    ctx.fillRect(-78, -8, 156, 16);
+    ctx.strokeStyle = 'rgba(200,236,250,0.5)'; ctx.lineWidth = 1.4;
+    ctx.strokeRect(-78, -8, 156, 16);
+    for (const bx of [-84, 68]) {
+      const gg2 = ctx.createLinearGradient(0, -12, 0, 12);
+      gg2.addColorStop(0, '#A87A1C');
+      gg2.addColorStop(0.42, '#FFDE7C');
+      gg2.addColorStop(1, '#9A6E18');
+      ctx.fillStyle = gg2;
+      ctx.fillRect(bx, -11, 16, 22);
+      ctx.strokeStyle = 'rgba(70,44,8,0.8)'; ctx.lineWidth = 1.6;
+      ctx.strokeRect(bx, -11, 16, 22);
+    }
+    // 棒上金光
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const bgl = ctx.createLinearGradient(-84, 0, 84, 0);
+    bgl.addColorStop(0, `rgba(255,236,170,${(0.26 + Math.sin(t * 2.4) * 0.1).toFixed(3)})`);
+    bgl.addColorStop(0.5, 'rgba(255,246,206,0.06)');
+    bgl.addColorStop(1, `rgba(255,236,170,${(0.26 + Math.sin(t * 2.4) * 0.1).toFixed(3)})`);
+    ctx.fillStyle = bgl;
+    ctx.fillRect(-86, -14, 172, 28);
+    ctx.restore();
+    ctx.restore();
+  }
+  ctx.save();
+  ctx.scale(2.1, 2.1);
+  drawMonkeyBody(ctx, pose({ animT: t, onGround: true, forceAng: -1.05, form: { armor: false, staff: false, cloud: false } }), t);
+  ctx.restore();
+  ctx.restore();
+
+  // 悟空的话泡：「忒粗忒长了些」
+  if (k < 0.78) {
+    ctx.save();
+    const ba = clamp(1 - k / 0.78, 0, 1) * 0.95;
+    ctx.globalAlpha = ba;
+    ctx.translate(778, GY - 186 + Math.sin(t * 1.7) * 4);
+    ctx.beginPath(); ctx.ellipse(0, 0, 96, 30, 0, 0, TAU);
+    ctx.fillStyle = 'rgba(255,252,238,0.95)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(80,54,28,0.6)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-18, 26); ctx.lineTo(-6, 44); ctx.lineTo(8, 24); ctx.closePath();
+    ctx.fillStyle = 'rgba(255,252,238,0.94)'; ctx.fill();
+    ctx.fillStyle = '#5A3A1A';
+    ctx.font = `700 17px ${FONT}`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(getLang() === 'zh' ? '忒粗忒长了些！' : 'Too thick, too long!', 0, 1);
+    ctx.restore();
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  }
+
+  /* ---- 气泡 + 星点 ---- */
+  for (let i = 0; i < 24; i++) {
+    const ph = (t * 0.18 + i * 0.042) % 1;
+    const bx = (i * 131.7) % W;
+    const by = H - 30 - ph * 330;
+    ctx.fillStyle = `rgba(206,242,255,${(0.28 * (1 - ph)).toFixed(3)})`;
+    ctx.beginPath(); ctx.arc(bx + Math.sin(t * 1.5 + i) * 7, by, 2 + (i % 3), 0, TAU); ctx.fill();
+  }
+  for (let i = 0; i < 16; i++) {
+    const ph = (t * 0.4 + i * 0.07) % 1;
+    ctx.globalAlpha = (1 - ph) * 0.8;
+    sparkle(ctx, 300 + (i * 67) % 460, GY - 20 - ph * 240, 3.6 - ph * 2, '#FFF2C0');
+  }
+  ctx.globalAlpha = 1;
 }
 
 /* ============================================================
