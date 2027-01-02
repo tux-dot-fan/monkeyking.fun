@@ -8,6 +8,7 @@ import * as E from '../../art/entities.js';
 import { W, H, TAU, FONT, INK, rr, sparkle, sph, oCircle, oRR } from '../../art/core.js';
 import { drawMonkeyBody, pose } from '../../art/monkey.js';
 import { drawHeroBody } from '../../art/heroes.js';
+import { getLang } from '../../i18n.js';
 
 /* ---------------- 秋色滤镜（在 huaguo 背景上叠暖色 + 落叶） ---------------- */
 function drawAutumnBg(ctx, t, camX) {
@@ -144,91 +145,282 @@ function drawEntities(ctx, world, t) {
 }
 
 /* ---------------- 序幕：唐僧西行 ---------------- */
+/* 名牌 / 气泡 / 牌子 */
+function namePlate18(ctx, x, y, zh, en, fs) {
+  const size = fs || 14;
+  const txt = getLang() === 'zh' ? zh : en;
+  ctx.save();
+  ctx.font = `700 ${size}px ${FONT}`;
+  const w = Math.max(54, ctx.measureText(txt).width + 24);
+  ctx.translate(x, y);
+  oRR(ctx, -w / 2, -13, w, 26, 5, 'rgba(28,20,16,0.86)', '#E8C45A', 1.5);
+  ctx.fillStyle = '#FFE9A8';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(txt, 0, 0);
+  ctx.restore();
+}
+function bubble18(ctx, x, y, lines2, tailX) {
+  ctx.save();
+  ctx.font = `700 14px ${FONT}`;
+  let w = 0;
+  for (const l of lines2) w = Math.max(w, ctx.measureText(l).width);
+  w += 30;
+  const h = lines2.length * 19 + 20;
+  ctx.translate(x, y);
+  ctx.beginPath();
+  ctx.moveTo(-w / 2 + 11, -h / 2);
+  ctx.lineTo(w / 2 - 11, -h / 2);
+  ctx.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + 11);
+  ctx.lineTo(w / 2, h / 2 - 11);
+  ctx.quadraticCurveTo(w / 2, h / 2, w / 2 - 11, h / 2);
+  ctx.lineTo(-w / 2 + 11, h / 2);
+  ctx.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - 11);
+  ctx.lineTo(-w / 2, -h / 2 + 11);
+  ctx.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + 11, -h / 2);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(255,251,240,0.96)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(130,80,40,0.75)'; ctx.lineWidth = 2; ctx.stroke();
+  const tx = (tailX === undefined ? 0 : tailX) - x;
+  ctx.beginPath();
+  ctx.moveTo(tx - 9, h / 2 - 1); ctx.lineTo(tx + 6, h / 2 + 24); ctx.lineTo(tx + 13, h / 2 - 1);
+  ctx.closePath(); ctx.fillStyle = 'rgba(255,251,240,0.94)'; ctx.fill();
+  ctx.fillStyle = '#5A2E10';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  lines2.forEach((l, i) => ctx.fillText(l, 0, -h / 2 + 16 + i * 19));
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+}
+
 function sceneWestward(ctx, t, prog) {
-  // 长安 → 秋山古道（黄昏）
+  /* ---- 黄昏天幕 + 落日 ---- */
   const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#2A3A5E');
-  g.addColorStop(0.35, '#7A5A6A');
+  g.addColorStop(0, '#2A345E');
+  g.addColorStop(0.34, '#7A566A');
   g.addColorStop(0.68, '#E8A05A');
   g.addColorStop(1, '#3A281C');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
-
-  // 落日
-  const sx = 810, sy = 250;
+  const sx = 690, sy = 268;
   const sg = ctx.createRadialGradient(sx, sy, 10, sx, sy, 150);
-  sg.addColorStop(0, 'rgba(255,236,180,0.95)');
-  sg.addColorStop(0.4, 'rgba(255,196,110,0.6)');
+  sg.addColorStop(0, 'rgba(255,238,186,0.95)');
+  sg.addColorStop(0.4, 'rgba(255,196,110,0.55)');
   sg.addColorStop(1, 'rgba(255,150,70,0)');
   ctx.fillStyle = sg;
   ctx.fillRect(sx - 170, sy - 170, 340, 340);
 
-  // 远山（层叠）
-  const hills = [[0, 430, 520, 120, 'rgba(70,70,100,0.55)'], [300, 450, 420, 150, 'rgba(90,76,96,0.7)'], [700, 460, 460, 130, 'rgba(60,54,78,0.8)']];
+  /* ---- 远山 ---- */
+  const hills = [[-60, 470, 460, 150, 'rgba(96,84,116,0.55)'], [330, 486, 400, 190, 'rgba(74,62,94,0.75)'], [700, 486, 420, 140, 'rgba(86,66,84,0.6)']];
   for (const [hx, hy, hw, hh, col] of hills) {
     ctx.fillStyle = col;
     ctx.beginPath();
-    ctx.moveTo(hx - 80, hy + 60);
-    ctx.quadraticCurveTo(hx + hw * 0.25, hy - hh, hx + hw * 0.5, hy - hh * 0.6);
-    ctx.quadraticCurveTo(hx + hw * 0.8, hy - hh * 0.2, hx + hw + 80, hy + 60);
+    ctx.moveTo(hx - 80, hy + 40);
+    ctx.quadraticCurveTo(hx + hw * 0.28, hy - hh, hx + hw * 0.5, hy - hh * 0.62);
+    ctx.quadraticCurveTo(hx + hw * 0.8, hy - hh * 0.2, hx + hw + 80, hy + 40);
     ctx.closePath(); ctx.fill();
   }
-  // 地面
-  ctx.fillStyle = '#3A2A1E';
-  ctx.fillRect(0, 470, W, H - 470);
-  ctx.fillStyle = '#503824';
-  ctx.fillRect(0, 470, W, 6);
 
-  // 古道（透视石板）
-  ctx.fillStyle = 'rgba(200,170,130,0.35)';
+  /* ---- 地面 / 古道 ---- */
+  ctx.fillStyle = '#3A2A1E';
+  ctx.fillRect(0, 444, W, H - 444);
+  ctx.fillStyle = '#503824';
+  ctx.fillRect(0, 444, W, 6);
+  ctx.fillStyle = 'rgba(214,186,146,0.4)';
   ctx.beginPath();
-  ctx.moveTo(380, 470); ctx.lineTo(700, 470); ctx.lineTo(560, 486); ctx.lineTo(500, 486);
+  ctx.moveTo(230, 470); ctx.lineTo(430, 470); ctx.lineTo(400, 500); ctx.lineTo(190, 500);
   ctx.closePath(); ctx.fill();
 
-  // 枫树（两株）
-  for (const [tx2, sc] of [[140, 1.0], [900, 0.86]]) {
+  /* ---- 长安城（左，城楼 + 大雁塔） ---- */
+  ctx.save();
+  // 城墙
+  ctx.fillStyle = '#5E4A52';
+  ctx.fillRect(0, 356, 190, 90);
+  ctx.fillStyle = '#7A6270';
+  for (let i = 0; i < 8; i++) ctx.fillRect(4 + i * 24, 346, 14, 12);
+  // 城门
+  ctx.fillStyle = '#2A1C22';
+  ctx.beginPath();
+  ctx.moveTo(70, 446); ctx.lineTo(70, 404); ctx.quadraticCurveTo(100, 380, 130, 404); ctx.lineTo(130, 446);
+  ctx.closePath(); ctx.fill();
+  // 城楼
+  ctx.fillStyle = '#8A2E28';
+  ctx.fillRect(46, 314, 108, 34);
+  ctx.beginPath();
+  ctx.moveTo(24, 314); ctx.quadraticCurveTo(100, 274, 176, 314); ctx.closePath();
+  ctx.fillStyle = '#B8872A'; ctx.fill();
+  ctx.strokeStyle = 'rgba(70,44,14,0.8)'; ctx.lineWidth = 1.6; ctx.stroke();
+  // 塔（大雁塔，远景）
+  ctx.fillStyle = '#6A5666';
+  for (let i = 0; i < 4; i++) {
+    const w2 = 30 - i * 5;
+    ctx.fillRect(196 - w2 / 2, 446 - 40 - i * 34, w2, 34);
+  }
+  ctx.fillStyle = '#C8A050';
+  ctx.beginPath(); ctx.moveTo(176, 446 - 176); ctx.lineTo(196, 446 - 196); ctx.lineTo(216, 446 - 176); ctx.closePath(); ctx.fill();
+  // 城内屋宇剪影
+  ctx.fillStyle = '#4A3A46';
+  for (const [bx2, bw, bh] of [[6, 30, 26], [40, 26, 20], [146, 28, 24]]) {
+    ctx.fillRect(bx2, 350 - bh, bw, bh);
+    ctx.beginPath(); ctx.moveTo(bx2 - 5, 350 - bh); ctx.lineTo(bx2 + bw / 2, 350 - bh - 12); ctx.lineTo(bx2 + bw + 5, 350 - bh); ctx.closePath();
+    ctx.fillStyle = '#6A4A44'; ctx.fill();
+    ctx.fillStyle = '#4A3A46';
+  }
+  ctx.restore();
+  namePlate18(ctx, 96, 300, '长安', "CHANG'AN", 14);
+
+  /* ---- 观音（左上云端，奉旨寻取经人） ---- */
+  ctx.save();
+  ctx.fillStyle = 'rgba(255,250,244,0.94)';
+  ctx.beginPath();
+  ctx.arc(120, 262, 20, 0, TAU); ctx.arc(158, 254, 26, 0, TAU); ctx.arc(196, 262, 20, 0, TAU); ctx.fill();
+  ctx.restore();
+  const gg = ctx.createRadialGradient(158, 250, 10, 158, 250, 110);
+  gg.addColorStop(0, `rgba(200,240,255,${0.4 + Math.sin(t * 2) * 0.1})`);
+  gg.addColorStop(1, 'rgba(180,220,255,0)');
+  ctx.fillStyle = gg;
+  ctx.fillRect(48, 140, 220, 220);
+  ctx.save();
+  ctx.translate(158, 262 + Math.sin(t * 1.4) * 3);
+  ctx.scale(1.28, 1.28);
+  const pg2 = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
+  pg2.hero = { body: 'guanyin' };
+  pg2.blink = 0;
+  drawHeroBody(ctx, pg2, t);
+  ctx.restore();
+  namePlate18(ctx, 250, 210, '观音菩萨', 'GUANYIN', 13);
+
+  /* ---- 唐僧（中，骑白马西行） ---- */
+  const wx = 430, GY = 466;
+  // 白马（hero 'dragon' 体）
+  ctx.save();
+  ctx.translate(330, GY);
+  ctx.scale(2.05, 2.05);
+  const ph = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1, runPhase: t * 5, vx: 90 });
+  ph.hero = { body: 'dragon' };
+  ph.blink = 0;
+  ph.face = 1;
+  drawHeroBody(ctx, ph, t);
+  ctx.restore();
+  namePlate18(ctx, 250, 430, '白龙马', 'WHITE HORSE', 12);
+  // 唐僧（骑在马上）
+  ctx.save();
+  ctx.translate(wx - 62, GY - 56);
+  ctx.scale(2.15, 2.15);
+  const pr = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
+  pr.hero = { body: 'tangseng' };
+  pr.blink = 0;
+  drawHeroBody(ctx, pr, t);
+  ctx.restore();
+  namePlate18(ctx, wx - 30, 300, '唐僧 · 玄奘', 'TANG MONK', 13);
+  // 九环锡杖（斜举）
+  ctx.save();
+  ctx.translate(wx + 6, GY - 66);
+  ctx.rotate(0.36 + Math.sin(t * 1.6) * 0.03);
+  ctx.strokeStyle = '#C8A050'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(0, 30); ctx.lineTo(0, -92); ctx.stroke();
+  ctx.strokeStyle = '#E8C45A'; ctx.lineWidth = 3.4;
+  ctx.beginPath(); ctx.ellipse(0, -104, 17, 15, 0, 0, TAU); ctx.stroke();
+  for (let i = 0; i < 6; i++) {
+    const a = -Math.PI * 0.9 + i * (Math.PI * 0.6 / 5);
+    ctx.beginPath();
+    ctx.arc(17 * Math.cos(a) * 0.98, -104 + 15 * Math.sin(a), 4, 0, TAU);
+    ctx.strokeStyle = '#FFF0B8'; ctx.lineWidth = 2.2; ctx.stroke();
+  }
+  ctx.restore();
+  namePlate18(ctx, wx + 96, 330, '九环锡杖', 'NINE-RING STAFF', 12);
+
+  /* ---- 一路向西（虚线箭头） ---- */
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,246,214,0.9)';
+  ctx.lineWidth = 6; ctx.setLineDash([13, 12]); ctx.lineDashOffset = -t * 26; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(486, 392);
+  ctx.quadraticCurveTo(600, 348, 700, 392);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  // 箭头
+  ctx.beginPath();
+  ctx.moveTo(716, 396); ctx.lineTo(674, 372); ctx.lineTo(686, 402); ctx.closePath();
+  ctx.fillStyle = 'rgba(255,246,214,0.92)'; ctx.fill();
+  ctx.restore();
+  namePlate18(ctx, 600, 330, '一路向西', 'WESTWARD', 13);
+
+  /* ---- 两界山 · 五行山（右，石山下金光） ---- */
+  ctx.save();
+  ctx.translate(886, 444);
+  const mg = ctx.createLinearGradient(0, -190, 0, 0);
+  mg.addColorStop(0, '#6E7A80'); mg.addColorStop(1, '#333E46');
+  ctx.fillStyle = mg;
+  ctx.beginPath();
+  ctx.moveTo(-132, 0);
+  ctx.quadraticCurveTo(-96, -132, -6, -182);
+  ctx.quadraticCurveTo(84, -150, 120, 0);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 2.2; ctx.stroke();
+  // 山纹
+  ctx.strokeStyle = 'rgba(20,26,32,0.25)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-76, -70); ctx.quadraticCurveTo(-6, -96, 62, -64); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-50, -124); ctx.quadraticCurveTo(-4, -140, 40, -120); ctx.stroke();
+  // 石缝（金光从缝里透出来）
+  ctx.fillStyle = '#141C20';
+  ctx.beginPath();
+  ctx.moveTo(-28, 0); ctx.quadraticCurveTo(-22, -46, 4, -52); ctx.quadraticCurveTo(30, -46, 36, 0);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+  // 金光（从石缝透出）
+  const lg = ctx.createLinearGradient(0, 340, 0, 444);
+  lg.addColorStop(0, `rgba(255,232,140,${0.1 + Math.sin(t * 3) * 0.06})`);
+  lg.addColorStop(1, `rgba(255,236,160,${0.6 + Math.sin(t * 3) * 0.12})`);
+  ctx.fillStyle = lg;
+  ctx.beginPath();
+  ctx.moveTo(846, 444); ctx.lineTo(868, 362); ctx.lineTo(902, 362); ctx.lineTo(926, 444);
+  ctx.closePath(); ctx.fill();
+  // 石缝里的悟空（只露头 + 手）
+  ctx.save();
+  ctx.translate(886, 392);
+  ctx.scale(1.85, 1.85);
+  sph(ctx, 0, -18, 15, 14, '#FFE0BE', '#E8BC92', '#B8875E', INK, 1.5);
+  ctx.strokeStyle = '#E8C45A'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(0, -26, 15, 0.12 * Math.PI, 0.88 * Math.PI); ctx.stroke();
+  ctx.fillStyle = '#FFF2B0';
+  ctx.beginPath(); ctx.arc(-5.4, -18, 3.2, 0, TAU); ctx.arc(5.4, -18, 3.2, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#C8362E';
+  ctx.beginPath(); ctx.arc(-5.4, -18, 1.6, 0, TAU); ctx.arc(5.4, -18, 1.6, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#8A3A2A'; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(-5, -8); ctx.quadraticCurveTo(0, -10, 5, -8); ctx.stroke();
+  ctx.restore();
+  namePlate18(ctx, 886, 268, '两界山 · 五行山下', "TWO-WORLDS MOUNT", 13);
+  bubble18(ctx, 806, 206, getLang() === 'zh'
+    ? ['师父，你怎么', '此时才来！']
+    : ['Master! Why are you', 'only here now?'], 872);
+
+  /* ---- 秋树（两株） ---- */
+  for (const [tx2, sc] of [[252, 0.8], [1042, 0.72]]) {
     ctx.save();
     ctx.translate(tx2, 470);
     ctx.scale(sc, sc);
-    ctx.strokeStyle = '#3A2A1E'; ctx.lineWidth = 14; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-6, -60, 4, -110); ctx.stroke();
-    for (const [dx, dy, r, col] of [[-44, -128, 44, '#C8362E'], [40, -140, 48, '#E8642E'], [0, -168, 52, '#F2A03A'], [-30, -104, 34, '#D8542E'], [30, -104, 32, '#E87A32']]) {
+    ctx.strokeStyle = '#3A2A1E'; ctx.lineWidth = 13; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-6, -54, 4, -98); ctx.stroke();
+    for (const [dx, dy, r, col] of [[-40, -114, 40, '#C8362E'], [38, -124, 44, '#E8642E'], [0, -150, 46, '#F2A03A'], [-28, -92, 30, '#D8542A'], [30, -96, 30, '#E8902A']]) {
       ctx.fillStyle = col;
       ctx.beginPath(); ctx.arc(dx, dy, r, 0, TAU); ctx.fill();
     }
     ctx.restore();
   }
 
-  // 唐僧（中左，持锡杖西行，风动袈裟）
-  const wx = 470, wy = 470;
-  ctx.save();
-  ctx.translate(wx, wy);
-  ctx.scale(2.9, 2.9);
-  const pr = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1, runPhase: t * 5, vx: 80 });
-  pr.hero = { body: 'tangseng' };
-  pr.blink = 0;
-  ctx.translate(0, -Math.abs(Math.sin(t * 5)) * 1.2);
-  drawHeroBody(ctx, pr, t);
-  ctx.restore();
-
-  // 远处：两个小徒弟剪影？—— 此时唐僧孤身（未收徒），只画一只远鸟/云
-  // 云带（暖）
+  /* ---- 云带 ---- */
   for (let i = 0; i < 4; i++) {
     const cxk = ((i * 300 + t * 8) % (W + 240)) - 120;
-    ctx.fillStyle = 'rgba(255,206,150,0.28)';
-    ctx.beginPath();
-    ctx.ellipse(cxk, 210 + (i % 2) * 34, 120, 18, 0, 0, TAU);
-    ctx.fill();
+    ctx.fillStyle = 'rgba(255,206,150,0.22)';
+    ctx.beginPath(); ctx.ellipse(cxk, 190 + (i % 2) * 30, 110, 16, 0, 0, TAU); ctx.fill();
   }
-
-  // 落叶
+  /* ---- 落叶 ---- */
   for (let i = 0; i < 22; i++) {
     const x = (i * 61 + t * (30 + (i % 4) * 14)) % (W + 60) - 30;
     const y = (i * 97 + t * (40 + (i % 3) * 18)) % (H + 40) - 20;
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(t * 2 + i);
-    ctx.globalAlpha = 0.75;
+    ctx.globalAlpha = 0.7;
     ctx.fillStyle = i % 3 === 0 ? '#E8642E' : i % 3 === 1 ? '#F2A03A' : '#C8362E';
     ctx.beginPath(); ctx.ellipse(0, 0, 6, 3, 0, 0, TAU); ctx.fill();
     ctx.restore();
@@ -374,6 +566,20 @@ function sceneUnseal(ctx, t, prog) {
   pr.hero = { body: 'tangseng' };
   drawHeroBody(ctx, pr, t);
   ctx.restore();
+  namePlate18(ctx, 236, 262, '唐僧', 'TANG MONK', 14);
+
+  // 揭下的金帖残片（唐僧手里还拎着）
+  ctx.save();
+  ctx.translate(300, 356);
+  ctx.rotate(-0.16 + Math.sin(t * 1.8) * 0.04);
+  oRR(ctx, -40, -14, 80, 28, 4, '#FFE9A8', '#B8742E', 2);
+  ctx.fillStyle = '#B3322C';
+  ctx.font = `800 12px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('唵嘛呢叭咪吽', 0, 1);
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  namePlate18(ctx, 344, 396, '揭下的金帖', 'THE LIFTED SEAL', 12);
 
   // 悟空（从裂缝跃出，单膝跪拜，金甲）
   const jk = clamp01((t - 0.9) / 1.1);
@@ -388,6 +594,15 @@ function sceneUnseal(ctx, t, prog) {
     ctx.scale(-1, 1);
     drawMonkeyBody(ctx, pm, t);
     ctx.restore();
+    // 名牌 + 拜师气泡
+    if (jk > 0.5) {
+      namePlate18(ctx, 660, 286, '孙悟空', 'SUN WUKONG', 15);
+      bubble18(ctx, 782, 250, getLang() === 'zh'
+        ? ['师父，弟子有缘，', '今日才得师父到此。']
+        : ['Master — by fate', 'you are here at last!'], 706);
+      // 「收为徒弟 · 取名孙悟空 · 混名行者」
+      namePlate18(ctx, 660, 336, '收为徒弟 · 混名行者', 'NAMED: THE WALKER', 12);
+    }
     // 落地尘土
     if (jk > 0.86) {
       for (let i = 0; i < 3; i++) {
