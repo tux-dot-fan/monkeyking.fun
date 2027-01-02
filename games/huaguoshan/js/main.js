@@ -4,7 +4,7 @@
 import { CFG } from './config.js';
 import { Input, AudioEngine, clamp } from './engine.js';
 import { World } from './world.js';
-import { drawBackground, drawTiles, drawDecos, drawEntities, drawPopups, drawPrologue, drawOutro, drawUnderwaterFx } from './render.js';
+import { drawBackground, drawTiles, drawDecos, drawEntities, drawPopups, drawPrologue, drawOutro, drawIntroBand, drawOutroBand, drawUnderwaterFx } from './render.js';
 import { updateFx, drawFx, drawScreenFlash } from './fx.js';
 import { HEROES } from './heroes.js';
 import { LEVELS, INTROS, OUTROS, THEMES } from './levels/index.js';
@@ -133,14 +133,40 @@ class Game {
   resize() {
     // 高分屏也不超过 CFG.MAX_DPR：Canvas 像素量按 dpr² 增长，2x 屏 = 4 倍光栅化成本
     const dpr = this.dpr = Math.min(window.devicePixelRatio || 1, CFG.MAX_DPR || 2);
-    this.canvas.width = Math.round(CFG.W * dpr);
-    this.canvas.height = Math.round(CFG.H * dpr);
-    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const st = this.stage;
+    const vw = Math.max(320, Math.round(st.clientWidth || window.innerWidth || CFG.W));
+    const vh = Math.max(180, Math.round(st.clientHeight || window.innerHeight || CFG.H));
+    this.vw = vw; this.vh = vh;
+    this.canvas.width = Math.round(vw * dpr);
+    this.canvas.height = Math.round(vh * dpr);
+    this.canvas.style.width = vw + 'px';
+    this.canvas.style.height = vh + 'px';
     this.ctx.imageSmoothingEnabled = true;
     this.bgDirty = true;
     this._forceDraw = true;
-    const w = this.stage.clientWidth || CFG.W;
-    this.stage.style.setProperty('--u', `${w / CFG.W}px`);
+    // HUD 等 DOM 叠层的 1u = 逻辑像素，按「等比适配」的较小边算，避免竖屏时控件过大
+    const u = Math.min(vw / CFG.W, vh / CFG.H);
+    st.style.setProperty('--u', `${u}px`);
+  }
+
+  /* 把 1024x576 的逻辑画面贴到任意尺寸的视口上：
+     cover=true  → 铺满（序幕/结局插画，边缘略裁，不留黑边）
+     cover=false → 完整显示（关卡，可能上下或左右留边，留边填暗底） */
+  fitTransform(cover) {
+    const ctx = this.ctx, dpr = this.dpr;
+    const vw = this.vw || CFG.W, vh = this.vh || CFG.H;
+    const s = cover ? Math.max(vw / CFG.W, vh / CFG.H) : Math.min(vw / CFG.W, vh / CFG.H);
+    const ox = (vw - CFG.W * s) / 2;
+    // 铺满时贴底对齐：宁可裁掉上方的天空，也不能裁掉底部字幕带
+    const oy = cover ? (vh - CFG.H * s) : (vh - CFG.H * s) / 2;
+    ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
+    return { vw, vh, s, ox, oy };
+  }
+
+  /* 复位到「设备像素」坐标系（用于铺满全窗口的底色 / 淡入淡出） */
+  deviceTransform() {
+    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    return { vw: this.vw || CFG.W, vh: this.vh || CFG.H };
   }
 
   /* ---------------- 存档（按关卡分开记） ---------------- */
@@ -772,21 +798,79 @@ class Game {
     // 暂停时画面完全静止：不再重绘，Canvas 会保留上一帧；只有 resize 等需要时才强制画一次
     if (this.state === 'pause' && !this._forceDraw) return;
 
-    if (this.state === 'outro') {
-      drawOutro(ctx, this.levelIndex, this.outroIdx, t, clamp(this.outroT / Math.max(0.1, this.introDur), 0, 1), this.outroStats());
+    // 序幕 / 结局幕是整幅插画：铺满窗口（cover），任何窗口比例都不留黑边
+    if (this.state === 'outro' || this.state === 'intro') {
+      const prog = clamp((this.state === 'outro' ? this.outroT : this.introT) / Math.max(0.1, this.introDur), 0, 1);
+      // 1) 插画：先按 cover 铺满整窗（裁切版）作底，再压暗，最后按 contain 完整画一遍
+      //    → 任意窗口比例都铺满无黑边，且 16:9 构图完整（不裁山顶/不裁字幕）
+      const drawScene = () => {
+        if (this.state === 'outro') {
+          drawOutro(ctx, this.levelIndex, this.outroIdx, t, prog, this.outroStats(), { noBand: true });
+        } else {
+          drawPrologue(ctx, this.introLevel, this.introIdx, t, prog, { noBand: true });
+        }
+      };
+      this.fitTransform(true);
+      drawScene();
+      {
+        const d = this.deviceTransform();
+        ctx.fillStyle = 'rgba(6,8,12,0.62)';
+        ctx.fillRect(0, 0, d.vw, d.vh);
+      }
+      const fit2 = this.fitTransform(false);
+      drawScene();
+      // 主舞台与两侧（或上下）延展带之间做柔和过渡，避免硬接缝
+      {
+        const d = this.deviceTransform();
+        const x0 = fit2.ox, x1 = fit2.ox + CFG.W * fit2.s;
+        const y0 = fit2.oy, y1 = fit2.oy + CFG.H * fit2.s;
+        const soft = 70;
+        if (x0 > 1) {
+          const gl = ctx.createLinearGradient(0, 0, x0, 0);
+          gl.addColorStop(0, 'rgba(6,8,12,0.55)');
+          gl.addColorStop(Math.max(0, (x0 - soft) / x0), 'rgba(6,8,12,0)');
+          gl.addColorStop(1, 'rgba(6,8,12,0)');
+          ctx.fillStyle = gl; ctx.fillRect(0, 0, x0 + soft, d.vh);
+          const gr = ctx.createLinearGradient(d.vw, 0, x1, 0);
+          gr.addColorStop(0, 'rgba(6,8,12,0.55)');
+          gr.addColorStop(Math.max(0, (d.vw - x1 - soft) / Math.max(1, d.vw - x1)), 'rgba(6,8,12,0)');
+          gr.addColorStop(1, 'rgba(6,8,12,0)');
+          ctx.fillStyle = gr; ctx.fillRect(x1 - soft, 0, d.vw - x1 + soft, d.vh);
+        }
+        if (y0 > 1) {
+          const gt = ctx.createLinearGradient(0, 0, 0, y0);
+          gt.addColorStop(0, 'rgba(6,8,12,0.5)');
+          gt.addColorStop(1, 'rgba(6,8,12,0)');
+          ctx.fillStyle = gt; ctx.fillRect(0, 0, d.vw, y0 + soft * 0.5);
+          const gb2 = ctx.createLinearGradient(0, d.vh, 0, y1);
+          gb2.addColorStop(0, 'rgba(6,8,12,0.5)');
+          gb2.addColorStop(1, 'rgba(6,8,12,0)');
+          ctx.fillStyle = gb2; ctx.fillRect(0, y1 - soft * 0.5, d.vw, d.vh - y1 + soft * 0.5);
+        }
+      }
+      // 2) 字幕带 + 进度条：跟着 16:9 画面走（contain），永不裁字
+      this.fitTransform(false);
+      if (this.state === 'outro') drawOutroBand(ctx, this.levelIndex, this.outroIdx, prog, this.outroStats());
+      else drawIntroBand(ctx, this.introLevel, this.introIdx, prog);
+      // 4) 转场黑幕铺满整窗
       if (this.fadeT > 0) {
+        const d = this.deviceTransform();
         ctx.fillStyle = `rgba(6,8,12,${Math.min(1, this.fadeT / 0.45)})`;
-        ctx.fillRect(0, 0, CFG.W, CFG.H);
+        ctx.fillRect(0, 0, d.vw, d.vh);
       }
       return;
     }
-    if (this.state === 'intro') {
-      drawPrologue(ctx, this.introLevel, this.introIdx, t, clamp(this.introT / this.introDur, 0, 1));
-      if (this.fadeT > 0) {
-        ctx.fillStyle = `rgba(6,8,12,${Math.min(1, this.fadeT / 0.45)})`;
-        ctx.fillRect(0, 0, CFG.W, CFG.H);
-      }
-      return;
+
+    // 关卡画面：完整显示（contain），多出来的边填暗底
+    const fit = this.fitTransform(false);
+    if (fit.ox > 0.5 || fit.oy > 0.5) {
+      const d = this.deviceTransform();
+      const g2 = ctx.createLinearGradient(0, 0, 0, d.vh);
+      g2.addColorStop(0, '#0a1220');
+      g2.addColorStop(1, '#04070c');
+      ctx.fillStyle = g2;
+      ctx.fillRect(0, 0, d.vw, d.vh);
+      this.fitTransform(false);
     }
 
     ctx.fillStyle = '#58A9DC';

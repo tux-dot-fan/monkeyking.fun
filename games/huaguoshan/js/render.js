@@ -167,7 +167,7 @@ function sceneOf(themeName, scene) {
 }
 
 /* ---------- 序幕 ---------- */
-export function drawPrologue(ctx, levelIdx, panelIdx, t, prog = 0) {
+export function drawPrologue(ctx, levelIdx, panelIdx, t, prog = 0, opts = {}) {
   const panels = INTROS[levelIdx] || [];
   const panel = panels[Math.min(panelIdx, panels.length - 1)];
   if (!panel) return;
@@ -187,11 +187,18 @@ export function drawPrologue(ctx, levelIdx, panelIdx, t, prog = 0) {
     ctx.restore();
     prologueAtmosphere(ctx, mood, t);
   }
-  drawStoryBand(ctx, panel, panelIdx, panels.length, prog);
+  if (!opts.noBand) drawStoryBand(ctx, panel, panelIdx, panels.length, prog);
+}
+
+/* 字幕带单独绘制（全屏自适应时，插画铺满窗口、字幕带按 16:9 居中不裁字） */
+export function drawIntroBand(ctx, levelIdx, panelIdx, prog = 0) {
+  const panels = INTROS[levelIdx] || [];
+  const panel = panels[Math.min(panelIdx, panels.length - 1)];
+  if (panel) drawStoryBand(ctx, panel, panelIdx, panels.length, prog);
 }
 
 /* ---------- 结局幕（通关后，和序幕同一套表现） ---------- */
-export function drawOutro(ctx, levelIdx, idx, t, prog = 0, stats = null) {
+export function drawOutro(ctx, levelIdx, idx, t, prog = 0, stats = null, opts = {}) {
   const panels = OUTROS[levelIdx] || [];
   if (!panels.length) return;
   const panel = panels[Math.min(idx, panels.length - 1)];
@@ -210,5 +217,11 @@ export function drawOutro(ctx, levelIdx, idx, t, prog = 0, stats = null) {
     ctx.restore();
     prologueAtmosphere(ctx, mood, t);
   }
-  drawStoryBand(ctx, panel, idx, panels.length, prog, { stats });
+  if (!opts.noBand) drawStoryBand(ctx, panel, idx, panels.length, prog, { stats });
+}
+
+export function drawOutroBand(ctx, levelIdx, idx, prog = 0, stats = null) {
+  const panels = OUTROS[levelIdx] || [];
+  const panel = panels[Math.min(idx, panels.length - 1)];
+  if (panel) drawStoryBand(ctx, panel, idx, panels.length, prog, { stats });
 }

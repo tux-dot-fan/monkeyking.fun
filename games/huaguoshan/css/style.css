@@ -20,35 +20,42 @@ body {
 }
 
 #app {
+  position: relative;
   width: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 0;
 }
 
 #stage {
   --u: 1px;
   position: relative;
-  width: min(96vw, calc((100vh - 64px) * 16 / 9), 1280px);
-  aspect-ratio: 16 / 9;
-  border-radius: 16px;
+  /* 铺满整个窗口（窗口多大就多大，全屏时等于整块屏幕） */
+  width: 100vw;
+  height: 100vh;
+  border-radius: 0;
   overflow: hidden;
-  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 213, 74, 0.18);
   touch-action: none;
   container-type: inline-size;
 }
-/* 全屏时铺满：宽度按视口算，高度锁 16:9 */
 :fullscreen #stage, :-webkit-full-screen #stage { border-radius: 0; box-shadow: none; }
 
 #game { width: 100%; height: 100%; display: block; }
 
 .tips {
+  position: absolute;
+  left: 0; right: 0; bottom: 5px;
+  z-index: 30;
+  pointer-events: none;
   font-size: 12px;
-  color: #7d8b9c;
+  color: #9fb0c4;
   letter-spacing: 0.4px;
   text-align: center;
   padding: 0 10px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85), 0 0 10px rgba(0, 0, 0, 0.6);
+  opacity: 0.8;
 }
 .hidden { display: none !important; }
 
@@ -375,7 +382,6 @@ kbd {
 }
 @media (max-height: 540px) {
   .tips { display: none; }
-  #stage { width: min(98vw, calc(100vh * 16 / 9)); }
 }
 
 /* ---------- 目录选关 ---------- */
