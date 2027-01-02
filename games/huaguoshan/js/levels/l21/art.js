@@ -8,6 +8,7 @@ import * as E from '../../art/entities.js';
 import { W, H, TAU, FONT, INK, rr, sparkle, sph, oCircle, oRR } from '../../art/core.js';
 import { drawMonkeyBody, pose } from '../../art/monkey.js';
 import { drawHeroBody } from '../../art/heroes.js';
+import { getLang } from '../../i18n.js';
 
 /* ---------------- 背景：黄浊弱水 + 沙洲 ---------------- */
 function drawLiushaBg(ctx, t, camX) {
@@ -297,6 +298,52 @@ function drawMuzha(ctx, x, y, t, s = 2.4) {
   ctx.restore();
 }
 
+/* 名牌 / 气泡 */
+function namePlate21(ctx, x, y, zh, en, fs) {
+  const size = fs || 13;
+  const txt = getLang() === 'zh' ? zh : en;
+  ctx.save();
+  ctx.font = `700 ${size}px ${FONT}`;
+  const w = Math.max(52, ctx.measureText(txt).width + 22);
+  ctx.translate(x, y);
+  oRR(ctx, -w / 2, -12.5, w, 25, 5, 'rgba(26,20,14,0.86)', '#E8C45A', 1.5);
+  ctx.fillStyle = '#FFE9A8';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(txt, 0, 0);
+  ctx.restore();
+}
+function bubble21(ctx, x, y, lines2, tailX) {
+  ctx.save();
+  ctx.font = `700 13px ${FONT}`;
+  let w = 0;
+  for (const l of lines2) w = Math.max(w, ctx.measureText(l).width);
+  w += 26;
+  const h = lines2.length * 18 + 18;
+  ctx.translate(x, y);
+  ctx.beginPath();
+  ctx.moveTo(-w / 2 + 10, -h / 2);
+  ctx.lineTo(w / 2 - 10, -h / 2);
+  ctx.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + 10);
+  ctx.lineTo(w / 2, h / 2 - 10);
+  ctx.quadraticCurveTo(w / 2, h / 2, w / 2 - 10, h / 2);
+  ctx.lineTo(-w / 2 + 10, h / 2);
+  ctx.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - 10);
+  ctx.lineTo(-w / 2, -h / 2 + 10);
+  ctx.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + 10, -h / 2);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(255,251,240,0.96)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(130,90,40,0.78)'; ctx.lineWidth = 2; ctx.stroke();
+  const tx = (tailX === undefined ? 0 : tailX) - x;
+  ctx.beginPath();
+  ctx.moveTo(tx - 9, h / 2 - 1); ctx.lineTo(tx + 5, h / 2 + 22); ctx.lineTo(tx + 13, h / 2 - 1);
+  ctx.closePath(); ctx.fillStyle = 'rgba(255,251,240,0.94)'; ctx.fill();
+  ctx.fillStyle = '#5A2E10';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  lines2.forEach((l, i) => ctx.fillText(l, 0, -h / 2 + 15 + i * 18));
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+}
+
 /* ---------------- 序幕：八百流沙界 · 河中妖怪 ---------------- */
 function sceneRiver(ctx, t, prog) {
   // 浊黄河天（上暗下亮）
@@ -369,8 +416,65 @@ function sceneRiver(ctx, t, prog) {
   drawMonkeyBody(ctx, pm, t);
   ctx.restore();
 
+  // 八戒（岸上，惊看；已是徒弟）
+  ctx.save();
+  ctx.translate(206, 456);
+  ctx.scale(2.2, 2.2);
+  const pb2 = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
+  pb2.hero = { body: 'bajie' }; pb2.blink = 0;
+  drawHeroBody(ctx, pb2, t);
+  ctx.restore();
+
+  // 名牌
+  namePlate21(ctx, 120, 300, '唐僧', 'TANG MONK', 13);
+  namePlate21(ctx, 206, 320, '猪八戒', 'BAJIE', 13);
+  namePlate21(ctx, 288, 300, '孙悟空', 'SUN WUKONG', 13);
+  bubble21(ctx, 292, 222, getLang() === 'zh' ? ['妖怪！看棒！'] : 'Demon — take that!', 288);
+
+  // 「八百流沙界 · 三千弱水深」题板（右上）
+  ctx.save();
+  ctx.translate(830, 252);
+  oRR(ctx, -132, -22, 264, 44, 6, 'rgba(20,16,10,0.86)', '#E8C45A', 2);
+  ctx.fillStyle = '#FFE9A8';
+  ctx.font = `700 16px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if (getLang() === 'zh') {
+    ctx.fillText('八百流沙界 · 三千弱水深', 0, -8);
+    ctx.fillStyle = '#E8D8A8';
+    ctx.font = `600 13px ${FONT}`;
+    ctx.fillText('鹅毛飘不起 · 芦花定底沉', 0, 12);
+  } else {
+    ctx.fillText('800 li of shifting sand,', 0, -8);
+    ctx.fillStyle = '#E8D8A8';
+    ctx.font = `600 13px ${FONT}`;
+    ctx.fillText('a feather sinks, a reed goes down', 0, 12);
+  }
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  // 沉下去的鹅毛与芦花（说明弱水）
+  for (let i = 0; i < 2; i++) {
+    const sink = (t * 0.35 + i * 0.5) % 1;
+    ctx.save();
+    ctx.globalAlpha = 1 - sink * 0.8;
+    ctx.translate(392 + i * 44, 316 + sink * 96);
+    ctx.rotate(0.5 + i * 0.6 + sink * 1.6);
+    if (i === 0) {
+      ctx.fillStyle = 'rgba(252,248,236,0.92)';
+      ctx.beginPath(); ctx.ellipse(0, 0, 9, 3.4, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(140,124,96,0.8)'; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(11, 0); ctx.stroke();
+    } else {
+      ctx.fillStyle = 'rgba(206,182,132,0.9)';
+      ctx.beginPath(); ctx.ellipse(0, 0, 11, 4, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(120,100,60,0.85)'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(12, 0); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  namePlate21(ctx, 396, 352, '鹅毛沉底', 'FEATHER SINKS', 12);
+
   // ── 河中妖怪（右，破水而出）
-  const vx = 620, vy = 330;          // 水面处
+  const vx = 640, vy = 380;          // 水面处
   // 漩涡
   ctx.save();
   for (let k = 0; k < 5; k++) {
@@ -404,7 +508,9 @@ function sceneRiver(ctx, t, prog) {
   }
 
   // 妖怪本体（比原来大、带手臂与宝杖、獠牙）
-  drawRiverDemon(ctx, vx, vy - 4, t, 3.0, true);
+  drawRiverDemon(ctx, vx, vy, t, 2.2, true);
+  namePlate21(ctx, 520, 322, '流沙河妖怪 · 项挂九骷髅', 'NINE SKULLS ROUND HIS NECK', 13);
+  bubble21(ctx, 836, 318, getLang() === 'zh' ? ['过河的，留下做下酒菜！'] : 'Crossing my river? You are my supper!', 720);
 
   // 被吃取经人的头骨（半沉水面，明确只有三个）
   for (const [sx, sy, r] of [[420, 356, 9], [452, 372, 8], [396, 380, 7]]) {
@@ -528,9 +634,9 @@ function sceneShou(ctx, t, prog) {
 
   // ── 九骷髅法船（漂浮在碧水上，船中红葫芦，佛光）
   ctx.save();
-  const bx = 706, by = wtop + 92 + Math.sin(t * 1.5) * 6;
+  const bx = 644, by = wtop + 104 + Math.sin(t * 1.5) * 6;
   ctx.translate(bx, by);
-  ctx.scale(1.34, 1.34);
+  ctx.scale(1.15, 1.15);
   ctx.rotate(Math.sin(t * 1.2) * 0.03);
   // 船身倒影
   ctx.fillStyle = 'rgba(10,40,54,0.35)';
@@ -571,9 +677,35 @@ function sceneShou(ctx, t, prog) {
   ctx.fillRect(-3, -66, 6, 6);
   ctx.restore();
 
-  // ── 观音（云端，最高处）+ 木吒
-  drawGuanyinCloud(ctx, 744, 236, t, 2.6);
-  drawMuzha(ctx, 856, 292, t, 2.2);
+  // ── 观音（云端）+ 木叉（惠岸行者，捧红葫芦）
+  drawGuanyinCloud(ctx, 856, 430, t, 1.4);
+  drawMuzha(ctx, 962, 462, t, 1.3);
+  namePlate21(ctx, 856, 356, '观音菩萨', 'GUANYIN', 13);
+  namePlate21(ctx, 962, 404, '木叉 · 惠岸行者', 'MUCHA', 13);
+  bubble21(ctx, 660, 268, getLang() === 'zh'
+    ? ['我师父早已替你受戒，', '教你在流沙河等取经人。']
+    : ['My master gave you precepts —', 'wait here for the pilgrim.'], 830);
+
+  // 名牌
+  namePlate21(ctx, 84, 344, '唐僧', 'TANG MONK', 13);
+  namePlate21(ctx, 196, 350, '猪八戒', 'BAJIE', 13);
+  namePlate21(ctx, 310, 344, '孙悟空', 'SUN WUKONG', 13);
+  namePlate21(ctx, 470, 372, '妖怪 → 沙悟净', 'DEMON → WUJING', 13);
+  bubble21(ctx, 400, 300, getLang() === 'zh' ? ['弟子愿皈依！'] : 'I take refuge!', 456);
+  // 法名牌（落发剃度）
+  ctx.save();
+  ctx.translate(212, 306);
+  oRR(ctx, -78, -16, 156, 32, 5, 'rgba(255,248,226,0.95)', '#B8742E', 2.2);
+  ctx.fillStyle = '#8A2A12';
+  ctx.font = `700 15px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh' ? '落发剃度 · 法名沙悟净' : 'SHORN — NAMED WUJING', 0, 1);
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  // 法船说明牌（九骷髅 + 红葫芦）
+  bubble21(ctx, 604, 306, getLang() === 'zh'
+    ? ['九个骷髅结筏，', '红葫芦放当中 → 法船']
+    : ['Nine skulls lashed into a raft,', 'the red gourd in the midst: a dharma boat'], 640);
 
   ctx.restore();
 
