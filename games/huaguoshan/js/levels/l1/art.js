@@ -914,129 +914,310 @@ function drawSplitScene(ctx, t, prog) {
 }
 
 function drawFourLandsScene(ctx, t, prog) {
-  // 海天
-  const hz = 300;
-  const sky = ctx.createLinearGradient(0, 0, 0, hz);
-  sky.addColorStop(0, '#1E3C6A');
-  sky.addColorStop(0.45, '#4E86B4');
-  sky.addColorStop(1, '#F0D9A6');
+  const HZ = 300;          // 海平线
+  const CX = 512;          // 须弥山（世界中心）
+
+  /* ---- 天 ---- */
+  const sky = ctx.createLinearGradient(0, 0, 0, HZ + 20);
+  sky.addColorStop(0, '#0B1636');
+  sky.addColorStop(0.42, '#1E3F72');
+  sky.addColorStop(0.78, '#6C8FB4');
+  sky.addColorStop(1, '#FFE2B0');
   ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, W, hz);
-  // 星子退场、日头升起
-  for (let i = 0; i < 50; i++) {
-    const sd = hash(i, 31);
-    ctx.fillStyle = `rgba(230,240,255,${0.2 * (1 - prog)})`;
+  ctx.fillRect(0, 0, W, HZ + 20);
+
+  // 星（上半，越近地平越淡）
+  for (let i = 0; i < 90; i++) {
+    const x = hash(i, 41) * W;
+    const y = hash(i, 47) * (HZ - 40);
+    const fade = 1 - y / (HZ - 30);
+    const tw = 0.45 + 0.55 * Math.abs(Math.sin(t * (0.8 + (i % 5) * 0.3) + i));
+    ctx.fillStyle = `rgba(226,240,255,${((0.25 + hash(i, 53) * 0.6) * tw * fade).toFixed(3)})`;
+    ctx.beginPath(); ctx.arc(x, y, 0.8 + hash(i, 59) * 1.5, 0, TAU); ctx.fill();
+  }
+
+  // 日（右上）与月（左上）——"日月星辰各归其位"
+  const sx = 838, sy = 96;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const sgl = ctx.createRadialGradient(sx, sy, 6, sx, sy, 170);
+  sgl.addColorStop(0, 'rgba(255,246,206,0.92)');
+  sgl.addColorStop(0.24, 'rgba(255,208,120,0.42)');
+  sgl.addColorStop(1, 'rgba(255,200,110,0)');
+  ctx.fillStyle = sgl;
+  ctx.beginPath(); ctx.arc(sx, sy, 170, 0, TAU); ctx.fill();
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(sx, sy, 30, 0, TAU);
+  ctx.fillStyle = '#FFF6D8'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,236,170,0.8)'; ctx.lineWidth = 2; ctx.stroke();
+  // 光芒（12 道，缓转）
+  ctx.save();
+  ctx.translate(sx, sy);
+  ctx.rotate(t * 0.14);
+  for (let i = 0; i < 12; i++) {
+    ctx.rotate(TAU / 12);
+    ctx.fillStyle = 'rgba(255,238,178,0.42)';
     ctx.beginPath();
-    ctx.arc(hash(i, 13) * W, hash(i, 29) * (hz - 90), 0.8 + sd * 1.4, 0, TAU);
-    ctx.fill();
+    ctx.moveTo(34, -4); ctx.lineTo(56 + (i % 3) * 8, 0); ctx.lineTo(34, 4);
+    ctx.closePath(); ctx.fill();
   }
-  const sg = ctx.createRadialGradient(792, 132, 4, 792, 132, 160);
-  sg.addColorStop(0, 'rgba(255,246,206,0.95)');
-  sg.addColorStop(0.4, 'rgba(255,206,130,0.35)');
-  sg.addColorStop(1, 'rgba(255,206,130,0)');
-  ctx.fillStyle = sg;
-  ctx.beginPath();
-  ctx.arc(792, 132, 160, 0, TAU);
-  ctx.fill();
-  oCircle(ctx, 792, 132, 24, '#FFF6DC', null);
-  // 云
-  for (let i = 0; i < 6; i++) {
-    const cx = ((i * 220 + t * 7) % (W + 300)) - 150;
-    drawCloud(ctx, cx, 96 + (i % 3) * 44, 0.75 + (i % 2) * 0.4, 0.6);
+  ctx.restore();
+
+  const mx = 182, my = 86;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const mgl = ctx.createRadialGradient(mx, my, 4, mx, my, 120);
+  mgl.addColorStop(0, 'rgba(214,232,255,0.5)');
+  mgl.addColorStop(1, 'rgba(200,224,255,0)');
+  ctx.fillStyle = mgl;
+  ctx.beginPath(); ctx.arc(mx, my, 120, 0, TAU); ctx.fill();
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(mx, my, 26, 0, TAU);
+  ctx.fillStyle = '#E6EEFF'; ctx.fill();
+  ctx.beginPath(); ctx.arc(mx - 10 + Math.sin(t * 0.4) * 2, my - 6, 22, 0, TAU);
+  ctx.fillStyle = '#17305A'; ctx.fill();
+
+  // 云（低空，暖边）
+  for (let i = 0; i < 7; i++) {
+    const cx2 = ((i * 208 + t * 6) % (W + 320)) - 160;
+    drawCloud(ctx, cx2, 168 + (i % 4) * 30, i % 2 ? 0.62 : 0.94, i % 3 ? 0.55 : 0.8);
   }
-  // 四海
-  const wg = ctx.createLinearGradient(0, hz, 0, H);
-  wg.addColorStop(0, '#3E9FBF');
-  wg.addColorStop(0.5, '#1C6A93');
-  wg.addColorStop(1, '#082E4A');
+
+  /* ---- 海 ---- */
+  const wg = ctx.createLinearGradient(0, HZ, 0, H);
+  wg.addColorStop(0, '#8FBFD0');
+  wg.addColorStop(0.16, '#3B84A8');
+  wg.addColorStop(0.55, '#1B5A82');
+  wg.addColorStop(1, '#0A2C46');
   ctx.fillStyle = wg;
-  ctx.fillRect(0, hz, W, H - hz);
-  for (let k = 0; k < 5; k++) {
-    ctx.strokeStyle = `rgba(200,240,255,${0.14 - k * 0.02})`;
-    ctx.lineWidth = 2;
+  ctx.fillRect(0, HZ, W, H - HZ);
+  // 波纹（越近越粗）
+  for (let k = 0; k < 9; k++) {
+    const y0 = HZ + 8 + k * k * 3.4 + k * 8;
+    ctx.strokeStyle = `rgba(206,242,255,${(0.30 - k * 0.024).toFixed(3)})`;
+    ctx.lineWidth = 1.4 + k * 0.24;
     ctx.beginPath();
-    for (let x = 0; x <= W; x += 18) {
-      const y = hz + 16 + k * 26 + Math.sin((x + t * 40) * 0.02 + k) * 4;
+    for (let x = 0; x <= W; x += 14) {
+      const y = y0 + Math.sin((x + t * (26 + k * 9)) * 0.016 + k) * (2.4 + k * 1.0);
       if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
     ctx.stroke();
   }
 
-  // 四块大陆
-  const zh = getLang() === 'zh';
-  const lands = [
-    { x: 152, y: 300, s: 0.76, hot: false, col: '#C9B98A', colD: '#8E7A4E', label: zh ? '南赡部洲' : 'Southern' },
-    { x: 372, y: 294, s: 0.82, hot: false, col: '#8FB36A', colD: '#5E8A4B', label: zh ? '西牛贺洲' : 'Western' },
-    { x: 636, y: 292, s: 1.04, hot: true, col: '#A8CE6E', colD: '#4F8C42', label: zh ? '东胜神洲' : 'Eastern' },
-    { x: 880, y: 300, s: 0.74, hot: false, col: '#CFE2EE', colD: '#8FAFC4', label: zh ? '北俱芦洲' : 'Northern' },
-  ];
-  for (let i = 0; i < lands.length; i++) {
-    const L = lands[i];
-    const bob = Math.sin(t * 1.1 + i) * 3;
+  /* ---- 须弥山（世界中心，金色阶梯山 + 光环 + 四海环） ---- */
+  // 四海涟漪（一圈圈同心）
+  for (let i = 0; i < 3; i++) {
+    const ph = (t * 0.28 + i * 0.33) % 1;
     ctx.save();
-    ctx.translate(L.x, L.y + bob);
-    ctx.scale(L.s, L.s);
-    if (L.hot) {
-      // 东胜神洲：金色光环
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      const rg = ctx.createRadialGradient(0, -6, 8, 0, -6, 190);
-      rg.addColorStop(0, `rgba(255,232,150,${0.34 + Math.sin(t * 2) * 0.08})`);
-      rg.addColorStop(1, 'rgba(255,232,150,0)');
-      ctx.fillStyle = rg;
-      ctx.beginPath();
-      ctx.arc(0, -6, 190, 0, TAU);
-      ctx.fill();
-      ctx.restore();
-    }
-    // 岛身
+    ctx.globalAlpha = (1 - ph) * 0.42;
+    ctx.strokeStyle = 'rgba(210,244,255,0.95)';
+    ctx.lineWidth = 2.6 - ph;
     ctx.beginPath();
-    ctx.moveTo(-128, 20);
-    ctx.quadraticCurveTo(-96, -10, -40, -26);
-    ctx.quadraticCurveTo(0, -52, 52, -30);
-    ctx.quadraticCurveTo(108, -14, 132, 20);
-    ctx.closePath();
-    ctx.fillStyle = L.colD;
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(-116, 12);
-    ctx.quadraticCurveTo(-86, -14, -34, -26);
-    ctx.quadraticCurveTo(2, -44, 48, -26);
-    ctx.quadraticCurveTo(98, -12, 118, 12);
-    ctx.closePath();
-    ctx.fillStyle = L.col;
-    ctx.fill();
-    // 岛上山峰
-    ctx.fillStyle = L.hot ? '#3F7B4E' : 'rgba(60,80,70,0.7)';
-    for (const [mx, mh] of [[-58, 40], [-14, 62], [38, 46], [78, 30]]) {
-      ctx.beginPath();
-      ctx.moveTo(mx - 26, -6);
-      ctx.lineTo(mx, -6 - mh);
-      ctx.lineTo(mx + 26, -6);
-      ctx.closePath();
-      ctx.fill();
-    }
-    // 海浪底
-    ctx.strokeStyle = 'rgba(220,248,255,0.5)';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(-132, 22);
-    ctx.quadraticCurveTo(-60, 36, 0, 22);
-    ctx.quadraticCurveTo(70, 34, 136, 22);
+    ctx.ellipse(CX, HZ + 66, 90 + ph * 300, 22 + ph * 66, 0, 0, TAU);
     ctx.stroke();
     ctx.restore();
-    // 名牌（固定字号，小岛也看得清）
-    ctx.save();
-    ctx.font = `800 ${L.hot ? 28 : 20}px ${FONT}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineWidth = 6;
-    ctx.strokeStyle = 'rgba(12,24,38,0.78)';
-    ctx.strokeText(L.label, L.x, L.y + bob - 114 * L.s);
-    ctx.fillStyle = L.hot ? '#FFE9A8' : 'rgba(236,246,255,0.92)';
-    ctx.fillText(L.label, L.x, L.y + bob - 114 * L.s);
-    ctx.restore();
   }
+  // 须弥山体
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(CX - 74, HZ + 56);
+  ctx.quadraticCurveTo(CX - 46, HZ + 20, CX - 40, HZ - 20);
+  ctx.lineTo(CX - 26, HZ - 96);
+  ctx.quadraticCurveTo(CX - 12, HZ - 140, CX, HZ - 156);
+  ctx.quadraticCurveTo(CX + 12, HZ - 140, CX + 26, HZ - 96);
+  ctx.lineTo(CX + 40, HZ - 20);
+  ctx.quadraticCurveTo(CX + 46, HZ + 20, CX + 74, HZ + 56);
+  ctx.quadraticCurveTo(CX, HZ + 84, CX - 74, HZ + 56);
+  ctx.closePath();
+  const mg = ctx.createLinearGradient(CX - 60, HZ - 150, CX + 70, HZ + 70);
+  mg.addColorStop(0, '#F6E4B4'); mg.addColorStop(0.45, '#D4AE68'); mg.addColorStop(1, '#8A6A3A');
+  ctx.fillStyle = mg; ctx.fill();
+  ctx.strokeStyle = 'rgba(60,40,18,0.65)'; ctx.lineWidth = 2; ctx.stroke();
+  // 阶梯层线 + 受光面
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(CX - 74, HZ + 56); ctx.quadraticCurveTo(CX - 46, HZ + 20, CX - 40, HZ - 20);
+  ctx.lineTo(CX - 26, HZ - 96); ctx.quadraticCurveTo(CX - 12, HZ - 140, CX, HZ - 156);
+  ctx.quadraticCurveTo(CX + 12, HZ - 140, CX + 26, HZ - 96); ctx.lineTo(CX + 40, HZ - 20);
+  ctx.quadraticCurveTo(CX + 46, HZ + 20, CX + 74, HZ + 56);
+  ctx.quadraticCurveTo(CX, HZ + 84, CX - 74, HZ + 56);
+  ctx.closePath(); ctx.clip();
+  ctx.strokeStyle = 'rgba(90,64,30,0.35)'; ctx.lineWidth = 1.6;
+  for (let i = 0; i < 6; i++) {
+    const yy = HZ + 44 - i * 34;
+    ctx.beginPath(); ctx.moveTo(CX - 80, yy); ctx.quadraticCurveTo(CX, yy - 16, CX + 80, yy); ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(255,244,200,0.26)';
+  ctx.beginPath(); ctx.moveTo(CX, HZ - 156); ctx.lineTo(CX - 30, HZ + 60); ctx.lineTo(CX, HZ + 78); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  // 山顶天宫（很小，暗示忉利天）
+  ctx.fillStyle = '#8A5A34';
+  ctx.fillRect(CX - 9, HZ - 172, 18, 14);
+  ctx.beginPath();
+  ctx.moveTo(CX - 16, HZ - 172); ctx.quadraticCurveTo(CX, HZ - 190, CX + 16, HZ - 172); ctx.closePath();
+  ctx.fillStyle = '#D94E3A'; ctx.fill();
+  // 顶光
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const tg = ctx.createRadialGradient(CX, HZ - 178, 2, CX, HZ - 178, 96);
+  tg.addColorStop(0, `rgba(255,246,204,${(0.5 + Math.sin(t * 1.6) * 0.1).toFixed(3)})`);
+  tg.addColorStop(1, 'rgba(255,240,180,0)');
+  ctx.fillStyle = tg; ctx.beginPath(); ctx.arc(CX, HZ - 178, 96, 0, TAU); ctx.fill();
+  ctx.restore();
+  ctx.restore();
+  // 名称牌
+  landLabel(ctx, CX, HZ + 96, '须弥山', '#F2E2B8', 0.72);
+
+  /* ---- 四大部洲（方位：东右 / 西左 / 南前下 / 北后上） ---- */
+  const land = (cx2, cy2, w, pal, tier, seed) => {
+    const relY = (cy2 - HZ) / (H - HZ);
+    const sc = 0.66 + relY * 0.6;
+    // 岛在水中的倒影/暗影
+    ctx.save();
+    ctx.globalAlpha = 0.3 * sc;
+    ctx.fillStyle = '#04203A';
+    ctx.beginPath(); ctx.ellipse(cx2, cy2 + 16 * sc, w * 1.04, 22 * sc, 0, 0, TAU); ctx.fill();
+    ctx.restore();
+    // 底座（上亮下暗）
+    ctx.beginPath(); ctx.ellipse(cx2, cy2 + 12 * sc, w, 26 * sc, 0, 0, TAU);
+    ctx.fillStyle = pal.rim; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx2, cy2, w, 24 * sc, 0, 0, TAU);
+    const bg2 = ctx.createLinearGradient(cx2 - w, cy2 - 24 * sc, cx2 + w, cy2 + 24 * sc);
+    bg2.addColorStop(0, pal.top); bg2.addColorStop(1, pal.bot);
+    ctx.fillStyle = bg2; ctx.fill();
+    ctx.strokeStyle = pal.line; ctx.lineWidth = 1.8; ctx.stroke();
+    // 山（多峰，右侧受光）
+    const peaks = tier;
+    for (let i = 0; i < peaks.length; i++) {
+      const [ox, hw, ph] = peaks[i];
+      const bx = cx2 + ox * sc;
+      const by = cy2 - 4 * sc;
+      ctx.beginPath();
+      ctx.moveTo(bx - hw * sc, by);
+      ctx.quadraticCurveTo(bx - hw * 0.4 * sc, by - ph * 0.6 * sc, bx, by - ph * sc);
+      ctx.quadraticCurveTo(bx + hw * 0.4 * sc, by - ph * 0.6 * sc, bx + hw * sc, by);
+      ctx.closePath();
+      const pg2 = ctx.createLinearGradient(bx - hw * sc, by - ph * sc, bx + hw * sc, by);
+      pg2.addColorStop(0, pal.mtnLit); pg2.addColorStop(1, pal.mtn);
+      ctx.fillStyle = pg2; ctx.fill();
+      ctx.strokeStyle = pal.line; ctx.lineWidth = 1.5; ctx.stroke();
+      // 雪顶 / 高光
+      if (pal.snow) {
+        ctx.beginPath();
+        ctx.moveTo(bx + hw * sc, by);
+        ctx.quadraticCurveTo(bx + hw * 0.4 * sc, by - ph * 0.6 * sc, bx, by - ph * sc);
+        ctx.quadraticCurveTo(bx + hw * 0.2 * sc, by - ph * 0.72 * sc, bx + hw * 0.62 * sc, by - ph * 0.26 * sc);
+        ctx.quadraticCurveTo(bx + hw * 0.8 * sc, by - ph * 0.1 * sc, bx + hw * sc, by);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fill();
+      }
+    }
+    // 岛上小树（东/西）
+    if (pal.trees) {
+      for (let i = 0; i < 5; i++) {
+        const tx2 = cx2 + (-w * 0.7 + i * w * 0.34 + Math.sin(seed + i) * 6) * sc;
+        const ty2 = cy2 + (6 + (i % 2) * 6) * sc;
+        ctx.fillStyle = pal.tree; 
+        ctx.beginPath(); ctx.arc(tx2, ty2 - 8 * sc, 6 * sc, 0, TAU); ctx.fill();
+        ctx.strokeStyle = 'rgba(20,60,34,0.5)'; ctx.lineWidth = 1.2; ctx.stroke();
+      }
+    }
+    return sc;
+  };
+  const P_DONG = { top: '#8FD46A', bot: '#3E8C4A', rim: '#265F3A', line: 'rgba(20,58,34,0.75)',
+    mtn: '#3E8C52', mtnLit: '#8FD07A', trees: true, tree: '#3E9A5F' };
+  const P_NAN  = { top: '#D8B87A', bot: '#96683C', rim: '#5C3E22', line: 'rgba(50,30,14,0.75)',
+    mtn: '#8A6A3E', mtnLit: '#D8B478' };
+  const P_XI   = { top: '#CFC77A', bot: '#6E8A4A', rim: '#3E5230', line: 'rgba(38,54,26,0.75)',
+    mtn: '#5E7C46', mtnLit: '#C2C878', trees: true, tree: '#7A9A4E' };
+  const P_BEI  = { top: '#E4F4FF', bot: '#A8C8E0', rim: '#6A8EA8', line: 'rgba(60,90,116,0.75)',
+    mtn: '#7F9EB8', mtnLit: '#DCEFFF', snow: true };
+
+  // 东胜神洲（右，焦点：最大、最亮）
+  const dong = { x: 792, y: 392, w: 118 };
+  land(dong.x, dong.y, dong.w, P_DONG, [[-58, 30, 54], [-16, 34, 84], [30, 30, 62], [66, 20, 40]], 1);
+  // 焦点辉光（花果山仙石）
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const fgl = ctx.createRadialGradient(dong.x - 12, dong.y - 84, 4, dong.x - 12, dong.y - 84, 92);
+  fgl.addColorStop(0, `rgba(255,248,200,${(0.55 + Math.sin(t * 1.8) * 0.12).toFixed(3)})`);
+  fgl.addColorStop(1, 'rgba(255,240,170,0)');
+  ctx.fillStyle = fgl;
+  ctx.beginPath(); ctx.arc(dong.x - 12, dong.y - 84, 92, 0, TAU); ctx.fill();
+  // 仙石本体（小）
+  ctx.restore();
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(dong.x - 20, dong.y - 50); ctx.lineTo(dong.x - 16, dong.y - 72);
+  ctx.lineTo(dong.x - 6, dong.y - 82); ctx.lineTo(dong.x + 6, dong.y - 76);
+  ctx.lineTo(dong.x + 10, dong.y - 56); ctx.lineTo(dong.x + 2, dong.y - 46);
+  ctx.closePath();
+  ctx.fillStyle = '#FFF3C8'; ctx.fill();
+  ctx.strokeStyle = 'rgba(120,90,30,0.7)'; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.restore();
+
+  // 西牛贺洲（左）
+  land(250, 380, 106, P_XI, [[-52, 26, 62], [-12, 30, 78], [34, 26, 52]], 2);
+  // 南赡部洲（前下）
+  land(376, 434, 126, P_NAN, [[-58, 30, 60], [-14, 34, 86], [38, 28, 54], [70, 20, 32]], 3);
+  // 北俱芦洲（后上，雪）
+  land(660, 326, 78, P_BEI, [[-34, 18, 40], [-6, 22, 58], [28, 18, 38]], 4);
+
+  // 名号牌
+  landLabel(ctx, dong.x, dong.y - 86, '东胜神洲', '#FFE79A', 1.0);
+  landLabel(ctx, 250, 380 - 82, '西牛贺洲', '#F6EEDC', 0.88);
+  landLabel(ctx, 340, 322, '南赡部洲', '#F8EBD0', 0.92);
+  landLabel(ctx, 660, 326 + 36, '北俱芦洲', '#E4F2FF', 0.82);
+
+  /* ---- 左下角罗盘（东南西北） ---- */
+  ctx.save();
+  ctx.translate(96, 322);
+  ctx.globalAlpha = 0.85;
+  ctx.beginPath(); ctx.arc(0, 0, 30, 0, TAU);
+  ctx.fillStyle = 'rgba(10,26,40,0.42)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(226,240,255,0.5)'; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(5, 0); ctx.lineTo(0, 22); ctx.lineTo(-5, 0);
+  ctx.closePath(); ctx.fillStyle = 'rgba(255,232,150,0.85)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(226,240,255,0.4)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(20, 0); ctx.stroke();
+  ctx.font = `700 12px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(240,248,255,0.9)';
+  ctx.fillText('北', 0, -22);
+  ctx.fillText('南', 0, 24);
+  ctx.fillStyle = 'rgba(255,232,150,0.95)';
+  ctx.fillText('东', 24, 0);
+  ctx.fillText('西', -24, 0);
+  ctx.restore();
+
+  // 花瓣/光点
+  scenePetals(ctx, t, 12, '#FFE8C8');
+}
+
+/* 名称牌：深色透明底 + 细描边文字（避免重描边锯齿） */
+function landLabel(ctx, x, y, txt, col, sc) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(sc, sc);
+  ctx.font = `700 19px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const w = ctx.measureText(txt).width + 22;
+  ctx.fillStyle = 'rgba(8,20,32,0.78)';
+  ctx.beginPath();
+  const h = 15;
+  ctx.moveTo(-w / 2 + 7, -h); ctx.lineTo(w / 2 - 7, -h);
+  ctx.quadraticCurveTo(w / 2, -h, w / 2, -h + 7);
+  ctx.lineTo(w / 2, h - 7);
+  ctx.quadraticCurveTo(w / 2, h, w / 2 - 7, h);
+  ctx.lineTo(-w / 2 + 7, h);
+  ctx.quadraticCurveTo(-w / 2, h, -w / 2, h - 7);
+  ctx.lineTo(-w / 2, -h + 7);
+  ctx.quadraticCurveTo(-w / 2, -h, -w / 2 + 7, -h);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,236,180,0.35)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.fillStyle = col;
+  ctx.fillText(txt, 0, 1);
+  ctx.restore();
 }
 
 function drawHuaguoScene(ctx, t, prog) {
