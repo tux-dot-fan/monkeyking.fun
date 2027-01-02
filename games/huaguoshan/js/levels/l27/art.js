@@ -8,6 +8,7 @@ import * as E from '../../art/entities.js';
 import { W, H, TAU, FONT, INK, rr, sparkle, sph, oCircle, oRR } from '../../art/core.js';
 import { drawMonkeyBody, pose } from '../../art/monkey.js';
 import { drawHeroBody } from '../../art/heroes.js';
+import { getLang } from '../../i18n.js';
 
 /* ---------------- 背景：黑松林 ---------------- */
 function drawHeisongBg(ctx, t, camX) {
@@ -278,9 +279,54 @@ export function drawSleeper(ctx, x, y, t, body = 'bajie', s = 2.2) {
   ctx.restore();
 }
 
-/* ---------------- 序幕：黑松林迷路 ---------------- */
-function sceneForest(ctx, t, prog) {
-  // 墨绿松林夜
+/* 名牌 / 气泡 */
+function namePlate27(ctx, x, y, zh, en, fs) {
+  const size = fs || 13;
+  const txt = getLang() === 'zh' ? zh : en;
+  ctx.save();
+  ctx.font = `700 ${size}px ${FONT}`;
+  const w = Math.max(52, ctx.measureText(txt).width + 22);
+  ctx.translate(x, y);
+  oRR(ctx, -w / 2, -12.5, w, 25, 5, 'rgba(16,24,20,0.86)', '#E8C45A', 1.5);
+  ctx.fillStyle = '#FFE9A8';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(txt, 0, 0);
+  ctx.restore();
+}
+function bubble27(ctx, x, y, lines2, tailX, fs) {
+  ctx.save();
+  ctx.font = `700 ${fs || 13}px ${FONT}`;
+  let w = 0;
+  for (const l of lines2) w = Math.max(w, ctx.measureText(l).width);
+  w += 26;
+  const h = lines2.length * 18 + 18;
+  ctx.translate(x, y);
+  ctx.beginPath();
+  ctx.moveTo(-w / 2 + 10, -h / 2);
+  ctx.lineTo(w / 2 - 10, -h / 2);
+  ctx.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + 10);
+  ctx.lineTo(w / 2, h / 2 - 10);
+  ctx.quadraticCurveTo(w / 2, h / 2, w / 2 - 10, h / 2);
+  ctx.lineTo(-w / 2 + 10, h / 2);
+  ctx.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - 10);
+  ctx.lineTo(-w / 2, -h / 2 + 10);
+  ctx.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + 10, -h / 2);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(255,251,240,0.96)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(130,90,40,0.78)'; ctx.lineWidth = 2; ctx.stroke();
+  const tx = (tailX === undefined ? 0 : tailX) - x;
+  ctx.beginPath();
+  ctx.moveTo(tx - 9, h / 2 - 1); ctx.lineTo(tx + 5, h / 2 + 22); ctx.lineTo(tx + 13, h / 2 - 1);
+  ctx.closePath(); ctx.fillStyle = 'rgba(255,251,240,0.94)'; ctx.fill();
+  ctx.fillStyle = '#2A1A0C';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  lines2.forEach((l, i) => ctx.fillText(l, 0, -h / 2 + 15 + i * 18));
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+}
+
+/* 松林底景（夜） */
+function forestBg27(ctx, t) {
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, '#0E1A18');
   g.addColorStop(0.4, '#1E2E28');
@@ -288,26 +334,25 @@ function sceneForest(ctx, t, prog) {
   g.addColorStop(1, '#0C1411');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
-
-  // 月（透过林梢）
-  const mg = ctx.createRadialGradient(800, 110, 8, 800, 110, 150);
+  // 月
+  const mg = ctx.createRadialGradient(820, 196, 8, 820, 196, 130);
   mg.addColorStop(0, 'rgba(226,240,255,0.85)');
-  mg.addColorStop(0.3, 'rgba(190,220,250,0.26)');
+  mg.addColorStop(0.3, 'rgba(190,220,250,0.24)');
   mg.addColorStop(1, 'rgba(170,210,250,0)');
   ctx.fillStyle = mg;
-  ctx.fillRect(650, -40, 320, 320);
+  ctx.fillRect(680, 56, 280, 280);
   ctx.fillStyle = '#EAF4FF';
-  ctx.beginPath(); ctx.arc(800, 110, 38, 0, TAU); ctx.fill();
-
+  ctx.beginPath(); ctx.arc(820, 196, 32, 0, TAU); ctx.fill();
   // 松树（三层）
   for (let pass = 0; pass < 3; pass++) {
-    const col = ['rgba(12,26,22,0.65)', 'rgba(8,20,17,0.82)', 'rgba(4,12,10,0.94)'][pass];
-    for (let i = 0; i < 8; i++) {
-      const px = ((i * 190 + pass * 70) % (W + 260)) - 130;
-      const sc = 0.7 + pass * 0.28;
+    const col = ['rgba(12,26,22,0.55)', 'rgba(8,20,17,0.78)', 'rgba(4,12,10,0.94)'][pass];
+    const cnt = pass === 2 ? 5 : 8;
+    for (let i = 0; i < cnt; i++) {
+      const px = pass === 2 ? (i < 2 ? 30 + i * 120 : 760 + (i - 2) * 130) : ((i * 190 + pass * 70) % (W + 260)) - 130;
+      const sc = 0.62 + pass * 0.22;
       const sway = Math.sin(t * 0.7 + i + pass) * 4;
       ctx.save();
-      ctx.translate(px, 90);
+      ctx.translate(px, 196);
       ctx.scale(sc, sc);
       ctx.fillStyle = col;
       ctx.fillRect(-10, 200, 20, 400);
@@ -325,53 +370,143 @@ function sceneForest(ctx, t, prog) {
       ctx.restore();
     }
   }
-
-  // 地面（松针地）
+  // 地面
   ctx.fillStyle = '#16201B';
-  ctx.fillRect(0, 470, W, H - 470);
+  ctx.fillRect(0, 424, W, H - 424);
   ctx.fillStyle = '#26332B';
-  ctx.fillRect(0, 470, W, 5);
+  ctx.fillRect(0, 424, W, 5);
+  // 松针地纹 + 杂草
+  ctx.strokeStyle = 'rgba(60,80,66,0.55)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+  for (let i = 0; i < 22; i++) {
+    const gx = 18 + i * 46 + (i % 3) * 9;
+    ctx.beginPath();
+    ctx.moveTo(gx, 428);
+    ctx.quadraticCurveTo(gx + 3, 418, gx + (i % 2 ? 8 : -6), 410 + (i % 3) * 3);
+    ctx.stroke();
+  }
+}
 
+/* ---------------- 序幕：黑松林迷路 ---------------- */
+function sceneForest(ctx, t, prog) {
+  forestBg27(ctx, t);
+
+  /* ---- 悟空已回花果山（远景，筋斗云留影） ---- */
   ctx.save();
-  ctx.translate(0, -92);
+  ctx.globalAlpha = 0.5;
+  const cxp = 150 - ((t * 12) % 60);
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = '#E8F2FF';
+    ctx.beginPath();
+    ctx.ellipse(cxp + i * 17, 208 + Math.sin(t + i) * 3, 15, 8, 0, 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+  namePlate27(ctx, 150, 178, '悟空已回花果山', 'WUKONG WENT HOME', 11);
 
-  // 八戒 / 沙僧 睡在林边（他们去化斋却睡着）
-  drawSleeper(ctx, 240, 462, t, 'bajie', 2.0);
-  drawSleeper(ctx, 400, 466, t + 0.4, 'sha', 2.0);
-
-  // 唐僧（中右，独行、四望）
+  /* ---- 八戒 / 沙僧 睡在林边 ---- */
+  // 干粮袋 + 草窝（他们歇脚的地方）
   ctx.save();
-  ctx.translate(640, 470); ctx.scale(2.5, 2.5);
+  ctx.fillStyle = 'rgba(20,26,20,0.9)';
+  ctx.beginPath(); ctx.ellipse(196, 420, 128, 14, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#C8B078';
+  ctx.beginPath(); ctx.ellipse(316, 410, 20, 13, -0.2, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(70,50,20,0.9)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.restore();
+  drawSleeper(ctx, 148, 420, t, 'bajie', 1.55);
+  drawSleeper(ctx, 268, 422, t + 0.4, 'sha', 1.5);
+  namePlate27(ctx, 148, 320, '猪八戒 · 化斋贪睡', 'BAJIE ASLEEP', 12);
+  namePlate27(ctx, 268, 322, '沙僧 · 也睡熟了', 'SHA ASLEEP', 12);
+  // 八戒梦里的斋饭
+  bubble27(ctx, 108, 258, getLang() === 'zh' ? ['斋饭…真香…'] : ['Mmm… rice…'], 140, 11);
+
+  /* ---- 唐僧（右，独自寻路，手托空钵，惊慌） ---- */
+  // 迷路的虚线脚印（打转）
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,236,170,0.95)';
+  ctx.lineWidth = 4.5;
+  ctx.lineCap = 'round';
+  ctx.setLineDash([12, 10]);
+  ctx.lineDashOffset = -t * 30;
+  ctx.beginPath();
+  ctx.moveTo(400, 418);
+  ctx.quadraticCurveTo(470, 404, 540, 420);
+  ctx.quadraticCurveTo(604, 434, 636, 408);
+  ctx.quadraticCurveTo(668, 386, 706, 414);
+  ctx.quadraticCurveTo(746, 438, 776, 408);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+  ctx.save();
+  ctx.translate(700, 424);
+  ctx.scale(1.86, 1.86);
   const pt = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
-  pt.hero = { body: 'tangseng' };
+  pt.hero = { body: 'tangseng' }; pt.blink = 0;
+  ctx.scale(-1, 1);
   drawHeroBody(ctx, pt, t);
   ctx.restore();
-  // 唐僧头顶的惊慌符号
+  // 手托空钵（紫金钵盂，空的）
   ctx.save();
-  ctx.globalAlpha = 0.7 + Math.sin(t * 3) * 0.2;
+  ctx.translate(660, 380);
+  ctx.rotate(-0.1);
+  ctx.fillStyle = '#C8A254';
+  ctx.beginPath();
+  ctx.moveTo(-16, -8); ctx.quadraticCurveTo(-14, 10, 0, 11);
+  ctx.quadraticCurveTo(14, 10, 16, -8);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(50,34,10,0.9)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#7A5A20';
+  ctx.beginPath(); ctx.ellipse(0, -8, 16, 5, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(40,26,8,0.9)'; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.restore();
+  namePlate27(ctx, 700, 300, '唐僧 · 独自寻人', 'TANG MONK ALONE', 12);
+  bubble27(ctx, 754, 232, getLang() === 'zh'
+    ? ['八戒！悟净！', '你们在哪里——']
+    : ['Bajie! Wujing!', 'Where are you—'], 710);
+  // 惊慌：汗珠 3 颗 + 「！」
+  for (let i = 0; i < 3; i++) {
+    const ph = (t * 1.1 + i * 0.33) % 1;
+    ctx.save();
+    ctx.globalAlpha = 1 - ph * 0.55;
+    ctx.fillStyle = '#BFE8FF';
+    ctx.beginPath();
+    ctx.ellipse(664 + i * 16, 316 + ph * 26, 3.8, 6.4, 0.3, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(80,150,200,0.8)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.restore();
+  }
+  ctx.save();
+  ctx.globalAlpha = 0.7 + Math.sin(t * 4) * 0.25;
   ctx.fillStyle = '#FFD86A';
-  ctx.font = `800 26px ${FONT}`;
-  ctx.textAlign = 'center';
-  ctx.fillText('?', 690, 250);
+  ctx.font = `800 24px ${FONT}`;
+  ctx.fillText('!', 748, 336);
   ctx.restore();
 
-  // 林间阴风（斜向青色风带）
+  /* ---- 题板：林深山暗 ---- */
+  ctx.save();
+  ctx.translate(520, 208);
+  oRR(ctx, -122, -16, 244, 32, 6, 'rgba(12,20,16,0.86)', '#E8C45A', 1.8);
+  ctx.fillStyle = '#FFE9A8';
+  ctx.font = `700 14px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh' ? '林深山暗 · 越走越迷' : 'DEEP WOODS — LOSING THE WAY', 0, 1);
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+
+  /* ---- 林间阴风 ---- */
   for (let i = 0; i < 5; i++) {
     const ph = (t * 0.55 + i * 0.2) % 1;
     ctx.strokeStyle = `rgba(140,210,190,${0.22 * (1 - ph)})`;
     ctx.lineWidth = 8;
     ctx.beginPath();
-    ctx.moveTo(-100 + ph * 1100, 380 - i * 26);
-    ctx.quadraticCurveTo(140 + ph * 1100, 350 - i * 26, 400 + ph * 1100, 372 - i * 26);
+    ctx.moveTo(-100 + ph * 1100, 360 - i * 24);
+    ctx.quadraticCurveTo(140 + ph * 1100, 334 - i * 24, 400 + ph * 1100, 352 - i * 24);
     ctx.stroke();
   }
 
-  ctx.restore();
-
-  // 松针雨
+  /* ---- 松针雨 ---- */
   for (let i = 0; i < 24; i++) {
     const px = (i * 61 + t * (26 + (i % 4) * 12)) % W;
-    const py = (i * 97 + t * (60 + (i % 3) * 24)) % (H + 20) - 10;
+    const py = 190 + ((i * 97 + t * (60 + (i % 3) * 24)) % 230);
     ctx.save();
     ctx.translate(px, py); ctx.rotate(t * 2 + i);
     ctx.globalAlpha = 0.5;
@@ -381,8 +516,9 @@ function sceneForest(ctx, t, prog) {
   }
 }
 
-/* ---------------- 结局幕：波月洞被擒 ---------------- */
+/* ---------------- 结局幕：波月洞逢魔 ---------------- */
 function sceneCaptured(ctx, t, prog) {
+  /* ---- 洞内 ---- */
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, '#0C1218');
   g.addColorStop(0.36, '#1E2A30');
@@ -390,88 +526,181 @@ function sceneCaptured(ctx, t, prog) {
   g.addColorStop(1, '#0A1210');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
-
-  // 洞壁
+  // 洞壁（岩棱）
   ctx.fillStyle = '#141C1C';
   ctx.beginPath();
-  ctx.moveTo(0, 0); ctx.lineTo(W, 0); ctx.lineTo(W, 200);
-  ctx.quadraticCurveTo(W * 0.5, 130, 0, 210);
+  ctx.moveTo(0, 0); ctx.lineTo(W, 0); ctx.lineTo(W, 240);
+  ctx.lineTo(920, 208); ctx.lineTo(840, 250); ctx.lineTo(740, 216);
+  ctx.lineTo(620, 252); ctx.lineTo(500, 214); ctx.lineTo(380, 250);
+  ctx.lineTo(250, 210); ctx.lineTo(140, 246); ctx.lineTo(0, 212);
   ctx.closePath(); ctx.fill();
   // 地面
   ctx.fillStyle = '#101816';
-  ctx.fillRect(0, 330, W, H - 330);
+  ctx.fillRect(0, 424, W, H - 424);
   ctx.fillStyle = '#1E2A26';
-  ctx.fillRect(0, 330, W, 5);
+  ctx.fillRect(0, 424, W, 5);
 
-  ctx.save();
-  ctx.translate(0, -74);
+  // 洞外透进来的冷光（洞口在左后）
+  const og = ctx.createRadialGradient(120, 300, 10, 120, 300, 190);
+  og.addColorStop(0, 'rgba(150,190,220,0.3)');
+  og.addColorStop(1, 'rgba(150,190,220,0)');
+  ctx.fillStyle = og;
+  ctx.beginPath(); ctx.arc(120, 300, 190, 0, TAU); ctx.fill();
 
-  // 洞内火盆（暖光，对比冷）
-  for (const fx of [140, 880]) {
+  // 火盆（暖光）
+  for (const fx of [214, 940]) {
     ctx.fillStyle = '#3A2E20';
     ctx.beginPath();
-    ctx.moveTo(fx - 26, 330); ctx.lineTo(fx - 18, 296); ctx.lineTo(fx + 18, 296); ctx.lineTo(fx + 26, 330);
+    ctx.moveTo(fx - 24, 424); ctx.lineTo(fx - 16, 390); ctx.lineTo(fx + 16, 390); ctx.lineTo(fx + 24, 424);
     ctx.closePath(); ctx.fill();
-    const fg = ctx.createRadialGradient(fx, 280, 6, fx, 280, 130);
-    fg.addColorStop(0, `rgba(255,196,110,${0.7 + Math.sin(t * 5 + fx) * 0.16})`);
+    const fg = ctx.createRadialGradient(fx, 372, 6, fx, 372, 130);
+    fg.addColorStop(0, `rgba(255,196,110,${0.66 + Math.sin(t * 5 + fx) * 0.14})`);
     fg.addColorStop(1, 'rgba(255,140,60,0)');
     ctx.fillStyle = fg;
-    ctx.beginPath(); ctx.arc(fx, 280, 130, 0, TAU); ctx.fill();
-    // 火焰
+    ctx.beginPath(); ctx.arc(fx, 372, 130, 0, TAU); ctx.fill();
     ctx.fillStyle = '#FFB03A';
     for (let k = 0; k < 3; k++) {
-      const hh = 34 + Math.sin(t * 7 + k * 2 + fx) * 10;
+      const hh = 30 + Math.sin(t * 7 + k * 2 + fx) * 9;
       ctx.beginPath();
-      ctx.moveTo(fx - 12 + k * 12, 296);
-      ctx.quadraticCurveTo(fx - 4 + k * 12, 296 - hh * 0.6, fx + k * 12, 296 - hh);
-      ctx.quadraticCurveTo(fx + 6 + k * 12, 296 - hh * 0.5, fx + 12 + k * 12, 296);
+      ctx.moveTo(fx - 11 + k * 11, 390);
+      ctx.quadraticCurveTo(fx - 4 + k * 11, 390 - hh * 0.6, fx + k * 11, 390 - hh);
+      ctx.quadraticCurveTo(fx + 6 + k * 11, 390 - hh * 0.5, fx + 11 + k * 11, 390);
       ctx.closePath(); ctx.fill();
     }
   }
+  // 洞口（黑拱）
+  ctx.save();
+  const cg = ctx.createLinearGradient(0, 250, 0, 424);
+  cg.addColorStop(0, '#232E36'); cg.addColorStop(1, '#0C1216');
+  ctx.fillStyle = cg;
+  ctx.beginPath();
+  ctx.moveTo(30, 424); ctx.quadraticCurveTo(38, 292, 112, 262);
+  ctx.quadraticCurveTo(188, 292, 196, 424);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(8,14,18,0.9)'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = '#080C0E';
+  ctx.beginPath();
+  ctx.moveTo(66, 424); ctx.quadraticCurveTo(72, 336, 112, 318);
+  ctx.quadraticCurveTo(152, 336, 158, 424);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+  // 石碣「波月洞」（粗糙石碑，立在洞口前）
+  ctx.save();
+  ctx.translate(150, 372);
+  ctx.rotate(-0.03);
+  ctx.fillStyle = '#5A626A';
+  ctx.beginPath();
+  ctx.moveTo(-24, 52); ctx.lineTo(-22, -44);
+  ctx.lineTo(-12, -54); ctx.lineTo(2, -50); ctx.lineTo(14, -56); ctx.lineTo(24, -44);
+  ctx.lineTo(24, 52);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(14,20,24,0.95)'; ctx.lineWidth = 2.4; ctx.stroke();
+  // 石面裂纹 + 青苔
+  ctx.strokeStyle = 'rgba(30,38,44,0.8)'; ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(-16, -30); ctx.lineTo(-6, -20); ctx.lineTo(-12, -6);
+  ctx.moveTo(16, 12); ctx.lineTo(8, 22);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(90,130,90,0.55)';
+  ctx.beginPath(); ctx.ellipse(-16, 44, 9, 6, 0.4, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#FFE9A8';
+  ctx.font = `800 17px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('波', 0, -30);
+  ctx.fillText('月', 0, -8);
+  ctx.fillText('洞', 0, 14);
+  ctx.restore();
+  // 石碣基座
+  ctx.fillStyle = '#3A4248';
+  ctx.beginPath(); ctx.ellipse(150, 424, 34, 8, 0, 0, TAU); ctx.fill();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  namePlate27(ctx, 168, 236, '碗子山 · 波月洞', 'MOON-WAVE CAVE', 12);
 
-  // 黄袍怪（中，拿住唐僧）
-  drawHuangpao(ctx, 620, 470, t, 2.9);
-  // 钢刀的寒光
+  /* ---- 黄袍怪（中右，拿住唐僧） ---- */
+  drawHuangpao(ctx, 640, 424, t, 2.3);
+  // 钢刀寒光
   ctx.save();
   ctx.globalAlpha = 0.55 + Math.sin(t * 3.6) * 0.25;
   ctx.strokeStyle = '#DFF2FF'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(676, 372); ctx.lineTo(700, 350); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(690, 306); ctx.lineTo(712, 286); ctx.stroke();
   ctx.restore();
+  namePlate27(ctx, 508, 300, '黄袍怪 · 青靛脸红须獠牙', 'THE YELLOW-ROBED FIEND', 12);
+  bubble27(ctx, 782, 214, getLang() === 'zh'
+    ? ['什么取经和尚！', '拿下，绑进洞去！']
+    : ['A pilgrim monk, eh?', 'Seize him and bind him!'], 668);
 
-  // 唐僧（左，被绳索捆住、惊）
+  /* ---- 唐僧（左，被绳索捆住、惊） ---- */
   ctx.save();
-  ctx.translate(400, 470); ctx.scale(2.5, 2.5);
+  ctx.translate(392, 424);
+  ctx.scale(1.86, 1.86);
   const pt = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
-  pt.hero = { body: 'tangseng' };
+  pt.hero = { body: 'tangseng' }; pt.blink = 0;
   drawHeroBody(ctx, pt, t);
   ctx.restore();
-  ctx.strokeStyle = '#E0C070'; ctx.lineWidth = 7; ctx.lineCap = 'round';
-  for (const yy of [382, 404, 428]) {
+  // 绳索（三道，绕身）
+  ctx.strokeStyle = '#E0C070'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  for (const yy of [346, 366, 388]) {
     ctx.beginPath();
-    ctx.moveTo(368, yy); ctx.quadraticCurveTo(400, yy + 10, 432, yy);
+    ctx.moveTo(366, yy); ctx.quadraticCurveTo(392, yy + 10, 418, yy);
     ctx.stroke();
   }
-  // 唐僧的惊呼
-  ctx.save();
-  ctx.translate(300, 250);
-  oRR(ctx, -86, -26, 172, 50, 14, 'rgba(255,252,238,0.94)', INK, 2);
-  ctx.beginPath();
-  ctx.moveTo(48, 22); ctx.lineTo(70, 44); ctx.lineTo(26, 22);
-  ctx.closePath(); ctx.fillStyle = 'rgba(255,252,238,0.94)'; ctx.fill();
-  ctx.fillStyle = '#2A2018';
-  ctx.font = `700 17px ${FONT}`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('贫僧不是妖怪！', 0, 0);
-  ctx.restore();
+  ctx.strokeStyle = 'rgba(90,70,20,0.7)'; ctx.lineWidth = 1.4;
+  for (const yy of [346, 366, 388]) {
+    ctx.beginPath();
+    ctx.moveTo(366, yy - 3); ctx.quadraticCurveTo(392, yy + 7, 418, yy - 3);
+    ctx.stroke();
+  }
+  namePlate27(ctx, 392, 302, '唐僧', 'TANG MONK', 13);
+  bubble27(ctx, 372, 232, getLang() === 'zh'
+    ? ['贫僧是东土取经的和尚！', '不是妖怪！']
+    : ['I am a monk from Tang, come', 'for the scriptures — no demon!'], 396);
 
-  ctx.restore();
+  /* ---- 小妖 2 个（持矛，壮声势） ---- */
+  for (const [hx, hs] of [[812, 1.22], [900, 1.12]]) {
+    ctx.save();
+    ctx.translate(hx, 424);
+    ctx.scale(hs, hs);
+    // 身
+    ctx.fillStyle = '#546C4C';
+    ctx.beginPath();
+    ctx.moveTo(-14, 0); ctx.quadraticCurveTo(-18, -34, -8, -46);
+    ctx.lineTo(8, -46); ctx.quadraticCurveTo(18, -34, 14, 0);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.stroke();
+    // 头（兽面）
+    ctx.fillStyle = '#8AA46E';
+    ctx.beginPath(); ctx.arc(0, -56, 12, 0, TAU); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.stroke();
+    // 角
+    ctx.strokeStyle = '#D8CEA8'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-7, -64); ctx.lineTo(-12, -76);
+    ctx.moveTo(7, -64); ctx.lineTo(12, -76);
+    ctx.stroke();
+    // 眼
+    ctx.fillStyle = '#FFE066';
+    ctx.beginPath();
+    ctx.arc(-4.4, -58, 2, 0, TAU); ctx.arc(4.4, -58, 2, 0, TAU); ctx.fill();
+    // 矛（斜指唐僧方向）
+    ctx.save();
+    ctx.translate(-18, -20);
+    ctx.rotate(0.28);
+    ctx.strokeStyle = '#A89060'; ctx.lineWidth = 4.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 26); ctx.lineTo(0, -52); ctx.stroke();
+    ctx.fillStyle = '#E0EAF4';
+    ctx.beginPath(); ctx.moveTo(0, -66); ctx.lineTo(7, -50); ctx.lineTo(-7, -50); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(40,50,60,0.9)'; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.restore();
+    ctx.restore();
+  }
+  namePlate27(ctx, 856, 332, '洞中小妖', 'CAVE IMPS', 11);
 
-  // 火星 + 冷雾
+  /* ---- 火星 + 冷雾 ---- */
   for (let i = 0; i < 22; i++) {
     const ph = (t * 0.5 + i * 0.045) % 1;
     ctx.fillStyle = `rgba(255,190,110,${0.5 * (1 - ph)})`;
     ctx.beginPath();
-    ctx.arc(100 + (i * 83) % (W - 120), 300 - ph * 180, 2 + (i % 3), 0, TAU);
+    ctx.arc(100 + (i * 83) % (W - 120), 380 - ph * 190, 2 + (i % 3), 0, TAU);
     ctx.fill();
   }
 }
