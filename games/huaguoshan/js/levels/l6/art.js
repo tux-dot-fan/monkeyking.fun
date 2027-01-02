@@ -1865,80 +1865,498 @@ function sceneStaff(ctx, t, prog) {
    第三回场景 2 —— 一身披挂（四海龙王献甲，悟空披挂停当）
    ============================================================ */
 function sceneArmor(ctx, t, prog) {
-  // 水晶殿内：暖金 + 青碧渐变
+  const GY = 398;                    // 殿内地面
+
+  /* ---- 水晶殿：青碧渐变 + 顶光 ---- */
   const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#0E4C5C');
-  g.addColorStop(0.5, '#12606E');
-  g.addColorStop(1, '#072A34');
+  g.addColorStop(0, '#0A4456');
+  g.addColorStop(0.42, '#12606E');
+  g.addColorStop(0.8, '#0A3A48');
+  g.addColorStop(1, '#052229');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
 
-  // 殿柱
-  for (const x of [60, 250, 780, 960]) {
-    const pg = ctx.createLinearGradient(x, 0, x + 40, 0);
-    pg.addColorStop(0, 'rgba(190,238,246,0.16)');
-    pg.addColorStop(0.5, 'rgba(230,250,255,0.38)');
-    pg.addColorStop(1, 'rgba(160,220,232,0.14)');
-    ctx.fillStyle = pg;
-    ctx.fillRect(x, 30, 40, H - 30);
-    ctx.fillStyle = 'rgba(242,193,78,0.5)';
-    ctx.fillRect(x - 6, 30, 52, 12);
-  }
-  // 殿顶光
+  /* ---- 殿顶垂帘 + 匾额 ---- */
   ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  const tg = ctx.createLinearGradient(0, 0, 0, 260);
-  tg.addColorStop(0, 'rgba(255,236,170,0.30)');
-  tg.addColorStop(1, 'rgba(255,236,170,0)');
-  ctx.fillStyle = tg;
-  ctx.fillRect(0, 0, W, 260);
+  for (let i = 0; i < 26; i++) {
+    const bx = i * 42 + 10;
+    const len = 26 + ((i * 17) % 22);
+    const sway = Math.sin(t * 0.9 + i * 0.7) * 4;
+    ctx.strokeStyle = 'rgba(196,240,250,0.22)'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(bx, 0);
+    ctx.quadraticCurveTo(bx + sway, len * 0.6, bx + sway * 1.6, len);
+    ctx.stroke();
+    ctx.beginPath(); ctx.arc(bx + sway * 1.6, len + 4, 3.4, 0, TAU);
+    ctx.fillStyle = 'rgba(246,242,224,0.85)'; ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(6,30,40,0.9)';
+  ctx.fillRect(432, 22, 160, 34);
+  ctx.strokeStyle = 'rgba(255,224,150,0.85)'; ctx.lineWidth = 2.4;
+  ctx.strokeRect(432, 22, 160, 34);
+  ctx.font = `700 22px ${FONT}`;
+  ctx.fillStyle = '#FFE3A2';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh' ? '水晶宫' : 'CRYSTAL PALACE', 512, 40);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   ctx.restore();
 
-  // 地面
-  ctx.fillStyle = 'rgba(6,32,40,0.9)';
-  ctx.fillRect(0, H - 74, W, 74);
-  ctx.fillStyle = 'rgba(242,193,78,0.35)';
-  ctx.fillRect(0, H - 76, W, 4);
+  /* ---- 四根水晶龙柱（带金箍 + 柱身水纹） ---- */
+  for (const x of [40, 214, 792, 966]) {
+    const pg = ctx.createLinearGradient(x, 0, x + 44, 0);
+    pg.addColorStop(0, 'rgba(160,214,236,0.14)');
+    pg.addColorStop(0.42, 'rgba(232,252,255,0.42)');
+    pg.addColorStop(0.7, 'rgba(180,228,242,0.22)');
+    pg.addColorStop(1, 'rgba(120,186,204,0.12)');
+    ctx.fillStyle = pg;
+    ctx.fillRect(x, 40, 44, GY - 40);
+    // 柱头柱脚金箍
+    ctx.fillStyle = 'rgba(242,193,78,0.72)';
+    ctx.fillRect(x - 8, 40, 60, 14);
+    ctx.fillRect(x - 8, GY - 16, 60, 16);
+    // 盘龙（简化的螺旋线）
+    ctx.strokeStyle = 'rgba(255,226,150,0.35)'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let i = 0; i <= 40; i++) {
+      const yy = 70 + (i / 40) * (GY - 100);
+      const xx = x + 22 + Math.sin(i * 0.5 + t * 0.6) * 15;
+      if (i === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+    }
+    ctx.stroke();
+  }
 
-  // 四海龙王（左侧站立）
-  const kings = ['dragonking', 'dragonking_s', 'dragonking_w', 'dragonking_n'];
-  kings.forEach((v, i) => {
+  /* ---- 殿顶光柱 ---- */
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const tg = ctx.createLinearGradient(0, 0, 0, 300);
+  tg.addColorStop(0, 'rgba(255,236,170,0.34)');
+  tg.addColorStop(1, 'rgba(255,236,170,0)');
+  ctx.fillStyle = tg;
+  ctx.fillRect(0, 0, W, 300);
+  const beam = ctx.createLinearGradient(620, 0, 700, 300);
+  beam.addColorStop(0, 'rgba(255,244,196,0.22)');
+  beam.addColorStop(1, 'rgba(255,244,196,0)');
+  ctx.fillStyle = beam;
+  ctx.beginPath();
+  ctx.moveTo(596, 0); ctx.lineTo(700, 0); ctx.lineTo(772, GY); ctx.lineTo(540, GY);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+
+  /* ---- 地面（水晶地砖 + 反光） ---- */
+  const flg = ctx.createLinearGradient(0, GY, 0, H);
+  flg.addColorStop(0, '#1C6A7E');
+  flg.addColorStop(0.4, '#0E4254');
+  flg.addColorStop(1, '#041C24');
+  ctx.fillStyle = flg;
+  ctx.fillRect(0, GY, W, H - GY);
+  ctx.fillStyle = 'rgba(246,204,102,0.5)';
+  ctx.fillRect(0, GY - 3, W, 4);
+  ctx.strokeStyle = 'rgba(180,236,250,0.2)'; ctx.lineWidth = 1.6;
+  for (let i = -6; i <= 6; i++) {
+    ctx.beginPath();
+    ctx.moveTo(512 + i * 90, GY);
+    ctx.lineTo(512 + i * 170, H);
+    ctx.stroke();
+  }
+  for (let r = 0; r < 3; r++) {
+    ctx.beginPath();
+    ctx.moveTo(0, GY + 16 + r * r * 14 + r * 12);
+    ctx.lineTo(W, GY + 16 + r * r * 14 + r * 12);
+    ctx.stroke();
+  }
+  // 悟空脚下的金光倒影
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const refl = ctx.createRadialGradient(700, GY + 12, 6, 700, GY + 12, 210);
+  refl.addColorStop(0, 'rgba(255,214,120,0.5)');
+  refl.addColorStop(1, 'rgba(255,200,90,0)');
+  ctx.fillStyle = refl;
+  ctx.beginPath(); ctx.ellipse(700, GY + 16, 210, 52, 0, 0, TAU); ctx.fill();
+  ctx.restore();
+
+  /* ---- 四海龙王（左侧四位，色系不同，齐声喝彩） ---- */
+  const kings = [0, 1, 2, 3];
+  kings.forEach((i, idx) => {
+    const kx = idx === 0 ? 142 : 96 + idx * 104;
+    const bob = Math.sin(t * 1.5 + idx * 1.1) * 3;
     ctx.save();
-    ctx.translate(118 + i * 94, 402);
-    ctx.scale(1.62, 1.62);
+    ctx.globalAlpha = 0.24; ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.ellipse(kx, GY + 10, 40, 10, 0, 0, TAU); ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.translate(kx, GY + 8 + bob);
+    const ksc = idx === 0 ? 2.15 : 1.6;
+    ctx.scale(ksc, ksc);
     drawDragonKingArt(ctx, 0, 0, t, i * 1.3, absent(i));
     ctx.restore();
   });
+  // 龙王们的气泡「好一位美猴王！」
+  for (let i = 0; i < 4; i++) {
+    const ph = (t * 0.34 + i * 0.25) % 1;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0.28, (1 - ph) * 0.95);
+    const bx = 116 + i * 100 + Math.sin(t * 1.2 + i) * 6;
+    const by = GY - 168 - (i % 2) * 22 - ph * 14;
+    ctx.translate(bx, by);
+    ctx.beginPath(); ctx.ellipse(0, 0, 50, 22, 0, 0, TAU);
+    ctx.fillStyle = 'rgba(255,252,240,0.95)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(70,50,30,0.55)'; ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.fillStyle = '#5A3A1A';
+    ctx.font = `700 15px ${FONT}`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const say = getLang() === 'zh'
+      ? ['好威风！', '贺大王！', '美猴王！', '好披挂！'][i % 4]
+      : ['Splendid!', 'Hail, King!', 'Handsome!', 'Fine armor!'][i % 4];
+    ctx.fillText(say, 0, 1);
+    ctx.restore();
+  }
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 
-  // 悟空全身披挂（居中偏右）
+  /* ---- 悟空全身披挂（居中偏右，金甲 + 紫金冠 + 步云履 + 金箍棒） ---- */
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  const gl = ctx.createRadialGradient(700, 250, 20, 700, 250, 250);
-  gl.addColorStop(0, 'rgba(255,226,140,0.42)');
+  const gl = ctx.createRadialGradient(700, 250, 20, 700, 250, 270);
+  gl.addColorStop(0, `rgba(255,226,140,${(0.42 + Math.sin(t * 1.8) * 0.05).toFixed(3)})`);
   gl.addColorStop(0.5, 'rgba(255,190,70,0.14)');
   gl.addColorStop(1, 'rgba(255,180,60,0)');
   ctx.fillStyle = gl;
-  ctx.fillRect(440, 50, 500, 500);
+  ctx.fillRect(420, 30, 560, 540);
   ctx.restore();
-
   ctx.save();
-  ctx.translate(700, 402);
-  ctx.scale(3.2, 3.2);
-  ctx.translate(0, Math.sin(t * 1.4) * 1.1);
-  drawMonkeyBody(ctx, pose({ animT: t, onGround: true, attackT: -1, forceAng: -1, form: { armor: true, staff: true, cloud: true } }), t);
+  ctx.globalAlpha = 0.26; ctx.fillStyle = '#000';
+  ctx.beginPath(); ctx.ellipse(700, GY + 12, 76, 16, 0, 0, TAU); ctx.fill();
   ctx.restore();
-
-  // 金屑飘落
+  // 金箍棒（自绘，斜靠在身旁 → 不挡身）
+  ctx.save();
+  ctx.translate(700, GY + 2);
+  ctx.rotate(-0.34 + Math.sin(t * 1.4) * 0.02);
+  ctx.translate(96, -30);
+  const rb = ctx.createLinearGradient(0, -9, 0, 9);
+  rb.addColorStop(0, '#141C22'); rb.addColorStop(0.4, '#55707E');
+  rb.addColorStop(0.6, '#16202A'); rb.addColorStop(1, '#0A1218');
+  ctx.fillStyle = rb;
+  ctx.fillRect(-126, -9, 252, 18);
+  ctx.strokeStyle = 'rgba(210,240,252,0.5)'; ctx.lineWidth = 1.6;
+  ctx.strokeRect(-126, -9, 252, 18);
+  for (const bx of [-134, 110]) {
+    const gg3 = ctx.createLinearGradient(0, -13, 0, 13);
+    gg3.addColorStop(0, '#A87A1C'); gg3.addColorStop(0.42, '#FFE388'); gg3.addColorStop(1, '#9A6E18');
+    ctx.fillStyle = gg3;
+    ctx.fillRect(bx, -12, 24, 24);
+    ctx.strokeStyle = 'rgba(70,44,8,0.8)'; ctx.lineWidth = 1.8;
+    ctx.strokeRect(bx, -12, 24, 24);
+  }
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 30; i++) {
-    const ph = (t * 0.3 + i * 0.117) % 1;
-    const px = 520 + ((i * 137) % 420) + Math.sin(t + i) * 18;
-    const py = 90 + ph * 420;
+  const rgl = ctx.createLinearGradient(-134, 0, 134, 0);
+  rgl.addColorStop(0, `rgba(255,232,150,${(0.3 + Math.sin(t * 2.2) * 0.1).toFixed(3)})`);
+  rgl.addColorStop(0.5, 'rgba(255,244,200,0.06)');
+  rgl.addColorStop(1, `rgba(255,232,150,${(0.3 + Math.sin(t * 2.2) * 0.1).toFixed(3)})`);
+  ctx.fillStyle = rgl;
+  ctx.fillRect(-140, -16, 280, 32);
+  ctx.restore();
+  ctx.restore();
+  // 悟空披挂
+  ctx.save();
+  ctx.translate(700, GY + 2);
+  ctx.scale(3.0, 3.0);
+  ctx.translate(0, Math.sin(t * 1.4) * 1.1);
+  drawMonkeyBody(ctx, pose({ animT: t, onGround: true, attackT: -1, forceAng: -1.0, form: { armor: true, staff: false, cloud: true } }), t);
+  ctx.restore();
+
+  /* ---- 金甲闪光（一道宽金带自上而下扫过悟空全身） ---- */
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const sw = (t * 0.42) % 1;
+  const bandY = 96 + sw * 300;
+  const sg2 = ctx.createLinearGradient(600, bandY - 60, 800, bandY + 60);
+  sg2.addColorStop(0, 'rgba(255,244,190,0)');
+  sg2.addColorStop(0.45, 'rgba(255,246,206,0.34)');
+  sg2.addColorStop(0.55, 'rgba(255,252,236,0.42)');
+  sg2.addColorStop(1, 'rgba(255,244,190,0)');
+  ctx.fillStyle = sg2;
+  ctx.beginPath();
+  ctx.moveTo(520, bandY - 46);
+  ctx.lineTo(880, bandY + 18);
+  ctx.lineTo(880, bandY + 66);
+  ctx.lineTo(520, bandY + 2);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+
+  /* ---- 金屑 + 珠光 + 星芒 ---- */
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 52; i++) {
+    const ph = (t * 0.3 + i * 0.077) % 1;
+    const px = 470 + ((i * 137) % 470) + Math.sin(t + i) * 18;
+    const py = 70 + ph * 420;
     ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.8;
-    sparkle(ctx, px, py, 2.6 + (i % 3) * 1.4, '#FFF0B8');
+    sparkle(ctx, px, py, 2.8 + (i % 4) * 1.5, i % 3 ? '#FFE28A' : '#FFF3C4');
   }
   ctx.restore();
+  // 上升的气泡
+  for (let i = 0; i < 16; i++) {
+    const ph = (t * 0.16 + i * 0.06) % 1;
+    const bx = 420 + ((i * 173) % 560);
+    const by = H - 20 - ph * 300;
+    ctx.fillStyle = `rgba(214,246,255,${(0.24 * (1 - ph)).toFixed(3)})`;
+    ctx.beginPath(); ctx.arc(bx + Math.sin(t * 1.4 + i) * 8, by, 2 + (i % 3), 0, TAU); ctx.fill();
+  }
+}
+
+/* ============================================================
+   第三回 · 四海龙王献披挂（三海龙王各献一件宝贝）
+   ============================================================ */
+function sceneKings(ctx, t, prog) {
+  const GY = 402;
+  const k = clamp(prog, 0, 1);
+
+  /* ---- 水晶殿背景 ---- */
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#083E50');
+  g.addColorStop(0.45, '#10586A');
+  g.addColorStop(1, '#041E26');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  // 殿柱
+  for (const x of [26, 196, 792, 962]) {
+    const pg = ctx.createLinearGradient(x, 0, x + 44, 0);
+    pg.addColorStop(0, 'rgba(160,214,236,0.12)');
+    pg.addColorStop(0.45, 'rgba(232,252,255,0.4)');
+    pg.addColorStop(1, 'rgba(120,186,204,0.12)');
+    ctx.fillStyle = pg;
+    ctx.fillRect(x, 30, 44, GY - 30);
+    ctx.fillStyle = 'rgba(242,193,78,0.7)';
+    ctx.fillRect(x - 8, 30, 60, 14);
+    ctx.fillRect(x - 8, GY - 16, 60, 16);
+  }
+  // 匾额
+  ctx.fillStyle = 'rgba(6,30,40,0.9)';
+  ctx.fillRect(432, 18, 160, 32);
+  ctx.strokeStyle = 'rgba(255,224,150,0.85)'; ctx.lineWidth = 2.4;
+  ctx.strokeRect(432, 18, 160, 32);
+  ctx.font = `700 21px ${FONT}`;
+  ctx.fillStyle = '#FFE3A2';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(getLang() === 'zh' ? '水晶宫' : 'CRYSTAL PALACE', 512, 35);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  // 顶光
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const tg = ctx.createLinearGradient(0, 0, 0, 300);
+  tg.addColorStop(0, 'rgba(255,236,170,0.28)');
+  tg.addColorStop(1, 'rgba(255,236,170,0)');
+  ctx.fillStyle = tg;
+  ctx.fillRect(0, 0, W, 300);
+  ctx.restore();
+  // 地面
+  const flg = ctx.createLinearGradient(0, GY, 0, H);
+  flg.addColorStop(0, '#1A6478');
+  flg.addColorStop(0.4, '#0C3E50');
+  flg.addColorStop(1, '#04191F');
+  ctx.fillStyle = flg;
+  ctx.fillRect(0, GY, W, H - GY);
+  ctx.fillStyle = 'rgba(246,204,102,0.45)';
+  ctx.fillRect(0, GY - 3, W, 4);
+  // 地毯
+  ctx.beginPath();
+  ctx.moveTo(300, GY); ctx.lineTo(724, GY); ctx.lineTo(860, H); ctx.lineTo(164, H);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(150,36,44,0.5)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(250,214,120,0.55)'; ctx.lineWidth = 2; ctx.stroke();
+
+  /* ---- 三件宝贝（悬浮在金云上，各带光晕） ---- */
+  const gems = [
+    { x: 300, y: 250, kind: 'armor' },   // 锁子黄金甲
+    { x: 512, y: 212, kind: 'crown' },   // 凤翅紫金冠
+    { x: 724, y: 250, kind: 'boots' },   // 藕丝步云履
+  ];
+  for (let i = 0; i < gems.length; i++) {
+    const gm = gems[i];
+    const show = 1;
+    const bob = Math.sin(t * 1.6 + i * 1.4) * 6;
+    ctx.save();
+    ctx.translate(gm.x, gm.y + bob);
+    ctx.globalAlpha = show;
+    ctx.scale(1, 1);
+    // 光晕
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const hg = ctx.createRadialGradient(0, 0, 4, 0, 0, 78);
+    hg.addColorStop(0, `rgba(255,236,170,${(0.4 + Math.sin(t * 2 + i) * 0.08).toFixed(3)})`);
+    hg.addColorStop(1, 'rgba(255,220,130,0)');
+    ctx.fillStyle = hg;
+    ctx.beginPath(); ctx.arc(0, 0, 78, 0, TAU); ctx.fill();
+    ctx.restore();
+    if (gm.kind === 'armor') {
+      // 锁子黄金甲：甲身 + 肩吞 + 甲裙 + 护心镜 + 锁子纹
+      ctx.beginPath();
+      ctx.moveTo(-30, -26); ctx.lineTo(30, -26);
+      ctx.lineTo(26, 12); ctx.lineTo(14, 34); ctx.lineTo(-14, 34); ctx.lineTo(-26, 12);
+      ctx.closePath();
+      const ag = ctx.createLinearGradient(-30, -26, 30, 34);
+      ag.addColorStop(0, '#A87A1C'); ag.addColorStop(0.35, '#FFE58C');
+      ag.addColorStop(0.62, '#E8B43C'); ag.addColorStop(1, '#8A5E14');
+      ctx.fillStyle = ag; ctx.fill();
+      ctx.strokeStyle = 'rgba(70,44,8,0.9)'; ctx.lineWidth = 2; ctx.stroke();
+      // 肩吞
+      for (const sgn of [-1, 1]) {
+        ctx.beginPath();
+        ctx.ellipse(sgn * 32, -20, 15, 12, sgn * 0.4, 0, TAU);
+        ctx.fillStyle = '#E8BC46'; ctx.fill();
+        ctx.stroke();
+      }
+      // 护心镜
+      ctx.beginPath(); ctx.arc(0, -2, 11, 0, TAU);
+      ctx.fillStyle = '#FFF0B8'; ctx.fill();
+      ctx.strokeStyle = 'rgba(90,60,12,0.9)'; ctx.lineWidth = 1.8; ctx.stroke();
+      // 锁子纹
+      ctx.strokeStyle = 'rgba(110,70,12,0.45)'; ctx.lineWidth = 1.1;
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 6; c++) {
+          ctx.beginPath();
+          ctx.arc(-25 + c * 10 + (r % 2 ? 4 : 0), -20 + r * 10, 3.4, 0, TAU);
+          ctx.stroke();
+        }
+      }
+      // 甲裙金边
+      ctx.strokeStyle = '#FFF0B0'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(-14, 34); ctx.lineTo(14, 34); ctx.stroke();
+    } else if (gm.kind === 'crown') {
+      // 凤翅紫金冠：冠身 + 双凤翅 + 雉翎两根
+      ctx.beginPath();
+      ctx.moveTo(-24, 0); ctx.quadraticCurveTo(0, -34, 24, 0);
+      ctx.quadraticCurveTo(0, 12, -24, 0);
+      ctx.closePath();
+      const cg2 = ctx.createLinearGradient(-24, -20, 24, 6);
+      cg2.addColorStop(0, '#6A3E8E'); cg2.addColorStop(0.45, '#C88BE8');
+      cg2.addColorStop(1, '#4A2A66');
+      ctx.fillStyle = cg2; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,226,150,0.9)'; ctx.lineWidth = 2; ctx.stroke();
+      // 双凤翅
+      for (const sgn of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(sgn * 22, -4);
+        ctx.quadraticCurveTo(sgn * 62, -26, sgn * 70, -2);
+        ctx.quadraticCurveTo(sgn * 52, -6, sgn * 26, 8);
+        ctx.closePath();
+        ctx.fillStyle = '#FFD970'; ctx.fill();
+        ctx.strokeStyle = 'rgba(120,80,16,0.85)'; ctx.lineWidth = 1.6; ctx.stroke();
+      }
+      // 雉翎（两根长翎，摆动）
+      for (const sgn of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(sgn * 8, -18);
+        const sw = Math.sin(t * 1.8 + sgn) * 12;
+        ctx.quadraticCurveTo(sgn * 30 + sw, -66, sgn * 52 + sw * 1.6, -96);
+        ctx.strokeStyle = 'rgba(255,214,120,0.95)'; ctx.lineWidth = 3.4; ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(sgn * 52 + sw * 1.6, -96, 5, 0, TAU);
+        ctx.fillStyle = '#FFE9A8'; ctx.fill();
+      }
+      // 冠前珠
+      ctx.beginPath(); ctx.arc(0, -12, 5, 0, TAU);
+      ctx.fillStyle = '#FFF2C0'; ctx.fill();
+      ctx.strokeStyle = 'rgba(90,60,12,0.85)'; ctx.lineWidth = 1.4; ctx.stroke();
+    } else {
+      // 藕丝步云履：一双靴 + 云纹靴底
+      for (const sgn of [-1, 1]) {
+        ctx.save();
+        ctx.translate(sgn * 20, 0);
+        ctx.scale(sgn, 1);
+        ctx.beginPath();
+        ctx.moveTo(-12, -14); ctx.lineTo(6, -14);
+        ctx.quadraticCurveTo(16, -12, 20, 4);
+        ctx.quadraticCurveTo(8, 10, -10, 6);
+        ctx.closePath();
+        const bg3 = ctx.createLinearGradient(-12, -14, 20, 8);
+        bg3.addColorStop(0, '#F4F0E2'); bg3.addColorStop(0.5, '#FFFDF2'); bg3.addColorStop(1, '#C8BEA4');
+        ctx.fillStyle = bg3; ctx.fill();
+        ctx.strokeStyle = 'rgba(90,74,40,0.85)'; ctx.lineWidth = 1.8; ctx.stroke();
+        // 靴口金边
+        ctx.strokeStyle = '#F0C250'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(-12, -14); ctx.lineTo(6, -14); ctx.stroke();
+        // 云纹靴底
+        ctx.strokeStyle = 'rgba(255,236,170,0.95)'; ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(-2, 8, 6, Math.PI, TAU);
+        ctx.arc(8, 8, 4, Math.PI, TAU);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    // 宝贝下方的小云托
+    ctx.save();
+    ctx.globalAlpha = 0.55 * show;
+    ctx.fillStyle = '#FFF4DA';
+    for (const [dx, dy, rr2] of [[-18, 44, 12], [0, 40, 16], [20, 46, 11]]) {
+      ctx.beginPath(); ctx.arc(dx, dy, rr2, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+    ctx.restore();
+  }
+
+  /* ---- 四海龙王（左：东海；右：南海/西海/北海） ---- */
+  const kingPos = [[104, 0], [236, 3], [812, 1], [928, 2]];
+  for (const [kx, idx] of kingPos) {
+    const bob = Math.sin(t * 1.5 + idx) * 3;
+    ctx.save();
+    ctx.globalAlpha = 0.24; ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.ellipse(kx, GY + 12, 34, 9, 0, 0, TAU); ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.translate(kx, GY + 8 + bob);
+    ctx.scale(1.34, 1.34);
+    drawDragonKingArt(ctx, 0, 0, t, idx * 1.3, absent(idx));
+    ctx.restore();
+  }
+
+  /* ---- 悟空（中下方，持金箍棒，仰头看宝贝） ---- */
+  ctx.save();
+  ctx.globalAlpha = 0.24; ctx.fillStyle = '#000';
+  ctx.beginPath(); ctx.ellipse(512, GY + 32, 52, 12, 0, 0, TAU); ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.translate(512, GY + 26);
+  ctx.scale(2.2, 2.2);
+  drawMonkeyBody(ctx, pose({ animT: t, onGround: true, forceAng: -1.35, form: { armor: false, staff: true, cloud: false } }), t);
+  ctx.restore();
+  // 悟空的气泡
+  {
+    ctx.save();
+    ctx.globalAlpha = 0.95;
+    ctx.translate(608, GY - 146 + Math.sin(t * 1.7) * 4);
+    ctx.beginPath(); ctx.ellipse(0, 0, 62, 24, 0, 0, TAU);
+    ctx.fillStyle = 'rgba(255,252,238,0.95)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(80,54,28,0.6)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-16, 20); ctx.lineTo(-4, 36); ctx.lineTo(6, 19); ctx.closePath();
+    ctx.fillStyle = 'rgba(255,252,238,0.94)'; ctx.fill();
+    ctx.fillStyle = '#5A3A1A';
+    ctx.font = `700 17px ${FONT}`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(getLang() === 'zh' ? '好宝贝！' : 'Treasure!', 0, 1);
+    ctx.restore();
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  }
+
+  /* ---- 气泡 + 星芒 ---- */
+  for (let i = 0; i < 18; i++) {
+    const ph = (t * 0.16 + i * 0.055) % 1;
+    const bx = (i * 149.3) % W;
+    const by = H - 20 - ph * 320;
+    ctx.fillStyle = `rgba(214,246,255,${(0.24 * (1 - ph)).toFixed(3)})`;
+    ctx.beginPath(); ctx.arc(bx + Math.sin(t * 1.4 + i) * 8, by, 2 + (i % 3), 0, TAU); ctx.fill();
+  }
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 20; i++) {
+    const ph = (t * 0.34 + i * 0.05) % 1;
+    ctx.globalAlpha = (1 - ph) * 0.75;
+    sparkle(ctx, 260 + (i * 83) % 520, 160 + (i * 47) % 200 - ph * 40, 2.6 + (i % 3), '#FFF2C0');
+  }
+  ctx.restore();
+  ctx.globalAlpha = 1;
 }
 
 // 龙王立绘的配色表（与 art/people.js 的 DRAGON_PAL 保持一致）
@@ -1989,5 +2407,6 @@ export const art = {
     sea: sceneSea,
     staff: sceneStaff,
     armor: sceneArmor,
+    kings: sceneKings,
   },
 };
