@@ -78,23 +78,23 @@ function fieldBg30(ctx, t) {
   cg.addColorStop(0, '#232E36'); cg.addColorStop(1, '#0C1216');
   ctx.fillStyle = cg;
   ctx.beginPath();
-  ctx.moveTo(940, 330); ctx.quadraticCurveTo(946, 246, 1004, 224);
-  ctx.quadraticCurveTo(1064, 246, 1070, 330);
+  ctx.moveTo(846, 330); ctx.quadraticCurveTo(852, 250, 906, 230);
+  ctx.quadraticCurveTo(962, 250, 968, 330);
   ctx.closePath(); ctx.fill();
   ctx.strokeStyle = 'rgba(8,14,18,0.9)'; ctx.lineWidth = 3; ctx.stroke();
   ctx.fillStyle = '#080C0E';
   ctx.beginPath();
-  ctx.moveTo(978, 330); ctx.quadraticCurveTo(982, 276, 1004, 264);
-  ctx.quadraticCurveTo(1028, 276, 1032, 330);
+  ctx.moveTo(880, 330); ctx.quadraticCurveTo(884, 276, 906, 264);
+  ctx.quadraticCurveTo(930, 276, 934, 330);
   ctx.closePath(); ctx.fill();
   // 洞口暖光（洞里灯火）
-  const og = ctx.createRadialGradient(1004, 300, 6, 1004, 300, 120);
+  const og = ctx.createRadialGradient(906, 300, 6, 906, 300, 120);
   og.addColorStop(0, `rgba(255,186,96,${0.4 + Math.sin(t * 3) * 0.08})`);
   og.addColorStop(1, 'rgba(255,140,60,0)');
   ctx.fillStyle = og;
-  ctx.beginPath(); ctx.arc(1004, 300, 120, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(906, 300, 120, 0, TAU); ctx.fill();
   ctx.restore();
-  namePlate30(ctx, 1004, 208, '波月洞', 'MOON-WAVE CAVE', 12);
+  namePlate30(ctx, 906, 214, '波月洞', 'MOON-WAVE CAVE', 12);
   // 地面
   ctx.fillStyle = '#18201C';
   ctx.fillRect(0, 424, W, H - 424);
@@ -247,13 +247,13 @@ function sceneRout(ctx, t, prog) {
   ctx.save();
   ctx.fillStyle = '#1A242C';
   ctx.beginPath();
-  ctx.moveTo(1060, 330); ctx.quadraticCurveTo(1068, 250, 1120, 230);
-  ctx.quadraticCurveTo(1176, 250, 1184, 330);
+  ctx.moveTo(884, 330); ctx.quadraticCurveTo(892, 254, 940, 236);
+  ctx.quadraticCurveTo(992, 254, 1000, 330);
   ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#080C0E';
   ctx.beginPath();
-  ctx.moveTo(1096, 330); ctx.quadraticCurveTo(1100, 280, 1120, 268);
-  ctx.quadraticCurveTo(1142, 280, 1146, 330);
+  ctx.moveTo(916, 330); ctx.quadraticCurveTo(920, 282, 940, 270);
+  ctx.quadraticCurveTo(962, 282, 966, 330);
   ctx.closePath(); ctx.fill();
   ctx.restore();
   // 地面
@@ -353,7 +353,7 @@ function sceneRout(ctx, t, prog) {
   namePlate30(ctx, 892, 332, '沙僧 · 被擒', 'SHA MONK SEIZED', 12);
   // 被打落的月牙铲
   ctx.save();
-  ctx.translate(1000, 414);
+  ctx.translate(960, 416);
   ctx.rotate(-0.06);
   ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(-46, 0); ctx.lineTo(46, 0); ctx.stroke();

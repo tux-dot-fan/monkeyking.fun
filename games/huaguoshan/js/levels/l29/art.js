@@ -267,7 +267,7 @@ function hallBg29(ctx, t) {
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
   // 红柱 4 根
-  for (const px of [96, 250, 1030, 1184]) {
+  for (const px of [72, 206, 838, 968]) {
     const cg = ctx.createLinearGradient(px - 20, 0, px + 20, 0);
     cg.addColorStop(0, '#7A1E18'); cg.addColorStop(0.4, '#C8362E'); cg.addColorStop(1, '#6A1812');
     ctx.fillStyle = cg;
@@ -550,8 +550,8 @@ function sceneCourt(ctx, t, prog) {
   /* ---- 百官（两班，姿态各异） ---- */
   drawOfficial(ctx, 132, 424, t, 1.7, '#4A5E8A', 0);
   drawOfficial(ctx, 218, 424, t + 0.3, 1.7, '#6A3A5A', 1);
-  drawOfficial(ctx, 1058, 424, t + 0.6, 1.7, '#3A6A4A', 2);
-  drawOfficial(ctx, 1148, 424, t + 0.9, 1.7, '#8A5A2A', 1);
+  drawOfficial(ctx, 900, 424, t + 0.6, 1.7, '#3A6A4A', 2);
+  drawOfficial(ctx, 968, 424, t + 0.9, 1.7, '#8A5A2A', 1);
   namePlate29(ctx, 176, 300, '文武百官 · 无人敢领兵', 'NO MINISTER DARES GO', 11);
   // 百官惊惶符号（缩肩 + 汗）
   for (let i = 0; i < 3; i++) {
@@ -697,8 +697,8 @@ function sceneBrag(ctx, t, prog) {
   /* ---- 百官（两侧，看神僧） ---- */
   drawOfficial(ctx, 122, 424, t, 1.68, '#4A5E8A', 2);
   drawOfficial(ctx, 205, 424, t + 0.3, 1.68, '#6A3A5A', 0);
-  drawOfficial(ctx, 1066, 424, t + 0.6, 1.68, '#3A6A4A', 2);
-  drawOfficial(ctx, 1150, 424, t + 0.9, 1.68, '#8A5A2A', 0);
+  drawOfficial(ctx, 906, 424, t + 0.6, 1.68, '#3A6A4A', 2);
+  drawOfficial(ctx, 974, 424, t + 0.9, 1.68, '#8A5A2A', 0);
   namePlate29(ctx, 162, 300, '满朝文武 · 当是神僧', 'ALL HAIL THE HOLY MONKS', 11);
 
   /* ---- 一举一动的对比：右下角「酒足饭饱 · 到洞前心怯」预告 ---- */

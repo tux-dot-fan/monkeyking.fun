@@ -410,7 +410,7 @@ function sceneSonInLaw(ctx, t, prog) {
   /* ---- 百官（两侧，惊惶） ---- */
   drawOfficial(ctx, 330, 424, t, 1.6, '#4A5E8A', 1);
   drawOfficial(ctx, 404, 424, t + 0.3, 1.6, '#6A3A5A', 1);
-  drawOfficial(ctx, 1000, 424, t + 0.6, 1.6, '#3A6A4A', 1);
+  drawOfficial(ctx, 92, 424, t + 0.6, 1.6, '#3A6A4A', 1);
 
   /* ---- 唐僧 → 猛虎（已变完：铁链 + 掉落的僧帽与锡杖） ---- */
   // 变形余辉
@@ -463,9 +463,9 @@ function sceneSonInLaw(ctx, t, prog) {
   ctx.restore();
 
   /* ---- 国王（右，惊起后退） ---- */
-  drawKing(ctx, 962, 424, t, 1.44, { reading: false, wet: false });
-  namePlate31(ctx, 962, 250, '宝象国国王 · 大惊', 'THE KING, STARTLED', 12);
-  bubble31(ctx, 1010, 316, getLang() === 'zh'
+  drawKing(ctx, 902, 424, t, 1.42, { reading: false, wet: false });
+  namePlate31(ctx, 902, 250, '宝象国国王 · 大惊', 'THE KING, STARTLED', 12);
+  bubble31(ctx, 906, 316, getLang() === 'zh'
     ? ['快！把这和尚拿下！']
     : ['Seize that monk at once!'], 962, 12);
   // 惊汗
@@ -473,7 +473,7 @@ function sceneSonInLaw(ctx, t, prog) {
     const ph = (t * 1.1 + i * 0.5) % 1;
     ctx.fillStyle = `rgba(190,232,255,${0.9 * (1 - ph * 0.5)})`;
     ctx.beginPath();
-    ctx.ellipse(988 + i * 12, 288 + ph * 18, 3.2, 5.2, 0.3, 0, TAU);
+    ctx.ellipse(928 + i * 12, 288 + ph * 18, 3.2, 5.2, 0.3, 0, TAU);
     ctx.fill();
   }
 
@@ -520,18 +520,18 @@ function sceneHorse(ctx, t, prog) {
   // 御水河（水池，右侧 + 涟漪）
   ctx.save();
   ctx.fillStyle = 'rgba(70,120,160,0.92)';
-  ctx.beginPath(); ctx.ellipse(1010, 434, 250, 34, 0, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(900, 434, 200, 30, 0, 0, TAU); ctx.fill();
   ctx.strokeStyle = 'rgba(190,230,250,0.6)'; ctx.lineWidth = 3; ctx.stroke();
   for (let i = 0; i < 3; i++) {
     const ph = (t * 0.6 + i * 0.33) % 1;
     ctx.strokeStyle = `rgba(210,240,255,${0.5 * (1 - ph)})`;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.ellipse(1010, 430, 40 + ph * 150, 8 + ph * 24, 0, 0, TAU);
+    ctx.ellipse(900, 430, 30 + ph * 120, 8 + ph * 20, 0, 0, TAU);
     ctx.stroke();
   }
   ctx.restore();
-  namePlate31(ctx, 1050, 372, '御水河', 'THE JADE RIVER', 12);
+  namePlate31(ctx, 930, 366, '御水河', 'THE JADE RIVER', 12);
 
   /* ---- 宫女衣与酒壶（行刺未成的痕迹，扔在地上） ---- */
   ctx.save();
@@ -577,13 +577,13 @@ function sceneHorse(ctx, t, prog) {
 
   /* ---- 八戒（右后，赶来） ---- */
   ctx.save();
-  ctx.translate(936, 424);
-  ctx.scale(1.62, 1.62);
+  ctx.translate(880, 424);
+  ctx.scale(1.5, 1.5);
   const pb = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
   pb.hero = { body: 'bajie' }; pb.noSword = true; pb.blink = 0;
   drawHeroBody(ctx, pb, t);
   ctx.restore();
-  namePlate31(ctx, 936, 318, '猪八戒', 'BAJIE', 13);
+  namePlate31(ctx, 880, 330, '猪八戒', 'BAJIE', 12);
 
   /* ---- 题板 ---- */
   ctx.save();

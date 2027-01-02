@@ -488,7 +488,7 @@ function sceneEscape(ctx, t, prog) {
   ctx.restore();
   namePlate28(ctx, 892, 372, '西去 · 宝象国 百余里', 'TO BAOXIANG: 100+ LI', 11);
   // 远处两点灯火（洞还在身后）
-  for (const lx of [1040, 1096]) {
+  for (const lx of [936, 992]) {
     const lg = ctx.createRadialGradient(lx, 330, 4, lx, 330, 64);
     lg.addColorStop(0, `rgba(255,196,110,${0.55 + Math.sin(t * 3 + lx) * 0.12})`);
     lg.addColorStop(1, 'rgba(255,140,60,0)');
@@ -497,7 +497,7 @@ function sceneEscape(ctx, t, prog) {
     ctx.fillStyle = '#D8342C';
     ctx.beginPath(); ctx.ellipse(lx, 330, 8, 11, 0, 0, TAU); ctx.fill();
   }
-  namePlate28(ctx, 1068, 296, '身后 · 波月洞', 'BEHIND: THE CAVE', 11);
+  namePlate28(ctx, 964, 290, '身后 · 波月洞', 'BEHIND: THE CAVE', 11);
 
   /* ---- 花瓣 ---- */
   for (let i = 0; i < 18; i++) {
