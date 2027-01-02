@@ -558,150 +558,196 @@ function sceneSteal(ctx, t, prog) {
 
 /* ---------------- 结局幕：甘露救活宝树 · 镇元子结拜 ---------------- */
 function sceneRevive(ctx, t, prog) {
-  // 天亮 + 甘露雨
+  /* ---- 晨光（阴霾散去，天光大亮） ---- */
   const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#1E3454');
-  g.addColorStop(0.32, '#4E7C90');
-  g.addColorStop(0.62, '#D8E8C8');
-  g.addColorStop(1, '#22301E');
+  g.addColorStop(0, '#8FC2E8');
+  g.addColorStop(0.42, '#CFE6D8');
+  g.addColorStop(0.72, '#F2EBC8');
+  g.addColorStop(1, '#2A3A2C');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
-
-  // 净瓶甘露雨（斜落的亮点，佛光加持）
-  for (let i = 0; i < 40; i++) {
-    const ph = (t * 0.9 + i * 0.025) % 1;
-    const dx = 200 + (i * 97) % (W - 260);
-    const dy = ph * 420;
-    ctx.strokeStyle = `rgba(210,250,255,${0.5 * (1 - ph * 0.5)})`;
-    ctx.lineWidth = 2.4;
-    ctx.beginPath(); ctx.moveTo(dx, dy - 12); ctx.lineTo(dx + 3, dy + 8); ctx.stroke();
-  }
-
-  // 佛光柱（落在树上）
-  const lg = ctx.createLinearGradient(0, 0, 0, 330);
-  lg.addColorStop(0, 'rgba(255,250,220,0)');
-  lg.addColorStop(0.4, `rgba(255,248,214,${0.4 + Math.sin(t * 1.6) * 0.1})`);
-  lg.addColorStop(1, 'rgba(255,236,180,0.36)');
-  ctx.fillStyle = lg;
+  // 朝阳
+  const sg = ctx.createRadialGradient(150, 210, 10, 150, 210, 190);
+  sg.addColorStop(0, 'rgba(255,246,196,0.95)');
+  sg.addColorStop(0.35, 'rgba(255,222,140,0.45)');
+  sg.addColorStop(1, 'rgba(255,206,120,0)');
+  ctx.fillStyle = sg;
+  ctx.fillRect(-40, 30, 420, 400);
+  // 远山
+  ctx.fillStyle = 'rgba(110,150,140,0.45)';
   ctx.beginPath();
-  ctx.moveTo(300, 0); ctx.lineTo(470, 0); ctx.lineTo(520, 330); ctx.lineTo(248, 330);
+  ctx.moveTo(-20, 424); ctx.quadraticCurveTo(160, 306, 320, 380);
+  ctx.quadraticCurveTo(520, 300, 720, 384); ctx.quadraticCurveTo(900, 316, 1044, 396);
+  ctx.lineTo(1044, 440); ctx.lineTo(-20, 440); ctx.closePath(); ctx.fill();
+
+  /* ---- 五庄观（远景，树后） ---- */
+  ctx.save();
+  ctx.globalAlpha = 0.75;
+  ctx.fillStyle = '#7A3A32';
+  ctx.fillRect(360, 268, 190, 66);
+  ctx.fillStyle = '#5A2A24';
+  ctx.beginPath();
+  ctx.moveTo(382, 334); ctx.lineTo(382, 300); ctx.quadraticCurveTo(455, 280, 528, 300); ctx.lineTo(528, 334);
   ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(342, 268); ctx.quadraticCurveTo(398, 244, 436, 240);
+  ctx.lineTo(474, 240); ctx.quadraticCurveTo(512, 244, 568, 268);
+  ctx.closePath();
+  const rg2 = ctx.createLinearGradient(0, 240, 0, 268);
+  rg2.addColorStop(0, '#4A6272'); rg2.addColorStop(1, '#2A3A46');
+  ctx.fillStyle = rg2; ctx.fill();
+  ctx.restore();
 
-  // 地面
-  ctx.fillStyle = '#2A3824';
-  ctx.fillRect(0, 330, W, H - 330);
-  ctx.fillStyle = '#3C5030';
-  ctx.fillRect(0, 330, W, 6);
+  /* ---- 地面 ---- */
+  ctx.fillStyle = '#26382A';
+  ctx.fillRect(0, 424, W, H - 424);
+  ctx.fillStyle = 'rgba(190,220,170,0.35)';
+  ctx.fillRect(0, 424, W, 4);
 
-  ctx.save();
-  ctx.translate(0, -74);
-
-  // 复活的人参果树（中，枝繁叶茂 + 果）
-  const cx = 388, by = 470;
-  ctx.strokeStyle = '#8A6A44'; ctx.lineWidth = 40; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(cx, by); ctx.quadraticCurveTo(cx - 20, by - 130, cx + 4, by - 236); ctx.stroke();
-  for (const [dx, dy] of [[-112, -280], [120, -286], [-56, -336], [66, -342], [0, -376]]) {
-    ctx.strokeStyle = '#5A4026'; ctx.lineWidth = 14; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(cx, by - 236); ctx.quadraticCurveTo(cx + dx * 0.5, by - 262, cx + dx, by + dy); ctx.stroke();
+  /* ---- 宝树：已然复生（满树翠叶 + 挂果 + 甘露流光） ---- */
+  const cx = 520;
+  // 树干
+  ctx.strokeStyle = '#5A4026'; ctx.lineWidth = 30; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(cx, 424); ctx.quadraticCurveTo(cx - 14, 380, cx + 2, 330); ctx.stroke();
+  for (const [dx, dy] of [[-96, 268], [100, 262], [-52, 232], [56, 226], [0, 208]]) {
+    ctx.strokeStyle = '#5A4026'; ctx.lineWidth = 11;
+    ctx.beginPath(); ctx.moveTo(cx, 330); ctx.quadraticCurveTo(cx + dx * 0.5, 316, cx + dx, dy); ctx.stroke();
   }
-  for (const [dx, dy, r, col] of [[-126, -300, 64, '#2E7A4A'], [130, -306, 66, '#2E7A4A'], [-48, -366, 70, '#3A8E56'], [64, -372, 66, '#3A8E56'], [0, -320, 80, '#349250'], [0, -430, 56, '#46A462']]) {
+  for (const [dx, dy, r, col] of [[-104, 268, 54, '#2E6A48'], [104, 262, 56, '#2E6A48'], [-46, 224, 58, '#36764F'], [52, 218, 60, '#3E8458'], [0, 196, 54, '#48945E']]) {
     ctx.fillStyle = col;
-    ctx.beginPath(); ctx.arc(cx + dx, by + dy, r, 0, TAU); ctx.fill();
-    ctx.strokeStyle = 'rgba(20,50,32,0.4)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx + dx, dy, r, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(12,24,16,0.35)'; ctx.lineWidth = 1.6; ctx.stroke();
   }
-  // 重新挂满的人参果（笑）
-  for (const [dx, dy, ph] of [[-108, -258, 0], [-44, -300, 1.2], [56, -306, 2.2], [122, -264, 0.7], [-4, -244, 2.6], [30, -392, 1.7]]) {
-    const fy = by + dy + Math.sin(t * 1.7 + ph) * 4;
-    const fg = ctx.createRadialGradient(cx + dx, fy, 2, cx + dx, fy, 34);
-    fg.addColorStop(0, `rgba(255,250,200,${0.5 + Math.sin(t * 2 + ph) * 0.12})`);
-    fg.addColorStop(1, 'rgba(255,236,150,0)');
-    ctx.fillStyle = fg;
-    ctx.beginPath(); ctx.arc(cx + dx, fy, 34, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#FBEFC0';
-    ctx.beginPath(); ctx.arc(cx + dx, fy, 13, 0, TAU); ctx.fill();
-    ctx.strokeStyle = 'rgba(150,116,50,0.7)'; ctx.lineWidth = 1.4; ctx.stroke();
-    ctx.beginPath(); ctx.arc(cx + dx, fy - 16, 8.6, 0, TAU); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#3A2A1A';
+  // 复生的果子（6 个，比前更多）
+  for (const [dx, dy, sd] of [[-70, 302, 0], [10, 316, 1.2], [78, 296, 2.3], [-20, 264, 0.7], [52, 258, 1.6], [-88, 250, 2.8]]) {
+    ctx.strokeStyle = '#3A5E38'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(cx + dx, dy - 26); ctx.lineTo(cx + dx, dy - 12); ctx.stroke();
+    drawGinseng(ctx, cx + dx, dy, 13, t, sd);
+  }
+  // 复生的绿光（树周光点）
+  for (let i = 0; i < 14; i++) {
+    const ph = (t * 0.4 + i * 0.071) % 1;
+    ctx.save();
+    ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.8;
+    sparkle(ctx, cx - 130 + ((i * 97) % 260), 320 - ph * 160, 2.4, '#C8F6B0');
+    ctx.restore();
+  }
+  namePlate22(ctx, cx, 178, '宝树复生 · 枝头又挂满果', 'TREE RESTORED', 13);
+
+  /* ---- 观音（云端，净瓶甘露洒下） ---- */
+  ctx.save();
+  ctx.translate(700, 388);
+  ctx.scale(1.55, 1.55);
+  const pg = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
+  pg.hero = { body: 'guanyin' }; pg.blink = 0;
+  drawHeroBody(ctx, pg, t);
+  ctx.restore();
+  // 云托
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = `rgba(255,255,255,${0.5 - i * 0.1})`;
+    ctx.beginPath(); ctx.ellipse(700 + (i - 1) * 40, 404 + Math.sin(t * 1.4 + i) * 4, 46, 18, 0, 0, TAU); ctx.fill();
+  }
+  namePlate22(ctx, 700, 236, '观音菩萨', 'GUANYIN', 13);
+  // 净瓶 + 杨柳枝（在观音手侧）
+  ctx.save();
+  ctx.translate(648, 366);
+  ctx.rotate(-0.2);
+  ctx.fillStyle = '#E8F0F4';
+  ctx.beginPath();
+  ctx.moveTo(-8, 0); ctx.quadraticCurveTo(-14, -18, -6, -28);
+  ctx.lineTo(6, -28); ctx.quadraticCurveTo(14, -18, 8, 0); ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(90,120,140,0.9)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.strokeStyle = '#7A5A36'; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.moveTo(0, -28); ctx.quadraticCurveTo(10, -46, 4, -62); ctx.stroke();
+  ctx.fillStyle = '#4AA35E';
+  for (let i = 0; i < 4; i++) {
     ctx.beginPath();
-    ctx.arc(cx + dx - 2.8, fy - 18, 1.4, 0, TAU); ctx.arc(cx + dx + 2.8, fy - 18, 1.4, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#4AA35E';
-    ctx.beginPath(); ctx.ellipse(cx + dx, fy - 26, 7, 3.4, 0.3, 0, TAU); ctx.fill();
+    ctx.ellipse(2 + Math.sin(i) * 6, -40 - i * 7, 7, 2.8, -0.6 + i * 0.5, 0, TAU);
+    ctx.fill();
   }
-
-  // 观音（云端，举净瓶洒甘露）
-  drawGuanyinCloud2(ctx, 520, 268, t, 2.4);
-
-  // 镇元大仙（右，向悟空作揖——微微前倾）
-  ctx.save();
-  ctx.translate(676, 470);
-  ctx.rotate(0.26 + Math.sin(t * 1.2) * 0.03);
-  drawZhenyuan(ctx, 0, 0, t, 2.8);
   ctx.restore();
-
-  // 悟空（右前，作揖回礼，不持棒，微微前倾）
+  // 甘露（自瓶口洒向宝树：水滴 + 光带）
+  for (let i = 0; i < 26; i++) {
+    const ph = (t * 0.55 + i * 0.0385) % 1;
+    const x = 648 - ph * 128 + Math.sin(ph * 8 + i) * 14;
+    const y = 336 + ph * 78;
+    ctx.save();
+    ctx.globalAlpha = 1 - ph * 0.5;
+    ctx.fillStyle = '#D8F4FF';
+    ctx.beginPath();
+    ctx.ellipse(x, y, 4.2, 6.6, 0.3, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.restore();
+  }
+  // 甘露光带
   ctx.save();
-  ctx.translate(824, 470);
-  ctx.rotate(-0.26 - Math.sin(t * 1.2) * 0.03);
-  ctx.scale(-2.7, 2.7);
-  const pm = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
-  pm.form = { armor: true, staff: false, cloud: true };
-  drawMonkeyBody(ctx, pm, t);
+  ctx.globalAlpha = 0.35 + Math.sin(t * 2) * 0.1;
+  ctx.strokeStyle = '#EAFBFF'; ctx.lineWidth = 14; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(646, 340); ctx.quadraticCurveTo(574, 340, 520, 412); ctx.stroke();
   ctx.restore();
+  // 树根处的甘露落点（水花 + 绿光）
+  for (let i = 0; i < 3; i++) {
+    const ph = (t * 0.9 + i * 0.33) % 1;
+    ctx.save();
+    ctx.globalAlpha = (1 - ph) * 0.8;
+    ctx.strokeStyle = '#D8F4FF'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(520, 418, 12 + ph * 52 + i * 10, Math.PI, 0); ctx.stroke();
+    ctx.restore();
+  }
+  const rg5 = ctx.createRadialGradient(520, 420, 4, 520, 420, 60);
+  rg5.addColorStop(0, 'rgba(190,255,190,0.5)');
+  rg5.addColorStop(1, 'rgba(190,255,190,0)');
+  ctx.fillStyle = rg5;
+  ctx.beginPath(); ctx.ellipse(520, 420, 62, 26, 0, 0, TAU); ctx.fill();
+  bubble22(ctx, 762, 262, getLang() === 'zh' ? ['我这净瓶甘露，', '能活天下枯木。'] : ['The dew of my vase', 'revives any withered tree.'], 716);
 
-  // 唐僧（左，合掌，光环提亮）
+  /* ---- 镇元大仙（右，拱手，喜） ---- */
+  drawZhenyuan(ctx, 872, 420, t, 1.3);
+  namePlate22(ctx, 896, 250, '镇元大仙', 'ZHENYUAN', 13);
+  bubble22(ctx, 880, 300, getLang() === 'zh' ? ['就开个人参果会，', '与你拜为兄弟！'] : ['Let us hold a ginseng-fruit feast —', 'and call each other brother!'], 864);
+
+  /* ---- 左：唐僧（合十）+ 悟空（欣喜合掌）---- */
   ctx.save();
-  ctx.translate(158, 470); ctx.scale(2.4, 2.4);
+  ctx.translate(66, 420);
+  ctx.scale(1.8, 1.8);
   const pt = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
-  pt.hero = { body: 'tangseng' };
+  pt.hero = { body: 'tangseng' }; pt.blink = 0;
   drawHeroBody(ctx, pt, t);
   ctx.restore();
-
-  // 唐僧身后的柔光（把他从暗部提出来）
-  const tg2 = ctx.createRadialGradient(158, 400, 8, 158, 400, 120);
-  tg2.addColorStop(0, 'rgba(255,242,200,0.28)');
-  tg2.addColorStop(1, 'rgba(255,230,170,0)');
-  ctx.fillStyle = tg2;
-  ctx.fillRect(30, 280, 260, 240);
-
-  // 结拜香案（小案 + 三炷香 + 烟）
+  namePlate22(ctx, 66, 316, '唐僧', 'TANG MONK', 13);
   ctx.save();
-  ctx.translate(750, 470);
-  ctx.fillStyle = '#8A4A2A';
-  ctx.fillRect(-44, -34, 88, 10);
-  ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.strokeRect(-44, -34, 88, 10);
-  ctx.fillRect(-36, -24, 6, 24); ctx.fillRect(30, -24, 6, 24);
-  // 两杯结义酒
-  for (const dx of [-34, 34]) {
-    ctx.fillStyle = '#F2CE6E';
-    ctx.beginPath(); ctx.moveTo(dx - 9, -34); ctx.lineTo(dx - 6.4, -52); ctx.lineTo(dx + 6.4, -52); ctx.lineTo(dx + 9, -34);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke();
-    ctx.fillStyle = '#A8322A';
-    ctx.beginPath(); ctx.ellipse(dx, -50, 6.2, 2.4, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#FFF2B0';
-    ctx.beginPath(); ctx.arc(dx, -56, 2.4, 0, TAU); ctx.fill();
-  }
-  for (const dx of [-18, 0, 18]) {
-    ctx.strokeStyle = '#C8362E'; ctx.lineWidth = 2.6;
-    ctx.beginPath(); ctx.moveTo(dx, -34); ctx.lineTo(dx, -58); ctx.stroke();
-    ctx.fillStyle = '#FFD166';
-    ctx.beginPath(); ctx.arc(dx, -59, 2.6, 0, TAU); ctx.fill();
-    ctx.strokeStyle = 'rgba(240,244,255,0.34)'; ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(dx, -62);
-    ctx.bezierCurveTo(dx + Math.sin(t * 1.5 + dx) * 12, -92, dx - Math.sin(t * 1.5 + dx) * 12, -118, dx + Math.sin(t + dx) * 8, -142);
-    ctx.stroke();
-  }
+  ctx.translate(170, 420);
+  ctx.scale(1.9, 1.9);
+  const pm = pose({ animT: t, onGround: true, attackT: -1, forceAng: -1 });
+  pm.form = { armor: true, staff: true, cloud: false };
+  drawMonkeyBody(ctx, pm, t);
   ctx.restore();
+  namePlate22(ctx, 170, 314, '孙悟空', 'SUN WUKONG', 13);
 
+  /* ---- 人参果会：案 + 三枚果（左下） ---- */
+  ctx.save();
+  ctx.translate(286, 420);
+  ctx.fillStyle = '#6A4A2A';
+  ctx.fillRect(-52, -10, 104, 12);
+  ctx.fillStyle = '#4E3620';
+  ctx.fillRect(-44, -32, 88, 22);
+  ctx.strokeStyle = 'rgba(20,14,8,0.8)'; ctx.lineWidth = 1.6;
+  ctx.strokeRect(-44, -32, 88, 22);
   ctx.restore();
+  for (let i = 0; i < 3; i++) drawGinseng(ctx, 256 + i * 30, 384, 11, t, i * 0.8);
+  namePlate22(ctx, 286, 344, '人参果会', 'GINSENG FEAST', 12);
 
-  // 金屑 + 露珠
-  for (let i = 0; i < 30; i++) {
-    const ph = (t * 0.34 + i * 0.117) % 1;
+  /* ---- 飘落的花瓣 ---- */
+  for (let i = 0; i < 14; i++) {
+    const ph = (t * 0.35 + i * 0.071) % 1;
     ctx.save();
-    ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.85;
-    sparkle(ctx, 30 + ((i * 149) % (W - 60)) + Math.sin(t + i) * 12, 16 + ph * 330, 2.6 + (i % 3), i % 2 ? '#FFF2C8' : '#D8F8E8');
+    ctx.globalAlpha = (1 - ph) * 0.85;
+    ctx.translate(90 + ((i * 131) % (W - 160)) + Math.sin(ph * 6 + i) * 22, 180 + ph * 240);
+    ctx.rotate(ph * 8 + i);
+    ctx.fillStyle = i % 2 ? '#FFE6F0' : '#FFF3C0';
+    ctx.beginPath(); ctx.ellipse(0, 0, 7, 3.4, 0, 0, TAU); ctx.fill();
     ctx.restore();
   }
 }
